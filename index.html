@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXX CAD · Axx Public Operations Center</title>
+<style>
+:root{
+  --bg:#0e1116; --pane:#12161d; --pane2:#171c25; --line:#232a35;
+  --tx:#e8eef5; --dim:#8a93a6; --acc:#9adb0a; --acc-dim:#7fb608;
+  --red:#ff5a5a; --orange:#ffb020; --blue:#4aa3ff; --purple:#b48aff; --teal:#2fd6c3; --gray:#566072;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--pane2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--acc-dim)}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#2a3140;border-radius:6px}
+
+/* header */
+#hdr{height:50px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--pane);border-bottom:1px solid var(--line)}
+.badge{width:34px;height:34px;border-radius:9px;background:var(--acc);color:#0c1200;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.5px;flex:none}
+#hdr h1{font-size:15px;letter-spacing:.6px}
+#hdr .sub{font-size:11px;color:var(--dim)}
+#hdr .grow{flex:1}
+.stat-chip{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);background:var(--pane2);border:1px solid var(--line);border-radius:14px;padding:4px 10px}
+.stat-chip b{color:var(--tx)}
+#who{font-size:12px;color:var(--dim)}
+#who b{color:var(--tx)}
+#clock{font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim)}
+#logout{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+#logout:hover{color:var(--tx);border-color:var(--gray)}
+
+/* layout */
+#main{display:grid;grid-template-columns:264px 1fr 336px;height:calc(100vh - 50px)}
+.panel{background:var(--pane);display:flex;flex-direction:column;min-height:0}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+.pane-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+.pane-hd .btn{font-size:11px;letter-spacing:.3px;text-transform:none;color:var(--acc);border:1px solid rgba(154,219,10,.35);border-radius:8px;padding:4px 9px}
+.pane-hd .btn:hover{background:rgba(154,219,10,.1)}
+.pane-body{overflow-y:auto;flex:1;padding:8px}
+
+/* unit rows */
+.urow{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer}
+.urow:hover{background:var(--pane2)}
+.urow.sel{border-color:var(--acc-dim);background:rgba(154,219,10,.06)}
+.urow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}
+.urow .ty{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.st{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:10px;border:1px solid}
+
+/* calls */
+.crow{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;background:var(--pane2)}
+.crow:hover{border-color:var(--gray)}
+.crow.sel{border-color:var(--acc-dim)}
+.crow .top{display:flex;align-items:center;gap:7px}
+.crow .id{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.crow .ad{font-size:12.5px;margin-top:3px;color:var(--tx)}
+.crow .as{font-size:11px;color:var(--dim);margin-top:4px}
+.chip{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:10px;border:1px solid}
+.prio{font-size:10px;border-radius:9px;padding:1px 6px;margin-left:auto}
+.empty{color:var(--dim);font-size:12px;padding:14px 10px;text-align:center;line-height:1.6}
+
+/* center map */
+#mid{position:relative;display:flex;flex-direction:column;min-width:0}
+#mapwrap{flex:1;min-height:0;position:relative}
+#mapwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#mapnote{position:absolute;left:12px;bottom:12px;background:rgba(14,17,22,.85);border:1px solid var(--line);color:var(--dim);font-size:11px;border-radius:9px;padding:5px 10px;z-index:5}
+
+/* modal + menu */
+.ov{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;align-items:center;justify-content:center;z-index:50}
+.ov.on{display:flex}
+.card{background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:20px;width:340px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.card h2{font-size:15px;margin-bottom:12px}
+.card label{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin:10px 0 4px}
+.row2{display:flex;gap:10px}
+.row2>div{flex:1}
+.btnrow{display:flex;gap:10px;margin-top:16px}
+.pri{flex:1;background:var(--acc);color:#0c1200;font-weight:700;border-radius:9px;padding:9px 12px;text-align:center}
+.pri:hover{background:var(--acc-dim)}
+.sec{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 12px;text-align:center;color:var(--dim)}
+.sec:hover{color:var(--tx)}
+.err{color:var(--red);font-size:12px;margin-top:10px;min-height:16px}
+#umenu{position:fixed;z-index:60;background:var(--pane2);border:1px solid var(--line);border-radius:11px;padding:6px;display:none;box-shadow:0 12px 34px rgba(0,0,0,.5);min-width:170px}
+#umenu button{display:flex;width:100%;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:13px;text-align:left}
+#umenu button:hover{background:rgba(255,255,255,.05)}
+#umenu .hr{border-top:1px solid var(--line);margin:5px 2px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c2230;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 16px;font-size:13px;display:none;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.foot{padding:6px 12px;border-top:1px solid var(--line);color:#5c6577;font-size:10.5px;letter-spacing:.4px}
+.gate{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center}
+.gate .card{width:360px}
+.gate .logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.gate .logo .badge{width:40px;height:40px;font-size:15px}
+.gate .logo h1{font-size:17px}
+.gate .sub{color:var(--dim);font-size:12px;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <div class="logo"><div class="badge">AXX</div><div><h1>AXX CAD</h1><div class="sub">Axx Public Operations Center</div></div></div>
+    <label>Email</label><input id="gEmail" type="email" autocomplete="username">
+    <label>Password</label><input id="gPass" type="password" autocomplete="current-password">
+    <div class="err" id="gErr"></div>
+    <div class="btnrow"><button class="pri" id="gGo">Sign in</button></div>
+    <div style="margin-top:12px;color:var(--dim);font-size:11.5px">Dispatch accounts are created by the administrator.</div>
+  </div>
+</div>
+
+<header id="hdr">
+  <div class="badge">AXX</div>
+  <div><h1>AXX CAD</h1><div class="sub">Axx Public Operations Center</div></div>
+  <div class="grow"></div>
+  <div class="stat-chip">units <b id="cAvail">0</b> avail · <b id="cBusy">0</b> busy</div>
+  <div class="stat-chip">calls <b id="cOpen">0</b> open</div>
+  <div id="clock">--:--:--</div>
+  <div id="who"></div>
+  <button id="logout">Sign out</button>
+</header>
+
+<div id="main">
+  <section class="panel" id="left">
+    <div class="pane-hd"><span>Units</span><button class="btn" id="addUnit">+ Add</button></div>
+    <div class="pane-body" id="units"></div>
+    <div class="foot">click a unit for status · select call to assign</div>
+  </section>
+  <section id="mid">
+    <div id="mapwrap"><iframe id="mframe" src="https://map.axxpoc.com/?embed=dispatcher" allow="geolocation"></iframe>
+      <div id="mapnote">live map · unit positions update every 10s</div>
+    </div>
+  </section>
+  <section class="panel" id="right">
+    <div class="pane-hd"><span>Calls</span><button class="btn" id="newCall">+ New call</button></div>
+    <div class="pane-body" id="calls"></div>
+    <div class="foot">AXXPOC CAD v0.1 · dispatch</div>
+  </section>
+</div>
+
+<div id="umenu"></div>
+<div id="toast"></div>
+
+<div class="ov" id="callOv">
+  <div class="card">
+    <h2>New call</h2>
+    <div class="row2">
+      <div><label>Type</label><select id="fType"><option value="crash">Crash</option><option value="fire">Fire</option><option value="medical">Medical</option><option value="police">Police activity</option><option value="service">Service call</option><option value="other">Other</option></select></div>
+      <div><label>Priority</label><select id="fPrio"><option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option></select></div>
+    </div>
+    <label>Location / address</label><input id="fAddr" placeholder="e.g. Academy & Platte">
+    <label>Notes</label><textarea id="fNotes" rows="3" placeholder="what dispatch knows"></textarea>
+    <div class="err" id="fErr"></div>
+    <div class="btnrow"><button class="pri" id="fGo">Create call</button><button class="sec" id="fCancel">Cancel</button></div>
+  </div>
+</div>
+
+<script>
+var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
+var UST={available:['available','#9adb0a'],enroute:['en route','#4aa3ff'],onscene:['on scene','#ffb020'],unavailable:['unavailable','#8a93a6'],offduty:['off duty','#566072']};
+var CTY={crash:['crash','#ff5a5a'],fire:['fire','#ffb020'],medical:['medical','#4aa3ff'],police:['police','#b48aff'],service:['service','#2fd6c3'],other:['other','#8a93a6']};
+var PRIO={low:['low','#8a93a6'],med:['med','#ffb020'],high:['HIGH','#ff5a5a']};
+var S=null, SEL={unit:null,call:null}, TOK=localStorage.axxcad_tok||'', ME=JSON.parse(localStorage.axxcad_me||'null');
+
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none';},2600);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function api(path,body){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:TOK},body||{}))}).then(function(r){return r.json();});}
+
+/* clock */
+function tick(){var d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('en-US',{hour12:false,timeZone:'America/Denver'})+' MST';}
+setInterval(tick,1000);tick();
+
+/* gate */
+function showGate(on){document.getElementById('gate').style.display=on?'flex':'none';}
+document.getElementById('gGo').onclick=function(){
+  var em=document.getElementById('gEmail').value.trim(),pw=document.getElementById('gPass').value;
+  fetch(API+'/api/cad/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})}).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){document.getElementById('gErr').textContent=j.error||'Sign in failed';return;}
+    if((j.roles||[]).indexOf('dispatch')<0){document.getElementById('gErr').textContent='This account has no dispatch access.';return;}
+    TOK=j.token;ME={name:j.name,roles:j.roles};
+    localStorage.axxcad_tok=TOK;localStorage.axxcad_me=JSON.stringify(ME);
+    document.getElementById('gErr').textContent='';showGate(false);start();
+  }).catch(function(){document.getElementById('gErr').textContent='Could not reach the CAD service.';});
+};
+document.getElementById('gPass').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('gGo').click();});
+document.getElementById('logout').onclick=function(){TOK='';localStorage.removeItem('axxcad_tok');localStorage.removeItem('axxcad_me');location.reload();};
+
+/* state poll */
+function poll(){
+  api('/api/cad/state').then(function(j){
+    if(!j.ok){if(j.error==='not signed in'){showGate(true);}return;}
+    S=j.state;if(ME!==null&&j.me){ME=j.me;}
+    render();
+  }).catch(function(){});
+}
+function start(){
+  showGate(false);
+  document.getElementById('who').innerHTML='signed in as <b>'+esc(ME&&ME.name||'dispatcher')+'</b>';
+  if(!S)poll();setInterval(poll,5000);
+  var f=document.getElementById('mframe');
+  var push=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}};
+  f.addEventListener('load',function(){setTimeout(push,800);setTimeout(push,2500);});
+  setTimeout(push,1200);
+  setInterval(push,30000);
+}
+
+/* units */
+function render(){
+  if(!S)return;
+  var units=S.units||[],calls=(S.calls||[]).filter(function(c){return c.status==='open';});
+  document.getElementById('cAvail').textContent=units.filter(function(u){return u.st==='available';}).length;
+  document.getElementById('cBusy').textContent=units.filter(function(u){return u.st==='enroute'||u.st==='onscene';}).length;
+  document.getElementById('cOpen').textContent=calls.length;
+  var uh='';
+  units.forEach(function(u){
+    var st=UST[u.st]||UST.offduty;
+    uh+='<div class="urow'+(SEL.unit===u.id?' sel':'')+'" data-u="'+u.id+'">'
+      +'<span class="dot" style="background:'+st[1]+';box-shadow:0 0 7px '+st[1]+'"></span>'
+      +'<span class="nm">'+esc(u.name)+'</span>'
+      +'<span class="ty">'+esc(u.type||'')+'</span>'
+      +'<span class="st" style="color:'+st[1]+';border-color:'+st[1]+'55">'+st[0]+'</span></div>';
+  });
+  document.getElementById('units').innerHTML=uh||'<div class="empty">No units yet.<br>Use + Add to create one.</div>';
+  var ch='';
+  calls.slice().reverse().forEach(function(c){
+    var ty=CTY[c.type]||CTY.other,pr=PRIO[c.prio]||PRIO.med;
+    var as=(c.assigned||[]).length?c.assigned.join(', '):'unassigned';
+    ch+='<div class="crow'+(SEL.call===c.id?' sel':'')+'" data-c="'+c.id+'">'
+      +'<div class="top"><span class="chip" style="color:'+ty[1]+';border-color:'+ty[1]+'55">'+ty[0]+'</span>'
+      +'<span class="id">'+c.id+'</span><span class="prio" style="color:'+pr[1]+';border:1px solid '+pr[1]+'55">'+pr[0]+'</span></div>'
+      +'<div class="ad">'+esc(c.addr||'no location given')+'</div>'
+      +'<div class="as">assigned: '+esc(as)+'</div></div>';
+  });
+  document.getElementById('calls').innerHTML=ch||'<div class="empty">No open calls.<br>Use + New call.</div>';
+}
+document.getElementById('units').addEventListener('click',function(e){
+  var row=e.target.closest('.urow');if(!row)return;
+  var id=row.getAttribute('data-u');
+  if(SEL.unit===id){SEL.unit=null;umenu.style.display='none';render();return;}
+  SEL.unit=id;render();
+  var r=row.getBoundingClientRect();showUmenu(r.right+8,r.top);
+});
+var umenu=document.getElementById('umenu');
+function showUmenu(x,y){
+  var u=(S.units||[]).filter(function(z){return z.id===SEL.unit;})[0];if(!u)return;
+  var h='';
+  Object.keys(UST).forEach(function(k){h+='<button data-st="'+k+'"><span class="dot" style="background:'+UST[k][1]+'"></span>'+UST[k][0]+'</button>';});
+  h+='<div class="hr"></div>';
+  if(SEL.call){h+='<button data-as="1">Assign to selected call</button>';}
+  h+='<button data-del="1" style="color:var(--red)">Remove unit</button>';
+  umenu.innerHTML=h;umenu.style.display='block';
+  umenu.style.left=Math.min(x,window.innerWidth-190)+'px';umenu.style.top=Math.min(y,window.innerHeight-260)+'px';
+}
+umenu.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;umenu.style.display='none';
+  var u=SEL.unit;
+  if(b.dataset.st){api('/api/cad/action',{kind:'unitstatus',unitId:u,st:b.dataset.st}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();}});}
+  else if(b.dataset.as){api('/api/cad/action',{kind:'assign',callId:SEL.call,unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();}});}
+  else if(b.dataset.del){api('/api/cad/action',{kind:'delunit',unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;SEL.unit=null;render();}});}
+});
+document.addEventListener('click',function(e){if(!umenu.contains(e.target)&&!e.target.closest('.urow'))umenu.style.display='none';});
+
+/* calls */
+document.getElementById('calls').addEventListener('click',function(e){
+  var row=e.target.closest('.crow');if(!row)return;
+  var id=row.getAttribute('data-c');
+  SEL.call=(SEL.call===id)?null:id;SEL.unit=null;render();
+});
+document.getElementById('newCall').onclick=function(){document.getElementById('callOv').classList.add('on');document.getElementById('fAddr').focus();};
+document.getElementById('fCancel').onclick=function(){document.getElementById('callOv').classList.remove('on');};
+document.getElementById('fGo').onclick=function(){
+  api('/api/cad/action',{kind:'newcall',type:document.getElementById('fType').value,prio:document.getElementById('fPrio').value,addr:document.getElementById('fAddr').value,notes:document.getElementById('fNotes').value}).then(function(j){
+    if(!j.ok){document.getElementById('fErr').textContent=j.error||'failed';return;}
+    document.getElementById('callOv').classList.remove('on');
+    document.getElementById('fAddr').value='';document.getElementById('fNotes').value='';document.getElementById('fErr').textContent='';
+    S=j.state;SEL.call=j.call.id;render();toast('Call '+j.call.id+' created');
+  });
+};
+document.getElementById('addUnit').onclick=function(){
+  var nm=prompt('Unit name (e.g. Axx 1):');if(!nm)return;
+  var ty=prompt('Type: medic, engine, patrol, delivery or responder:','delivery');if(!ty)return;
+  api('/api/cad/action',{kind:'addunit',name:nm,type:ty.trim().toLowerCase()}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();toast('Unit added');}});
+};
+
+/* auto-login resume */
+if(TOK&&ME){start();}else{showGate(true);}
+</script>
+</body>
+</html>

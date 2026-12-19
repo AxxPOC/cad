@@ -248,6 +248,8 @@ function showUmenu(x,y){
   Object.keys(UST).forEach(function(k){h+='<button data-st="'+k+'"><span class="dot" style="background:'+UST[k][1]+'"></span>'+UST[k][0]+'</button>';});
   h+='<div class="hr"></div>';
   if(SEL.call){h+='<button data-as="1">Assign to selected call</button>';}
+  h+='<button data-link="1">Link driver account</button>';
+  h+='<div class="hr"></div>';
   h+='<button data-del="1" style="color:var(--red)">Remove unit</button>';
   umenu.innerHTML=h;umenu.style.display='block';
   umenu.style.left=Math.min(x,window.innerWidth-190)+'px';umenu.style.top=Math.min(y,window.innerHeight-260)+'px';
@@ -257,6 +259,7 @@ umenu.addEventListener('click',function(e){
   var u=SEL.unit;
   if(b.dataset.st){api('/api/cad/action',{kind:'unitstatus',unitId:u,st:b.dataset.st}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();}});}
   else if(b.dataset.as){api('/api/cad/action',{kind:'assign',callId:SEL.call,unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();}});}
+  else if(b.dataset.link){var em=prompt('Driver account email to link to this unit:');if(em){em=em.trim().toLowerCase();api('/api/cad/action',{kind:'linkunit',unitId:u,email:em}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();toast('linked '+em);}});}}
   else if(b.dataset.del){api('/api/cad/action',{kind:'delunit',unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;SEL.unit=null;render();}});}
 });
 document.addEventListener('click',function(e){if(!umenu.contains(e.target)&&!e.target.closest('.urow'))umenu.style.display='none';});

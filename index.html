@@ -6,95 +6,140 @@
 <title>AXX CAD · Axx Public Operations Center</title>
 <style>
 :root{
-  --bg:#0e1116; --pane:#12161d; --pane2:#171c25; --line:#232a35;
-  --tx:#e8eef5; --dim:#8a93a6; --acc:#9adb0a; --acc-dim:#7fb608;
-  --red:#ff5a5a; --orange:#ffb020; --blue:#4aa3ff; --purple:#b48aff; --teal:#2fd6c3; --gray:#566072;
+  --bg:#0b0e13; --pane:#12161d; --pane2:#171d27; --line:#232b38; --line2:#2c3545;
+  --tx:#eaf0f7; --dim:#8a93a6; --dim2:#5f6a7d;
+  --acc:#9adb0a; --acc-dim:#7fb608; --acc-soft:rgba(154,219,10,.09);
+  --red:#ff5a5a; --orange:#ffb020; --blue:#4aa3ff; --purple:#b48aff; --teal:#2fd6c3; --gray:#8a93a6;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
-input,select,textarea{font:inherit;color:var(--tx);background:var(--pane2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;width:100%}
-input:focus,select:focus,textarea:focus{border-color:var(--acc-dim)}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--pane2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--acc-dim);box-shadow:0 0 0 2px rgba(154,219,10,.12)}
+input::placeholder,textarea::placeholder{color:var(--dim2)}
 ::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#2a3140;border-radius:6px}
 
 /* header */
-#hdr{height:50px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--pane);border-bottom:1px solid var(--line)}
-.badge{width:34px;height:34px;border-radius:9px;background:var(--acc);color:#0c1200;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.5px;flex:none}
-#hdr h1{font-size:15px;letter-spacing:.6px}
-#hdr .sub{font-size:11px;color:var(--dim)}
-#hdr .grow{flex:1}
-.stat-chip{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);background:var(--pane2);border:1px solid var(--line);border-radius:14px;padding:4px 10px}
-.stat-chip b{color:var(--tx)}
-#who{font-size:12px;color:var(--dim)}
+#hdr{height:56px;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--pane);border-bottom:1px solid var(--line)}
+.badge{width:36px;height:36px;border-radius:10px;background:var(--acc);color:#0c1200;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.5px;flex:none}
+.hgroup h1{font-size:15.5px;letter-spacing:.6px}
+.hgroup .sub{font-size:10.5px;color:var(--dim);letter-spacing:.4px}
+.hdr-div{width:1px;height:26px;background:var(--line)}
+.clockbox{text-align:right}
+#clock{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+#dateline{font-size:10.5px;color:var(--dim)}
+.grow{flex:1}
+.pills{display:flex;gap:8px}
+.pill{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);background:var(--pane2);border:1px solid var(--line);border-radius:20px;padding:6px 12px;white-space:nowrap}
+.pill b{color:var(--tx);font-size:13px}
+.pill.alert b{color:var(--orange)}
+.pill.hot b{color:var(--red)}
+#who{font-size:12px;color:var(--dim);white-space:nowrap}
 #who b{color:var(--tx)}
-#clock{font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim)}
-#logout{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
-#logout:hover{color:var(--tx);border-color:var(--gray)}
+#logout{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:9px;padding:6px 12px}
+#logout:hover{color:var(--tx);border-color:var(--dim2)}
 
 /* layout */
-#main{display:grid;grid-template-columns:264px 1fr 336px;height:calc(100vh - 50px)}
+#main{display:grid;grid-template-columns:276px 1fr 372px;height:calc(100vh - 56px)}
 .panel{background:var(--pane);display:flex;flex-direction:column;min-height:0}
 #left{border-right:1px solid var(--line)}
 #right{border-left:1px solid var(--line)}
-.pane-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
-.pane-hd .btn{font-size:11px;letter-spacing:.3px;text-transform:none;color:var(--acc);border:1px solid rgba(154,219,10,.35);border-radius:8px;padding:4px 9px}
-.pane-hd .btn:hover{background:rgba(154,219,10,.1)}
-.pane-body{overflow-y:auto;flex:1;padding:8px}
-
-/* unit rows */
-.urow{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid transparent;border-radius:10px;cursor:pointer}
+.pane-hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pane-hd .t{font-size:11px;letter-spacing:1.4px;color:var(--dim);text-transform:uppercase;font-weight:700}
+.pane-hd .btn{font-size:12px;color:var(--acc);border:1px solid rgba(154,219,10,.35);border-radius:9px;padding:5px 11px;font-weight:600}
+.pane-hd .btn:hover{background:var(--acc-soft)}
+.searchwrap{padding:10px 12px 4px}
+#usearch{font-size:13px;padding:7px 10px;border-radius:9px}
+.pane-body{overflow-y:auto;flex:1;padding:10px}
+.grp{font-size:10px;letter-spacing:1.2px;color:var(--dim2);text-transform:uppercase;font-weight:700;padding:10px 4px 6px}
+.grp:first-child{padding-top:2px}
+.grp b{color:var(--dim)}
+.urow{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid transparent;border-radius:11px;cursor:pointer;margin-bottom:3px}
 .urow:hover{background:var(--pane2)}
-.urow.sel{border-color:var(--acc-dim);background:rgba(154,219,10,.06)}
-.urow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}
-.urow .ty{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.urow.sel{border-color:var(--acc-dim);background:var(--acc-soft)}
+.urow .col{flex:1;min-width:0}
+.urow .nm{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.urow .ty{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none}
-.st{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:10px;border:1px solid}
+.st{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:3px 8px;border-radius:10px;border:1px solid;font-weight:600;white-space:nowrap}
+.empty{color:var(--dim);font-size:12.5px;padding:18px 12px;text-align:center;line-height:1.7}
 
 /* calls */
-.crow{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;background:var(--pane2)}
-.crow:hover{border-color:var(--gray)}
+.crow{position:relative;border:1px solid var(--line);border-radius:12px;margin-bottom:9px;cursor:pointer;background:var(--pane2);overflow:hidden}
+.crow:hover{border-color:var(--line2)}
 .crow.sel{border-color:var(--acc-dim)}
-.crow .top{display:flex;align-items:center;gap:7px}
-.crow .id{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
-.crow .ad{font-size:12.5px;margin-top:3px;color:var(--tx)}
-.crow .as{font-size:11px;color:var(--dim);margin-top:4px}
-.chip{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:10px;border:1px solid}
-.prio{font-size:10px;border-radius:9px;padding:1px 6px;margin-left:auto}
-.empty{color:var(--dim);font-size:12px;padding:14px 10px;text-align:center;line-height:1.6}
+.crow .cbar{position:absolute;left:0;top:0;bottom:0;width:3px}
+.crow .cbody{padding:10px 12px 10px 15px}
+.crow .top{display:flex;align-items:center;gap:8px}
+.chip{font-size:10px;text-transform:uppercase;letter-spacing:.6px;padding:3px 8px;border-radius:9px;border:1px solid;font-weight:600}
+.crow .id{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:auto}
+.prio{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:9px;border:1px solid;font-weight:700}
+.crow .ad{font-size:13px;font-weight:600;margin-top:6px;line-height:1.35}
+.crow .as{font-size:11.5px;color:var(--dim);margin-top:4px;line-height:1.4}
+.achips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;align-items:center}
+.alab{font-size:10.5px;color:var(--dim2)}
+.uchip{display:inline-flex;align-items:center;gap:5px;font-size:11px;background:var(--pane);border:1px solid var(--line);border-radius:9px;padding:3px 8px;color:var(--tx)}
+.uchip .ux{color:var(--dim);cursor:pointer;font-size:12px}
+.uchip .ux:hover{color:var(--red)}
+.acts{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.acts button{font-size:12px;border:1px solid var(--line);border-radius:9px;padding:6px 12px;color:var(--dim)}
+.acts button:hover{color:var(--tx);border-color:var(--dim2)}
+.acts button.warn{color:var(--red);border-color:rgba(255,90,90,.35)}
+.acts button.warn:hover{background:rgba(255,90,90,.08)}
 
-/* center map */
+/* map */
 #mid{position:relative;display:flex;flex-direction:column;min-width:0}
 #mapwrap{flex:1;min-height:0;position:relative}
 #mapwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-#mapnote{position:absolute;left:12px;bottom:12px;background:rgba(14,17,22,.85);border:1px solid var(--line);color:var(--dim);font-size:11px;border-radius:9px;padding:5px 10px;z-index:5}
+#mapnote{position:absolute;left:14px;bottom:14px;background:rgba(11,14,19,.88);border:1px solid var(--line);color:var(--dim);font-size:11px;border-radius:10px;padding:7px 12px;z-index:5;display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px)}
+.live{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
+#mapfab{position:absolute;right:16px;bottom:16px;z-index:6;background:var(--acc);color:#0c1200;font-weight:700;font-size:13px;border-radius:12px;padding:11px 16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#mapfab:hover{background:var(--acc-dim)}
 
-/* modal + menu */
-.ov{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;align-items:center;justify-content:center;z-index:50}
+/* modals */
+.ov{position:fixed;inset:0;background:rgba(4,7,11,.72);display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(3px)}
 .ov.on{display:flex}
-.card{background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:20px;width:340px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-.card h2{font-size:15px;margin-bottom:12px}
-.card label{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin:10px 0 4px}
+.card{background:var(--pane);border:1px solid var(--line2);border-radius:16px;padding:22px;width:400px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.card h2{font-size:16px;margin-bottom:4px}
+.card .csub{font-size:12px;color:var(--dim);margin-bottom:14px}
+.card label{display:block;font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin:14px 0 6px;font-weight:700}
 .row2{display:flex;gap:10px}
 .row2>div{flex:1}
-.btnrow{display:flex;gap:10px;margin-top:16px}
-.pri{flex:1;background:var(--acc);color:#0c1200;font-weight:700;border-radius:9px;padding:9px 12px;text-align:center}
+.btnrow{display:flex;gap:10px;margin-top:20px}
+.pri{flex:1;background:var(--acc);color:#0c1200;font-weight:700;border-radius:10px;padding:10px 14px;text-align:center;font-size:13.5px}
 .pri:hover{background:var(--acc-dim)}
-.sec{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 12px;text-align:center;color:var(--dim)}
-.sec:hover{color:var(--tx)}
+.sec{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 14px;text-align:center;color:var(--dim);font-size:13.5px}
+.sec:hover{color:var(--tx);border-color:var(--dim2)}
 .err{color:var(--red);font-size:12px;margin-top:10px;min-height:16px}
-#umenu,#cmenu{position:fixed;z-index:60;background:var(--pane2);border:1px solid var(--line);border-radius:11px;padding:6px;display:none;box-shadow:0 12px 34px rgba(0,0,0,.5);min-width:170px}
-#umenu button,#cmenu button{display:flex;width:100%;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;font-size:13px;text-align:left}
-#umenu button:hover,#cmenu button:hover{background:rgba(255,255,255,.05)}
-#umenu .hr,#cmenu .hr{border-top:1px solid var(--line);margin:5px 2px}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c2230;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 16px;font-size:13px;display:none;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.foot{padding:6px 12px;border-top:1px solid var(--line);color:#5c6577;font-size:10.5px;letter-spacing:.4px}
-.gate{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center}
-.gate .card{width:360px}
-.gate .logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.gate .logo .badge{width:40px;height:40px;font-size:15px}
-.gate .logo h1{font-size:17px}
-.gate .sub{color:var(--dim);font-size:12px;margin-bottom:8px}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border:1px solid var(--line);border-radius:11px;padding:10px 6px;display:flex;align-items:center;gap:7px;justify-content:center;font-size:12px;color:var(--dim)}
+.tile:hover{border-color:var(--line2);color:var(--tx)}
+.tile.on{border-color:var(--acc-dim);background:var(--acc-soft);color:var(--tx)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:8px 0;font-size:12.5px;color:var(--dim);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc-soft);color:var(--tx);font-weight:700}
+
+/* floating menu */
+#umenu{position:fixed;z-index:60;background:var(--pane2);border:1px solid var(--line2);border-radius:12px;padding:6px;display:none;box-shadow:0 14px 40px rgba(0,0,0,.55);min-width:186px}
+#umenu button{display:flex;width:100%;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;font-size:13px;text-align:left}
+#umenu button:hover{background:rgba(255,255,255,.05)}
+#umenu .hr{border-top:1px solid var(--line);margin:5px 2px}
+#umenu .st-b{font-weight:600}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2230;border:1px solid var(--line2);color:var(--tx);border-radius:11px;padding:10px 18px;font-size:13px;display:none;z-index:70;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+.foot{padding:8px 14px;border-top:1px solid var(--line);color:var(--dim2);font-size:10.5px;letter-spacing:.4px}
+
+/* gate */
+.gate{position:fixed;inset:0;background:radial-gradient(1000px 600px at 50% 30%,#121826,#0b0e13);z-index:100;display:flex;align-items:center;justify-content:center}
+.gate .card{width:380px}
+.gate .logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.gate .logo .badge{width:44px;height:44px;font-size:15px;border-radius:12px}
+.gate .logo h1{font-size:19px;letter-spacing:.5px}
+.gate .logo .sub{color:var(--dim);font-size:12px;margin-top:2px}
+.gate .hint{margin-top:14px;color:var(--dim2);font-size:11.5px;text-align:center}
 </style>
 </head>
 <body>
@@ -106,54 +151,89 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc-dim)}
     <label>Password</label><input id="gPass" type="password" autocomplete="current-password">
     <div class="err" id="gErr"></div>
     <div class="btnrow"><button class="pri" id="gGo">Sign in</button></div>
-    <div style="margin-top:12px;color:var(--dim);font-size:11.5px">Dispatch accounts are created by the administrator.</div>
+    <div class="hint">Dispatch accounts are created by the administrator.</div>
   </div>
 </div>
 
 <header id="hdr">
   <div class="badge">AXX</div>
-  <div><h1>AXX CAD</h1><div class="sub">Axx Public Operations Center</div></div>
+  <div class="hgroup"><h1>AXX CAD</h1><div class="sub">Axx Public Operations Center</div></div>
+  <div class="hdr-div"></div>
+  <div class="clockbox"><div id="clock">--:--:--</div><div id="dateline"></div></div>
   <div class="grow"></div>
-  <div class="stat-chip">units <b id="cAvail">0</b> avail · <b id="cBusy">0</b> busy</div>
-  <div class="stat-chip">calls <b id="cOpen">0</b> open</div>
-  <div id="clock">--:--:--</div>
+  <div class="pills">
+    <div class="pill"><span class="dot" style="background:var(--acc)"></span><b id="cAvail">0</b>&nbsp;available</div>
+    <div class="pill"><span class="dot" style="background:var(--blue)"></span><b id="cBusy">0</b>&nbsp;engaged</div>
+    <div class="pill alert" id="pillOpen"><b id="cOpen">0</b>&nbsp;open calls</div>
+  </div>
+  <div class="hdr-div"></div>
   <div id="who"></div>
   <button id="logout">Sign out</button>
 </header>
 
 <div id="main">
-  <section class="panel" id="left">
-    <div class="pane-hd"><span>Units</span><button class="btn" id="addUnit">+ Add</button></div>
+  <aside class="panel" id="left">
+    <div class="pane-hd"><span class="t">Units</span><button class="btn" id="addUnit">+ Add unit</button></div>
+    <div class="searchwrap"><input id="usearch" placeholder="Search units" autocomplete="off"></div>
     <div class="pane-body" id="units"></div>
-    <div class="foot">click a unit for status · select call to assign</div>
-  </section>
+    <div class="foot">Tap a unit to change status · select a call first to assign</div>
+  </aside>
   <section id="mid">
-    <div id="mapwrap"><iframe id="mframe" src="http://map.axxpoc.com/?embed=dispatcher" allow="geolocation"></iframe>
-      <div id="mapnote">live map · unit positions update every 10s</div>
+    <div id="mapwrap">
+      <iframe id="mframe" src="http://map.axxpoc.com/?embed=dispatcher" allow="geolocation"></iframe>
+      <div id="mapnote"><span class="live"></span> live map · unit positions update every 10s</div>
+      <button id="mapfab">+ New call</button>
     </div>
   </section>
-  <section class="panel" id="right">
-    <div class="pane-hd"><span>Calls</span><button class="btn" id="newCall">+ New call</button></div>
+  <aside class="panel" id="right">
+    <div class="pane-hd"><span class="t">Active calls</span><button class="btn" id="newCall">+ New call</button></div>
     <div class="pane-body" id="calls"></div>
-    <div class="foot">AXXPOC CAD v0.2 · dispatch</div>
-  </section>
+    <div class="foot">AXXPOC CAD v0.3 · dispatch</div>
+  </aside>
 </div>
 
 <div id="umenu"></div>
-<div id="cmenu"></div>
 <div id="toast"></div>
 
 <div class="ov" id="callOv">
   <div class="card">
-    <h2>New call</h2>
-    <div class="row2">
-      <div><label>Type</label><select id="fType"><option value="crash">Crash</option><option value="fire">Fire</option><option value="medical">Medical</option><option value="police">Police activity</option><option value="service">Service call</option><option value="other">Other</option></select></div>
-      <div><label>Priority</label><select id="fPrio"><option value="low">Low</option><option value="med" selected>Medium</option><option value="high">High</option></select></div>
-    </div>
-    <label>Location / address</label><input id="fAddr" placeholder="e.g. Academy & Platte">
-    <label>Notes</label><textarea id="fNotes" rows="3" placeholder="what dispatch knows"></textarea>
+    <h2>New call</h2><div class="csub">Create a call and assign units to it.</div>
+    <label>Call type</label>
+    <div class="tgrid" id="typeGrid"></div>
+    <label>Priority</label>
+    <div class="seg" id="prioSeg"><button data-p="low">Low</button><button data-p="med" class="on">Medium</button><button data-p="high">High</button></div>
+    <label>Location / address</label><input id="fAddr" placeholder="e.g. Academy &amp; Platte">
+    <label>Notes</label><textarea id="fNotes" rows="3" placeholder="What dispatch knows"></textarea>
     <div class="err" id="fErr"></div>
     <div class="btnrow"><button class="pri" id="fGo">Create call</button><button class="sec" id="fCancel">Cancel</button></div>
+  </div>
+</div>
+
+<div class="ov" id="unitOv">
+  <div class="card">
+    <h2>Add unit</h2><div class="csub">A unit appears on the map once it posts a position.</div>
+    <label>Unit name</label><input id="uName" placeholder="e.g. Axx 1">
+    <label>Type</label><select id="uType"><option value="delivery" selected>Delivery</option><option value="medic">Medic</option><option value="engine">Engine</option><option value="patrol">Patrol</option><option value="responder">Responder</option></select>
+    <div class="err" id="uErr"></div>
+    <div class="btnrow"><button class="pri" id="uGo">Add unit</button><button class="sec" id="uCancel">Cancel</button></div>
+  </div>
+</div>
+
+<div class="ov" id="noteOv">
+  <div class="card">
+    <h2>Add note</h2><div class="csub" id="noteSub"></div>
+    <textarea id="noteTxt" rows="4" placeholder="Note for this call"></textarea>
+    <div class="err" id="noteErr"></div>
+    <div class="btnrow"><button class="pri" id="noteGo">Save note</button><button class="sec" id="noteCancel">Cancel</button></div>
+  </div>
+</div>
+
+<div class="ov" id="linkOv">
+  <div class="card">
+    <h2>Link driver account</h2><div class="csub">Tie an Axx Express account email to this unit so its position streams in.</div>
+    <label>Account email</label><input id="linkEmail" type="email" placeholder="driver@example.com">
+    <div class="err" id="linkErr"></div>
+    <div class="btnrow"><button class="pri" id="linkGo">Link unit</button><button class="sec" id="linkCancel">Cancel</button></div>
   </div>
 </div>
 
@@ -161,21 +241,24 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc-dim)}
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 var UST={available:['available','#9adb0a'],enroute:['en route','#4aa3ff'],onscene:['on scene','#ffb020'],unavailable:['unavailable','#8a93a6'],offduty:['off duty','#566072']};
 var CTY={crash:['crash','#ff5a5a'],fire:['fire','#ffb020'],medical:['medical','#4aa3ff'],police:['police','#b48aff'],service:['service','#2fd6c3'],other:['other','#8a93a6']};
-var PRIO={low:['low','#8a93a6'],med:['med','#ffb020'],high:['HIGH','#ff5a5a']};
-var S=null, SEL={unit:null,call:null}, TOK=localStorage.axxcad_tok||'', ME=JSON.parse(localStorage.axxcad_me||'null');
-var cmenu=document.getElementById('cmenu'), KNOWN={}, RENDERS=0;
+var PRIO={low:['low','#8a93a6'],med:['med','#ffb020'],high:['high','#ff5a5a']};
+var GRPS=[['On duty',['available']],['Engaged',['enroute','onscene']],['Off duty',['unavailable','offduty']]];
+var S=null,SEL={unit:null,call:null},TOK=localStorage.axxcad_tok||'',ME=JSON.parse(localStorage.axxcad_me||'null');
+var umenu=document.getElementById('umenu'),KNOWN={},RENDERS=0,newType='other',newPrio='med';
 
 function beep(){try{var a=new (window.AudioContext||window.webkitAudioContext)();var o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(0.07,a.currentTime);o.start();g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+0.3);o.stop(a.currentTime+0.32);}catch(e){}}
 function toast(t){var e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none';},2600);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function api(path,body){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:TOK},body||{}))}).then(function(r){return r.json();});}
+function ov(id,on){document.getElementById(id).classList.toggle('on',!!on);}
 
 /* clock */
-function tick(){var d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('en-US',{hour12:false,timeZone:'America/Denver'})+' MST';}
+function tick(){var d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('en-US',{hour12:false,timeZone:'America/Denver'});document.getElementById('dateline').textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Denver'})+' MST';}
 setInterval(tick,1000);tick();
 
 /* gate */
 function showGate(on){document.getElementById('gate').style.display=on?'flex':'none';}
+function setWho(){document.getElementById('who').innerHTML='signed in as <b>'+esc(ME&&ME.name||'dispatcher')+'</b>';}
 document.getElementById('gGo').onclick=function(){
   var em=document.getElementById('gEmail').value.trim(),pw=document.getElementById('gPass').value;
   fetch(API+'/api/cad/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})}).then(function(r){return r.json();}).then(function(j){
@@ -183,7 +266,7 @@ document.getElementById('gGo').onclick=function(){
     if((j.roles||[]).indexOf('dispatch')<0){document.getElementById('gErr').textContent='This account has no dispatch access.';return;}
     TOK=j.token;ME={name:j.name,roles:j.roles};
     localStorage.axxcad_tok=TOK;localStorage.axxcad_me=JSON.stringify(ME);
-    document.getElementById('gErr').textContent='';showGate(false);start();
+    document.getElementById('gErr').textContent='';showGate(false);setWho();start();
   }).catch(function(){document.getElementById('gErr').textContent='Could not reach the CAD service.';});
 };
 document.getElementById('gPass').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('gGo').click();});
@@ -193,13 +276,13 @@ document.getElementById('logout').onclick=function(){TOK='';localStorage.removeI
 function poll(){
   api('/api/cad/state').then(function(j){
     if(!j.ok){if(j.error==='not signed in'){showGate(true);}return;}
-    S=j.state;if(ME!==null&&j.me){ME=j.me;}
+    S=j.state;
+    if(j.me){ME=j.me;try{localStorage.axxcad_me=JSON.stringify(ME);}catch(e){}setWho();}
     render();
   }).catch(function(){});
 }
 function start(){
-  showGate(false);
-  document.getElementById('who').innerHTML='signed in as <b>'+esc(ME&&ME.name||'dispatcher')+'</b>';
+  showGate(false);setWho();
   if(!S)poll();setInterval(poll,5000);
   var f=document.getElementById('mframe');
   var push=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}};
@@ -217,29 +300,42 @@ function render(){
   document.getElementById('cAvail').textContent=units.filter(function(u){return u.st==='available';}).length;
   document.getElementById('cBusy').textContent=units.filter(function(u){return u.st==='enroute'||u.st==='onscene';}).length;
   document.getElementById('cOpen').textContent=calls.length;
-  var uh='';
-  units.forEach(function(u){
-    var st=UST[u.st]||UST.offduty;
-    uh+='<div class="urow'+(SEL.unit===u.id?' sel':'')+'" data-u="'+u.id+'">'
-      +'<span class="dot" style="background:'+st[1]+';box-shadow:0 0 7px '+st[1]+'"></span>'
-      +'<span class="nm">'+esc(u.name)+'</span>'
-      +'<span class="ty">'+esc(u.type||'')+'</span>'
-      +'<span class="st" style="color:'+st[1]+';border-color:'+st[1]+'55">'+st[0]+'</span></div>';
+  document.getElementById('pillOpen').className='pill'+(calls.length?' alert':'')+(calls.filter(function(c){return c.prio==='high';}).length?' hot':'');
+  var q=(document.getElementById('usearch').value||'').toLowerCase().trim();
+  var uh='',shown=0;
+  GRPS.forEach(function(g){
+    var list=units.filter(function(u){return g[1].indexOf(u.st)>=0&&(!q||(u.name||'').toLowerCase().indexOf(q)>=0||(u.type||'').toLowerCase().indexOf(q)>=0);});
+    if(!list.length)return;shown+=list.length;
+    uh+='<div class="grp">'+g[0]+' <b>'+list.length+'</b></div>';
+    list.forEach(function(u){
+      var st=UST[u.st]||UST.offduty;
+      uh+='<div class="urow'+(SEL.unit===u.id?' sel':'')+'" data-u="'+u.id+'">'
+        +'<span class="dot" style="background:'+st[1]+';box-shadow:0 0 7px '+st[1]+'"></span>'
+        +'<span class="col"><span class="nm">'+esc(u.name)+'</span><div class="ty">'+esc(u.type||'')+'</div></span>'
+        +'<span class="st" style="color:'+st[1]+';border-color:'+st[1]+'55">'+st[0]+'</span></div>';
+    });
   });
-  document.getElementById('units').innerHTML=uh||'<div class="empty">No units yet.<br>Use + Add to create one.</div>';
+  document.getElementById('units').innerHTML=uh||('<div class="empty">'+(q?'No units match that search.':'No units yet.<br>Use + Add unit to create one.')+'</div>');
   var ch='';
   calls.slice().reverse().forEach(function(c){
     var ty=CTY[c.type]||CTY.other,pr=PRIO[c.prio]||PRIO.med;
-    var as=(c.assigned||[]).length?c.assigned.join(', '):'unassigned';
+    var asg=c.assigned||[];
+    var chips=asg.length?asg.map(function(uid){return '<span class="uchip">'+esc(uid)+'<span class="ux" data-un="'+esc(uid)+'">&#10005;</span></span>';}).join(''):'<span class="alab">unassigned</span>';
     ch+='<div class="crow'+(SEL.call===c.id?' sel':'')+'" data-c="'+c.id+'">'
+      +'<div class="cbar" style="background:'+ty[1]+'"></div><div class="cbody">'
       +'<div class="top"><span class="chip" style="color:'+ty[1]+';border-color:'+ty[1]+'55">'+ty[0]+'</span>'
-      +'<span class="id">'+c.id+'</span><span class="prio" style="color:'+pr[1]+';border:1px solid '+pr[1]+'55">'+pr[0]+'</span></div>'
-      +'<div class="ad">'+esc(c.addr||'no location given')+'</div>'
-      +(c.notes?'<div class="as">'+esc(String(c.notes).slice(0,90))+'</div>':'')
-      +'<div class="as">assigned: '+esc(as)+'</div></div>';
+      +(c.prio==='high'?'<span class="prio" style="color:'+pr[1]+';border-color:'+pr[1]+'55">'+pr[0]+'</span>':'')
+      +'<span class="id">'+c.id+'</span></div>'
+      +'<div class="ad">'+esc(c.addr||'No location given')+'</div>'
+      +(c.notes?'<div class="as">'+esc(String(c.notes).slice(0,110))+'</div>':'')
+      +'<div class="achips"><span class="alab">'+(asg.length?'assigned':'')+'</span>'+chips+'</div>'
+      +(SEL.call===c.id?'<div class="acts"><button data-act="close" class="warn">Close call</button><button data-act="note">Add note</button></div>'
+        +(c.notesLog&&c.notesLog.length?'<div class="as" style="margin-top:8px">'+c.notesLog.slice().reverse().map(function(n){return esc(n.by)+': '+esc(n.txt);}).join('<br>')+'</div>':''):'')
+      +'</div></div>';
   });
-  document.getElementById('calls').innerHTML=ch||'<div class="empty">No open calls.<br>Use + New call.</div>';
+  document.getElementById('calls').innerHTML=ch||'<div class="empty">No open calls.<br>Use + New call when one comes in.</div>';
 }
+document.getElementById('usearch').addEventListener('input',function(){render();});
 document.getElementById('units').addEventListener('click',function(e){
   var row=e.target.closest('.urow');if(!row)return;
   var id=row.getAttribute('data-u');
@@ -247,70 +343,91 @@ document.getElementById('units').addEventListener('click',function(e){
   SEL.unit=id;render();
   var r=row.getBoundingClientRect();showUmenu(r.right+8,r.top);
 });
-var umenu=document.getElementById('umenu');
 function showUmenu(x,y){
   var u=(S.units||[]).filter(function(z){return z.id===SEL.unit;})[0];if(!u)return;
   var h='';
-  Object.keys(UST).forEach(function(k){h+='<button data-st="'+k+'"><span class="dot" style="background:'+UST[k][1]+'"></span>'+UST[k][0]+'</button>';});
+  Object.keys(UST).forEach(function(k){h+='<button data-st="'+k+'" class="st-b"><span class="dot" style="background:'+UST[k][1]+'"></span>'+UST[k][0]+'</button>';});
   h+='<div class="hr"></div>';
   if(SEL.call){h+='<button data-as="1">Assign to selected call</button>';}
   h+='<button data-link="1">Link driver account</button>';
   h+='<div class="hr"></div>';
   h+='<button data-del="1" style="color:var(--red)">Remove unit</button>';
   umenu.innerHTML=h;umenu.style.display='block';
-  umenu.style.left=Math.min(x,window.innerWidth-190)+'px';umenu.style.top=Math.min(y,window.innerHeight-260)+'px';
+  umenu.style.left=Math.min(x,window.innerWidth-200)+'px';umenu.style.top=Math.min(y,window.innerHeight-280)+'px';
 }
 umenu.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;umenu.style.display='none';
   var u=SEL.unit;
   if(b.dataset.st){api('/api/cad/action',{kind:'unitstatus',unitId:u,st:b.dataset.st}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();}});}
-  else if(b.dataset.as){api('/api/cad/action',{kind:'assign',callId:SEL.call,unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();}});}
-  else if(b.dataset.link){var em=prompt('Driver account email to link to this unit:');if(em){em=em.trim().toLowerCase();api('/api/cad/action',{kind:'linkunit',unitId:u,email:em}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();toast('linked '+em);}});}}
-  else if(b.dataset.del){api('/api/cad/action',{kind:'delunit',unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;SEL.unit=null;render();}});}
+  else if(b.dataset.as){api('/api/cad/action',{kind:'assign',callId:SEL.call,unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();toast('Assigned');}});}
+  else if(b.dataset.link){document.getElementById('linkEmail').value='';document.getElementById('linkErr').textContent='';ov('linkOv',true);document.getElementById('linkEmail').focus();}
+  else if(b.dataset.del){api('/api/cad/action',{kind:'delunit',unitId:u}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;SEL.unit=null;render();toast('Unit removed');}});}
 });
-document.addEventListener('click',function(e){if(!umenu.contains(e.target)&&!e.target.closest('.urow'))umenu.style.display='none';if(!cmenu.contains(e.target)&&!e.target.closest('.crow'))cmenu.style.display='none';});
+document.addEventListener('click',function(e){
+  if(!umenu.contains(e.target)&&!e.target.closest('.urow'))umenu.style.display='none';
+});
 
 /* calls */
 document.getElementById('calls').addEventListener('click',function(e){
+  var ux=e.target.closest('.ux');
+  if(ux){var row=ux.closest('.crow');api('/api/cad/action',{kind:'unassign',callId:row.getAttribute('data-c'),unitId:ux.getAttribute('data-un')}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();toast('Unassigned');}});return;}
+  var act=e.target.closest('.acts button');
+  if(act){
+    var cid=act.closest('.crow').getAttribute('data-c');
+    if(act.dataset.act==='close'){api('/api/cad/action',{kind:'closecall',callId:cid}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;SEL.call=null;render();toast('Call closed');}});}
+    else if(act.dataset.act==='note'){SEL.call=cid;document.getElementById('noteTxt').value='';document.getElementById('noteSub').textContent='Note for '+cid;document.getElementById('noteErr').textContent='';ov('noteOv',true);document.getElementById('noteTxt').focus();}
+    return;
+  }
   var row=e.target.closest('.crow');if(!row)return;
   var id=row.getAttribute('data-c');
   SEL.call=(SEL.call===id)?null:id;SEL.unit=null;umenu.style.display='none';render();
-  if(SEL.call){var r=row.getBoundingClientRect();showCmenu(r.left,r.bottom+6);}else{cmenu.style.display='none';}
 });
-function showCmenu(x,y){
-  var c=(S.calls||[]).filter(function(z){return z.id===SEL.call;})[0];if(!c){cmenu.style.display='none';return;}
-  var h='<button data-close="1" style="color:var(--red)">Close call</button>';
-  h+='<button data-note="1">Add note</button>';
-  (c.assigned||[]).forEach(function(uid){h+='<button data-un="'+uid+'">Unassign '+esc(uid)+'</button>';});
-  h+='<div class="hr"></div>';
-  (c.notesLog||[]).slice().reverse().forEach(function(n){h+='<div style="padding:3px 9px;font-size:11px;color:var(--dim)">'+esc(n.by)+': '+esc(n.txt)+'</div>';});
-  cmenu.innerHTML=h;cmenu.style.display='block';
-  cmenu.style.left=Math.min(x,window.innerWidth-190)+'px';cmenu.style.top=Math.min(y,window.innerHeight-220)+'px';
-}
-cmenu.addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b)return;cmenu.style.display='none';
-  if(b.dataset.close){api('/api/cad/action',{kind:'closecall',callId:SEL.call}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;SEL.call=null;render();toast('Call closed');}});}
-  else if(b.dataset.note){var t=prompt('Note for '+SEL.call+':');if(t){api('/api/cad/action',{kind:'note',callId:SEL.call,txt:t}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();toast('Note added');}});}}
-  else if(b.dataset.un){api('/api/cad/action',{kind:'unassign',callId:SEL.call,unitId:b.dataset.un}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();}});}
-});
-document.getElementById('newCall').onclick=function(){document.getElementById('callOv').classList.add('on');document.getElementById('fAddr').focus();};
-document.getElementById('fCancel').onclick=function(){document.getElementById('callOv').classList.remove('on');};
+document.getElementById('mapfab').onclick=function(){openCall();};
+document.getElementById('newCall').onclick=function(){openCall();};
+function openCall(){newType='other';newPrio='med';paintType();paintPrio();document.getElementById('fAddr').value='';document.getElementById('fNotes').value='';document.getElementById('fErr').textContent='';ov('callOv',true);document.getElementById('fAddr').focus();}
+function paintType(){document.querySelectorAll('#typeGrid .tile').forEach(function(t){t.classList.toggle('on',t.getAttribute('data-t')===newType);});}
+function paintPrio(){document.querySelectorAll('#prioSeg button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-p')===newPrio);});}
+(function buildType(){
+  var g=document.getElementById('typeGrid'),h='';
+  Object.keys(CTY).forEach(function(k){h+='<button class="tile'+(k===newType?' on':'')+'" data-t="'+k+'"><span class="dot" style="background:'+CTY[k][1]+'"></span>'+CTY[k][0]+'</button>';});
+  g.innerHTML=h;
+})();
+document.getElementById('typeGrid').addEventListener('click',function(e){var t=e.target.closest('.tile');if(t){newType=t.getAttribute('data-t');paintType();}});
+document.getElementById('prioSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(b){newPrio=b.getAttribute('data-p');paintPrio();}});
+document.getElementById('fCancel').onclick=function(){ov('callOv',false);};
 document.getElementById('fGo').onclick=function(){
-  api('/api/cad/action',{kind:'newcall',type:document.getElementById('fType').value,prio:document.getElementById('fPrio').value,addr:document.getElementById('fAddr').value,notes:document.getElementById('fNotes').value}).then(function(j){
+  api('/api/cad/action',{kind:'newcall',type:newType,prio:newPrio,addr:document.getElementById('fAddr').value,notes:document.getElementById('fNotes').value}).then(function(j){
     if(!j.ok){document.getElementById('fErr').textContent=j.error||'failed';return;}
-    document.getElementById('callOv').classList.remove('on');
-    document.getElementById('fAddr').value='';document.getElementById('fNotes').value='';document.getElementById('fErr').textContent='';
+    ov('callOv',false);
     S=j.state;SEL.call=j.call.id;render();toast('Call '+j.call.id+' created');
   });
 };
-document.getElementById('addUnit').onclick=function(){
-  var nm=prompt('Unit name (e.g. Axx 1):');if(!nm)return;
-  var ty=prompt('Type: medic, engine, patrol, delivery or responder:','delivery');if(!ty)return;
-  api('/api/cad/action',{kind:'addunit',name:nm,type:ty.trim().toLowerCase()}).then(function(j){if(!j.ok)toast(j.error||'failed');else{S=j.state;render();toast('Unit added');}});
+document.getElementById('addUnit').onclick=function(){document.getElementById('uName').value='';document.getElementById('uErr').textContent='';ov('unitOv',true);document.getElementById('uName').focus();};
+document.getElementById('uCancel').onclick=function(){ov('unitOv',false);};
+document.getElementById('uGo').onclick=function(){
+  var nm=document.getElementById('uName').value.trim(),ty=document.getElementById('uType').value;
+  if(!nm){document.getElementById('uErr').textContent='Give the unit a name.';return;}
+  api('/api/cad/action',{kind:'addunit',name:nm,type:ty}).then(function(j){if(!j.ok){document.getElementById('uErr').textContent=j.error||'failed';return;}ov('unitOv',false);S=j.state;render();toast('Unit added');});
 };
+document.getElementById('noteCancel').onclick=function(){ov('noteOv',false);};
+document.getElementById('noteGo').onclick=function(){
+  var t=document.getElementById('noteTxt').value.trim();
+  if(!t){document.getElementById('noteErr').textContent='Write something first.';return;}
+  api('/api/cad/action',{kind:'note',callId:SEL.call,txt:t}).then(function(j){if(!j.ok){document.getElementById('noteErr').textContent=j.error||'failed';return;}ov('noteOv',false);S=j.state;render();toast('Note added');});
+};
+document.getElementById('linkCancel').onclick=function(){ov('linkOv',false);};
+document.getElementById('linkGo').onclick=function(){
+  var em=document.getElementById('linkEmail').value.trim().toLowerCase();
+  if(!em){document.getElementById('linkErr').textContent='Enter the account email.';return;}
+  api('/api/cad/action',{kind:'linkunit',unitId:SEL.unit,email:em}).then(function(j){if(!j.ok){document.getElementById('linkErr').textContent=j.error||'failed';return;}ov('linkOv',false);S=j.state;render();toast('Linked '+em);});
+};
+document.querySelectorAll('.ov').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)o.classList.remove('on');});});
+
+/* sign-in link hook: #t=<token> signs in once, then the hash is stripped */
+try{if(location.hash.indexOf('#t=')===0){TOK=decodeURIComponent(location.hash.slice(3));localStorage.axxcad_tok=TOK;history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 
 /* auto-login resume */
-if(TOK&&ME){start();}else{showGate(true);}
+if(TOK){start();}else{showGate(true);}
 </script>
 </body>
 </html>

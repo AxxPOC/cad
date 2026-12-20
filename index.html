@@ -79,6 +79,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .addlink{font-size:12.5px;color:var(--acc);font-weight:600;padding:6px 2px}
 /* ===== calls ===== */
 #calls{padding:0 12px 24px}
+/* ===== public map reports ===== */
+#blips{padding:0 12px 24px}
+.brow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.brow1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.btype{font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.bago{font-size:11px;color:var(--mut);white-space:nowrap}
+.bnote{font-size:13.5px;margin-top:6px}
+.bsub{font-size:11.5px;color:var(--mut);margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .crow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px;cursor:pointer}
 .crow:active{background:var(--card2)}
 .crow.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
@@ -248,6 +256,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
       <div class="cnt" id="ccnt"></div>
     </div>
     <div id="calls"></div>
+    <div class="phead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3>MAP REPORTS</h3><div class="cnt" id="bcnt"></div></div>
+    <div id="blips"></div>
   </section>
 </main>
 
@@ -318,6 +328,7 @@ var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 var TOK=localStorage.getItem('cad_tok')||'';
 var ME=null,ST=null,SEL=null,SORT=localStorage.getItem('cad_sort')||'prio';
 var TVAL='roadside',PSEL='3',LASTCALLS={},POLLT=null;
+var PUB=[],LASTBLIPS={},BSEEN=false;
 var TYPES=[['crash','#ff5a5a','Traffic crash'],['fire','#ffb020','Fire'],['medical','#4aa3ff','Medical'],['police','#b48aff','Police'],['roadside','#2fd6c3','Roadside'],['towing','#ff9d5c','Towing'],['security','#ff6ac1','Security'],['pi','#7fd8ff','Private inv.'],['service','#6ee7b7','Service'],['other','#8a93a6','Other']];
 var SUGG=['911 Hang-Up','911 Open Line','Abandoned Vehicle','Abduction/Kidnapping','Active Threat','Aircraft Emergency','Alarm – Audible','Alarm – Burglar','Alarm – Fire','Alarm – Medical','Alarm – Panic/Duress','Alarm – Silent','Animal Attack','Animal Complaint','Animal Rescue','Armed Person','Arson','Assault/Harassment','Assist Other Agency','Attempt to Locate (ATL)','Barricaded Person','Battery Replacement','Bicycle Accident','Bomb Threat','Building Collapse','Burglary','Business Check','Carbon Monoxide Alarm','Cardiac Arrest','Child Abuse/Neglect','Citizen Assist','Citizen Complaint','Civil Dispute','Civil Standby','Commercial Vehicle Inspection','Community Assistance','Controlled Burn','Court Order Violation','Criminal Mischief','Crowd Control','Death Investigation','Debris/Object in Roadway','Disabled Vehicle','Disaster Response','Disorderly Conduct','Domestic Disturbance','Drowning/Near Drowning','Drug Activity','DUI/DWI','Elder Abuse/Neglect','Electrical Hazard','Elevator Entrapment','Emergency Escort','Emergency Utility Assistance','Employee Escort','Equipment Failure','Evacuation','Explosion','Extra Patrol','Fight in Progress','Fire – Commercial Structure','Fire – Electrical','Fire – Residential Structure','Fire – Vegetation','Fire – Vehicle','Fire – Wildland','Fireworks Complaint','Flat Tire/Tire Change','Flooding','Follow-Up Investigation','Foot Patrol','Found Person','Found Property','Fraud/Identity Theft','Fuel Delivery','Gas Leak','Gunshot Wound','Hazardous Materials (HAZMAT)','Hit and Run','Homicide','Hostage Situation','Illegal Dumping','Illegal Parking','Impaired Person','Incident Investigation','Injury – Accidental','Injury – Workplace','Jump Start','Juvenile Complaint','Keep the Peace','Lane Closure','Lift Assist','Lockout – Commercial','Lockout – Residential','Lockout – Vehicle','Loitering','Lost Person','Lost Property','Medical Emergency','Medical Transport – Emergency','Medical Transport – Non-Emergency','Mental Health/Suicide Attempt','Missing Person','Motorist Assist','Mutual Aid Request','Natural Disaster','Noise Complaint','Officer Needs Assistance','Officer-Initiated Activity','Open Door/Window','Ordinance Violation','Overdose/Poisoning','Parking Enforcement','Pedestrian Accident','Person Down','Person Trapped','Power Outage','Prisoner Transport','Property Damage','Property Escort','Property Recovery','Property Repossession','Property Watch','Protective Custody','Public Assistance','Public Event Detail','Pursuit','Reckless Driving','Recovered Stolen Vehicle','Refueling Assistance','Repossession Standby','Rescue – High Angle','Rescue – Water','Responder Needs Assistance','Road Closure','Road Hazard','Road Rage','Robbery','Safety Escort','Search and Rescue','Security Alarm','Security Breach','Security Check','Seizure','Sexual Assault','Shoplifting','Shots Fired','Smoke Investigation','Stabbing','Stalking','Stolen Property','Stolen Vehicle','Street Racing','Structure Check','Suspicious Activity','Suspicious Package','Suspicious Person','Suspicious Vehicle','Theft','Threats','Tire Repair','Tow – Accident Recovery','Tow – Commercial Vehicle','Tow – Emergency','Tow – Impound','Tow – Non-Emergency','Tow – Private Property','Tow – Scheduled','Tow – Vehicle Relocation','Traffic Accident','Traffic Control','Traffic Signal Malfunction','Traffic Stop/Violation','Training Exercise','Transport Assistance','Trespassing','Unattended Death','Unclassified Incident','Unknown Medical Emergency','Unknown Problem','Unwanted Person','Vandalism','Vehicle Inspection','Vehicle Recovery','Vehicle Stuck','VIN Verification','Warrant Service','Water Leak','Weapons Complaint','Weather Emergency','Welfare Check','Winch-Out'];
 var $=function(i){return document.getElementById(i);};
@@ -366,10 +377,22 @@ function load(){api('/api/cad/state').then(function(j){
   if(j.me&&j.me.name){ME.name=j.me.name;ME.roles=j.me.roles;ME.agency=j.me.agency;$('agn').textContent=$('agn').textContent||j.me.agency;}
   var prev=LASTCALLS;LASTCALLS={};
   ST=j.state;
+  PUB=j.blips||[];
+  var pbp=LASTBLIPS;LASTBLIPS={};PUB.forEach(function(x){LASTBLIPS[x.id]=1;if(BSEEN&&!pbp[x.id])toast('New public map report');});
+  BSEEN=true;
   (ST.calls||[]).forEach(function(c){LASTCALLS[c.id]=1;if(!prev[c.id]&&c.status==='open'){beep(pr(c)==='1');toast('New '+pr(c)==='1'?'P1 ':'call '+c.id);} });
   render();
 });}
 function render(){if(!ST)return;renderUnits();renderCalls();}
+
+/* public map reports */
+function renderBlips(){
+  var bs=PUB||[],el=$('blips');if(!el)return;
+  $('bcnt').textContent=bs.length+(bs.length===1?' report':' reports');
+  el.innerHTML=bs.map(function(x){
+    return '<div class="brow"><div class="brow1"><span class="btype">'+esc(String(x.type||'report'))+'</span><span class="bago">'+(x.ts?esc(ago(x.ts))+' ago':'')+'</span></div>'+(x.note?'<div class="bnote">'+esc(x.note)+'</div>':'')+'<div class="bsub">'+(isFinite(x.lat)?Number(x.lat).toFixed(4)+', '+Number(x.lng).toFixed(4):'')+(x.by?' &middot; '+esc(x.by):'')+'</div></div>';
+  }).join('')||'<div class="empty">No public map reports yet. When someone reports on the public PXTH map, it lands here automatically.</div>';
+}
 
 /* units */
 function renderUnits(){

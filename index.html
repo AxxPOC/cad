@@ -225,100 +225,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
  .fgrid{grid-template-columns:1fr}
  .mcard{border-radius:18px 18px 0 0}
 
-/* ===== call screen + shared records (open a call into its own full-screen view) ===== */
-var CVID=null,CVTAB='subject',SVTAB='subject',CVRECS=[],GEOSENT={};
-var RECF={subject:[['n','NAME (FIRST + LAST)'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['note','NOTES']]};
-var RECLBL={subject:'People (suspects)',vehicle:'Vehicles',address:'Addresses'};
-function curCV(){return (ST&&ST.calls||[]).filter(function(x){return x.id===CVID;})[0]||null;}
-function openCallScreen(id){CVID=id;CVTAB='subject';document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='subject');});renderSearchFields();$('cview').hidden=false;renderCallScreen();loadCallRecs(id);}
-function closeCallScreen(){CVID=null;$('cview').hidden=true;}
-function loadCallRecs(id){api('/api/cad/action',{kind:'recbycall',callId:id}).then(function(j){if(j.ok){CVRECS=j.recs||[];}else{CVRECS=[];if(j.error)toast(j.error);}if(CVID===id)renderCallScreen();});}
-$('cvx').onclick=closeCallScreen;
-$('cvTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;CVTAB=t.getAttribute('data-t');document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderCallScreen();};
-$('svTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;SVTAB=t.getAttribute('data-t');document.querySelectorAll('#svTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderSearchFields();};
-function renderSearchFields(){
-  var f=SVTAB==='subject'?[['sn','NAME'],['sdob','DATE OF BIRTH'],['sdl','DRIVER LICENSE #']]:SVTAB==='vehicle'?[['vp','LICENSE PLATE'],['vvin','VIN']]:[['sa','ADDRESS / CROSS STREETS']];
-  $('svFields').innerHTML=f.map(function(x){return '<div class="full"><label>'+x[1]+'</label><input id="sv-'+x[0]+'"></div>';}).join('');
-}
-function recLine(e,rkey){
-  var v=[];
-  if(e.k==='subject'){v.push(['Name',e.n]);if(e.dob)v.push(['DOB',e.dob]);if(e.dl)v.push(['DL #',e.dl]);if(e.desc)v.push(['Notes',e.desc]);}
-  else if(e.k==='vehicle'){if(e.plate)v.push(['Plate',e.plate]);if(e.vin)v.push(['VIN',e.vin]);if(e.mk)v.push(['Make',e.mk]);if(e.md)v.push(['Model',e.md]);if(e.cl)v.push(['Color',e.cl]);if(e.note)v.push(['Notes',e.note]);}
-  else{v.push(['Address',e.addr]);if(e.note)v.push(['Notes',e.note]);}
-  var m=(e.by?'saved by '+esc(e.by):'')+(e.call?' · on call '+esc(e.call):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.ag?' · '+esc(e.ag):'');
-  var del=(ME&&((ME.roles||[]).indexOf('admin')>=0))?'<button class="abtn rd" data-rdel="'+esc(e.id)+'" data-rk2="'+esc(rkey||'')+'" data-rkind="'+esc(e.k)+'" style="font-size:11px;padding:4px 8px;margin-top:7px">Delete</button>':'';
-  return '<div class="recent">'+v.map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('')+'<div class="rm">'+m+'</div>'+del+'</div>';
-}
-function renderCallScreen(){
-  var c=curCV();
-  if(!c){if(CVID)toast('Call not found');CVID=null;$('cview').hidden=true;return;}
-  $('cvTitle').textContent=c.id+(c.num?' · INC #'+c.num:'');
-  var prn=['','P1 CRITICAL','P2 HIGH','P3 STANDARD','P4 LOW'][pr(c)]||('P'+pr(c));
-  $('cvSub').textContent=tname(c.type)+' · '+prn+' · opened '+(c.openedAt?new Date(c.openedAt).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');
-  $('cvBadges').innerHTML='<span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span>';
-  var who=[c.cf,c.cl].filter(Boolean).join(' ');
-  var units=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];return u?u.name:uid;});
-  var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-cvatt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');
-  var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
-  $('cvInfo').innerHTML=
-    '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+
-    '<div class="cvk"><h4>CALLER</h4><div class="cvrow">'+(who?esc(who):'<span class="mut">none given</span>')+'</div>'+(c.cp?'<div class="cvrow">'+esc(c.cp)+'</div>':'')+(c.ce?'<div class="cvrow">'+esc(c.ce)+'</div>':'')+'</div>'+
-    '<div class="cvk"><h4>DETAILS</h4><div class="cvrow">'+(c.notes?esc(c.notes):'<span class="mut">none</span>')+'</div></div>'+
-    '<div class="cvk"><h4>UNITS ASSIGNED</h4><div class="cvrow">'+(units.length?esc(units.join(', ')):'<span class="mut">none</span>')+'</div></div>'+
-    (atts?'<div class="cvk"><h4>PHOTOS / VIDEOS</h4><div class="ratt">'+atts+'</div></div>':'')+
-    '<div class="cvk"><h4>CALL LOG</h4>'+(log?'<div class="clog">'+log+'</div>':'<div class="cvrow mut">No notes yet</div>')+'<div class="notein"><input id="cvnin" placeholder="Add note"><button class="abtn grn" data-cvnb="1">Add</button></div></div>';
-  var list=CVRECS.filter(function(r){return r.t===CVTAB;});
-  var rh='';
-  list.forEach(function(r){(r.entries||[]).forEach(function(e){rh+=recLine(e,r.key);});});
-  $('cvRecs').innerHTML=(rh||'<div class="empty" style="padding:14px">No '+RECLBL[CVTAB].toLowerCase()+' saved on this call yet.</div>')+'<div style="display:flex;gap:8px"><button class="abtn" id="cvRef">Refresh records</button></div>';
-  var addf=RECF[CVTAB].map(function(f){return '<div class="full"><label>'+f[1]+'</label><input id="rf-'+f[0]+'"></div>';}).join('');
-  $('cvAdd').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700">ADD '+RECLBL[CVTAB].toUpperCase()+' TO THIS CALL</div><div class="fgrid">'+addf+'</div><div class="gerr" id="cvAddErr"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="cvAddGo">Save to shared records</button></div>';
-  $('cvRef').onclick=function(){loadCallRecs(CVID);};
-  var nb=document.querySelector('[data-cvnb]');
-  if(nb)nb.onclick=function(){var v=$('cvnin').value.trim();if(!v)return;api('/api/cad/action',{kind:'note',callId:CVID,txt:v}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}});};
-  document.querySelectorAll('#cvInfo [data-cvatt]').forEach(function(b){b.onclick=function(){openDispAtt(CVID,b.getAttribute('data-cvatt'));};});
-  document.querySelectorAll('#cvRecs [data-rdel]').forEach(function(b){b.onclick=function(){api('/api/cad/action',{kind:'recdel',rkind:b.getAttribute('data-rkind'),eid:b.getAttribute('data-rdel'),rkey:b.getAttribute('data-rk2')}).then(function(j){if(j.ok){toast('Record deleted');loadCallRecs(CVID);}else toast(j.error||'Could not delete');});};});
-  var ag=$('cvAddGo');
-  ag.onclick=function(){
-    var g=function(i){var el=document.getElementById('rf-'+i);return el?el.value.trim():'';};
-    var b={kind:'recsave',rkind:CVTAB,callId:CVID},err='';
-    if(CVTAB==='subject'){b.n=g('n');if(b.n.length<2)err='Name is required';b.dob=g('dob');b.dl=g('dl');b.desc=g('desc');}
-    else if(CVTAB==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.note=g('note');}
-    else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.note=g('note');}
-    $('cvAddErr').textContent=err;
-    if(err)return;
-    api('/api/cad/action',b).then(function(j){if(j.ok){toast('Saved to shared records');RECF[CVTAB].forEach(function(f){var el=document.getElementById('rf-'+f[0]);if(el)el.value='';});loadCallRecs(CVID);}else $('cvAddErr').textContent=j.error||'Could not save';});
-  };
-}
-$('svGo').onclick=function(){
-  var g=function(i){var el=document.getElementById('sv-'+i);return el?el.value.trim():'';};
-  var b={kind:'recsearch',rkind:SVTAB};
-  if(SVTAB==='subject'){b.n=g('sn');b.dob=g('sdob');b.dl=g('sdl');if(!b.n&&!b.dob&&!b.dl){$('svErr').textContent='Enter a name, a DOB, or a DL number';return;}}
-  else if(SVTAB==='vehicle'){b.plate=g('vp');b.vin=g('vvin');if(!b.plate&&!b.vin){$('svErr').textContent='Enter a plate or a VIN';return;}}
-  else{b.addr=g('sa');if(!b.addr){$('svErr').textContent='Enter an address';return;}}
-  $('svErr').textContent='';$('svOut').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
-  api('/api/cad/action',b).then(function(j){
-    if(!j.ok){$('svErr').textContent=j.error||'Search failed';$('svOut').innerHTML='';return;}
-    var h=(j.hits||[]),out='';
-    if(!h.length)out='<div class="empty" style="padding:14px">No records found.</div>';
-    h.forEach(function(r){out+='<div style="margin-bottom:12px"><div style="font-size:10.5px;color:var(--mut);font-weight:800;letter-spacing:.5px;margin-bottom:6px">'+RECLBL[r.t].toUpperCase()+' · '+r.entries.length+' ENTR'+(r.entries.length===1?'Y':'IES')+' ON FILE</div>'+r.entries.map(function(e){return recLine(e,r.key);}).join('')+'</div>';});
-    $('svOut').innerHTML=out;
-  });
-};
-/* ===== auto on-scene geofence (200 feet) ===== */
-function distMeters(la1,lo1,la2,lo2){var R=6371000,rad=Math.PI/180,dLa=(la2-la1)*rad,dLo=(lo2-lo1)*rad,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));}
-function maybeGeoScene(lat,lng){
-  if(ROLE!=='respond')return;
-  var u=myUnit();if(!u||u.st!=='enroute')return;
-  var cs=(ST&&ST.calls||[]).filter(function(c){return c.status==='open'&&u&&(u.calls||[]).indexOf(c.id)>=0&&isFinite(c.lat)&&isFinite(c.lng);});
-  var c=cs[0];if(!c)return;
-  var d=distMeters(+lat,+lng,+c.lat,+c.lng);
-  if(d<=61&&!GEOSENT[c.id]){
-    GEOSENT[c.id]=1;
-    api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:'onscene'}).then(function(j){if(j.ok){ST=j.state;RCOLL=null;renderRespond();toast('GPS shows you within 200 feet of '+c.id+' — marked on scene');}});
-  }
-}
-
 /* ===== responder (MDT) ===== */
 body[data-v="respond"] #main,body[data-v="respond"] #pview,body[data-v="respond"] #fab,body[data-v="respond"] .mtabs{display:none}
 #rview{position:fixed;top:56px;left:0;right:0;bottom:env(safe-area-inset-bottom);display:none;flex-direction:column;z-index:20;background:#0b0f14}
@@ -1098,6 +1004,100 @@ $('nuAdd').onclick=function(){
     else $('nuErr').textContent=j.error||'Could not add account';
   });
 };
+
+/* ===== call screen + shared records (open a call into its own full-screen view) ===== */
+var CVID=null,CVTAB='subject',SVTAB='subject',CVRECS=[],GEOSENT={};
+var RECF={subject:[['n','NAME (FIRST + LAST)'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['note','NOTES']]};
+var RECLBL={subject:'People (suspects)',vehicle:'Vehicles',address:'Addresses'};
+function curCV(){return (ST&&ST.calls||[]).filter(function(x){return x.id===CVID;})[0]||null;}
+function openCallScreen(id){CVID=id;CVTAB='subject';document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='subject');});renderSearchFields();$('cview').hidden=false;renderCallScreen();loadCallRecs(id);}
+function closeCallScreen(){CVID=null;$('cview').hidden=true;}
+function loadCallRecs(id){api('/api/cad/action',{kind:'recbycall',callId:id}).then(function(j){if(j.ok){CVRECS=j.recs||[];}else{CVRECS=[];if(j.error)toast(j.error);}if(CVID===id)renderCallScreen();});}
+$('cvx').onclick=closeCallScreen;
+$('cvTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;CVTAB=t.getAttribute('data-t');document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderCallScreen();};
+$('svTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;SVTAB=t.getAttribute('data-t');document.querySelectorAll('#svTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderSearchFields();};
+function renderSearchFields(){
+  var f=SVTAB==='subject'?[['sn','NAME'],['sdob','DATE OF BIRTH'],['sdl','DRIVER LICENSE #']]:SVTAB==='vehicle'?[['vp','LICENSE PLATE'],['vvin','VIN']]:[['sa','ADDRESS / CROSS STREETS']];
+  $('svFields').innerHTML=f.map(function(x){return '<div class="full"><label>'+x[1]+'</label><input id="sv-'+x[0]+'"></div>';}).join('');
+}
+function recLine(e,rkey){
+  var v=[];
+  if(e.k==='subject'){v.push(['Name',e.n]);if(e.dob)v.push(['DOB',e.dob]);if(e.dl)v.push(['DL #',e.dl]);if(e.desc)v.push(['Notes',e.desc]);}
+  else if(e.k==='vehicle'){if(e.plate)v.push(['Plate',e.plate]);if(e.vin)v.push(['VIN',e.vin]);if(e.mk)v.push(['Make',e.mk]);if(e.md)v.push(['Model',e.md]);if(e.cl)v.push(['Color',e.cl]);if(e.note)v.push(['Notes',e.note]);}
+  else{v.push(['Address',e.addr]);if(e.note)v.push(['Notes',e.note]);}
+  var m=(e.by?'saved by '+esc(e.by):'')+(e.call?' · on call '+esc(e.call):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.ag?' · '+esc(e.ag):'');
+  var del=(ME&&((ME.roles||[]).indexOf('admin')>=0))?'<button class="abtn rd" data-rdel="'+esc(e.id)+'" data-rk2="'+esc(rkey||'')+'" data-rkind="'+esc(e.k)+'" style="font-size:11px;padding:4px 8px;margin-top:7px">Delete</button>':'';
+  return '<div class="recent">'+v.map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('')+'<div class="rm">'+m+'</div>'+del+'</div>';
+}
+function renderCallScreen(){
+  var c=curCV();
+  if(!c){if(CVID)toast('Call not found');CVID=null;$('cview').hidden=true;return;}
+  $('cvTitle').textContent=c.id+(c.num?' · INC #'+c.num:'');
+  var prn=['','P1 CRITICAL','P2 HIGH','P3 STANDARD','P4 LOW'][pr(c)]||('P'+pr(c));
+  $('cvSub').textContent=tname(c.type)+' · '+prn+' · opened '+(c.openedAt?new Date(c.openedAt).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');
+  $('cvBadges').innerHTML='<span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span>';
+  var who=[c.cf,c.cl].filter(Boolean).join(' ');
+  var units=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];return u?u.name:uid;});
+  var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-cvatt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');
+  var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
+  $('cvInfo').innerHTML=
+    '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+
+    '<div class="cvk"><h4>CALLER</h4><div class="cvrow">'+(who?esc(who):'<span class="mut">none given</span>')+'</div>'+(c.cp?'<div class="cvrow">'+esc(c.cp)+'</div>':'')+(c.ce?'<div class="cvrow">'+esc(c.ce)+'</div>':'')+'</div>'+
+    '<div class="cvk"><h4>DETAILS</h4><div class="cvrow">'+(c.notes?esc(c.notes):'<span class="mut">none</span>')+'</div></div>'+
+    '<div class="cvk"><h4>UNITS ASSIGNED</h4><div class="cvrow">'+(units.length?esc(units.join(', ')):'<span class="mut">none</span>')+'</div></div>'+
+    (atts?'<div class="cvk"><h4>PHOTOS / VIDEOS</h4><div class="ratt">'+atts+'</div></div>':'')+
+    '<div class="cvk"><h4>CALL LOG</h4>'+(log?'<div class="clog">'+log+'</div>':'<div class="cvrow mut">No notes yet</div>')+'<div class="notein"><input id="cvnin" placeholder="Add note"><button class="abtn grn" data-cvnb="1">Add</button></div></div>';
+  var list=CVRECS.filter(function(r){return r.t===CVTAB;});
+  var rh='';
+  list.forEach(function(r){(r.entries||[]).forEach(function(e){rh+=recLine(e,r.key);});});
+  $('cvRecs').innerHTML=(rh||'<div class="empty" style="padding:14px">No '+RECLBL[CVTAB].toLowerCase()+' saved on this call yet.</div>')+'<div style="display:flex;gap:8px"><button class="abtn" id="cvRef">Refresh records</button></div>';
+  var addf=RECF[CVTAB].map(function(f){return '<div class="full"><label>'+f[1]+'</label><input id="rf-'+f[0]+'"></div>';}).join('');
+  $('cvAdd').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700">ADD '+RECLBL[CVTAB].toUpperCase()+' TO THIS CALL</div><div class="fgrid">'+addf+'</div><div class="gerr" id="cvAddErr"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="cvAddGo">Save to shared records</button></div>';
+  $('cvRef').onclick=function(){loadCallRecs(CVID);};
+  var nb=document.querySelector('[data-cvnb]');
+  if(nb)nb.onclick=function(){var v=$('cvnin').value.trim();if(!v)return;api('/api/cad/action',{kind:'note',callId:CVID,txt:v}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}});};
+  document.querySelectorAll('#cvInfo [data-cvatt]').forEach(function(b){b.onclick=function(){openDispAtt(CVID,b.getAttribute('data-cvatt'));};});
+  document.querySelectorAll('#cvRecs [data-rdel]').forEach(function(b){b.onclick=function(){api('/api/cad/action',{kind:'recdel',rkind:b.getAttribute('data-rkind'),eid:b.getAttribute('data-rdel'),rkey:b.getAttribute('data-rk2')}).then(function(j){if(j.ok){toast('Record deleted');loadCallRecs(CVID);}else toast(j.error||'Could not delete');});};});
+  var ag=$('cvAddGo');
+  ag.onclick=function(){
+    var g=function(i){var el=document.getElementById('rf-'+i);return el?el.value.trim():'';};
+    var b={kind:'recsave',rkind:CVTAB,callId:CVID},err='';
+    if(CVTAB==='subject'){b.n=g('n');if(b.n.length<2)err='Name is required';b.dob=g('dob');b.dl=g('dl');b.desc=g('desc');}
+    else if(CVTAB==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.note=g('note');}
+    else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.note=g('note');}
+    $('cvAddErr').textContent=err;
+    if(err)return;
+    api('/api/cad/action',b).then(function(j){if(j.ok){toast('Saved to shared records');RECF[CVTAB].forEach(function(f){var el=document.getElementById('rf-'+f[0]);if(el)el.value='';});loadCallRecs(CVID);}else $('cvAddErr').textContent=j.error||'Could not save';});
+  };
+}
+$('svGo').onclick=function(){
+  var g=function(i){var el=document.getElementById('sv-'+i);return el?el.value.trim():'';};
+  var b={kind:'recsearch',rkind:SVTAB};
+  if(SVTAB==='subject'){b.n=g('sn');b.dob=g('sdob');b.dl=g('sdl');if(!b.n&&!b.dob&&!b.dl){$('svErr').textContent='Enter a name, a DOB, or a DL number';return;}}
+  else if(SVTAB==='vehicle'){b.plate=g('vp');b.vin=g('vvin');if(!b.plate&&!b.vin){$('svErr').textContent='Enter a plate or a VIN';return;}}
+  else{b.addr=g('sa');if(!b.addr){$('svErr').textContent='Enter an address';return;}}
+  $('svErr').textContent='';$('svOut').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
+  api('/api/cad/action',b).then(function(j){
+    if(!j.ok){$('svErr').textContent=j.error||'Search failed';$('svOut').innerHTML='';return;}
+    var h=(j.hits||[]),out='';
+    if(!h.length)out='<div class="empty" style="padding:14px">No records found.</div>';
+    h.forEach(function(r){out+='<div style="margin-bottom:12px"><div style="font-size:10.5px;color:var(--mut);font-weight:800;letter-spacing:.5px;margin-bottom:6px">'+RECLBL[r.t].toUpperCase()+' · '+r.entries.length+' ENTR'+(r.entries.length===1?'Y':'IES')+' ON FILE</div>'+r.entries.map(function(e){return recLine(e,r.key);}).join('')+'</div>';});
+    $('svOut').innerHTML=out;
+  });
+};
+/* ===== auto on-scene geofence (200 feet) ===== */
+function distMeters(la1,lo1,la2,lo2){var R=6371000,rad=Math.PI/180,dLa=(la2-la1)*rad,dLo=(lo2-lo1)*rad,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));}
+function maybeGeoScene(lat,lng){
+  if(ROLE!=='respond')return;
+  var u=myUnit();if(!u||u.st!=='enroute')return;
+  var cs=(ST&&ST.calls||[]).filter(function(c){return c.status==='open'&&u&&(u.calls||[]).indexOf(c.id)>=0&&isFinite(c.lat)&&isFinite(c.lng);});
+  var c=cs[0];if(!c)return;
+  var d=distMeters(+lat,+lng,+c.lat,+c.lng);
+  if(d<=61&&!GEOSENT[c.id]){
+    GEOSENT[c.id]=1;
+    api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:'onscene'}).then(function(j){if(j.ok){ST=j.state;RCOLL=null;renderRespond();toast('GPS shows you within 200 feet of '+c.id+' — marked on scene');}});
+  }
+}
 
 /* ===== responder (MDT) ===== */
 var ROLE='dispatch',NAVCALL=null,MYCALLS={},RGPST=0,RGPSW=null,RSYNC=false,RCOLL=null;

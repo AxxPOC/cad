@@ -208,6 +208,8 @@ body[data-v="respond"] #main,body[data-v="respond"] #pview,body[data-v="respond"
 #rview{position:fixed;top:56px;left:0;right:0;bottom:env(safe-area-inset-bottom);display:none;flex-direction:column;z-index:20;background:#0b0f14}
 body[data-v="respond"] #rview{display:flex}
 #rmap{flex:1;width:100%;border:0;background:#0b0f14}
+#rmapwrap{flex:1;position:relative;display:flex;min-height:0}
+#rlocate{position:absolute;right:12px;bottom:12px;z-index:6;width:46px;height:46px;border-radius:50%;background:#1c2126;border:1px solid #3a434b;color:#e8edf2;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:0}
 #rpanel{height:42vh;min-height:280px;max-height:52vh;background:var(--panel);border-top:1px solid var(--line);overflow-y:auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
 #runit{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 #runit b{font-size:15px}
@@ -314,7 +316,7 @@ body[data-role="respond"] #rview{display:flex}
 </main>
 
 <section id="rview" hidden>
-  <iframe id="rmap" title="RSPN responder map" allow="geolocation"></iframe>
+  <div id="rmapwrap"><iframe id="rmap" title="RSPN responder map" allow="geolocation"></iframe><button id="rlocate" aria-label="Back to my location">&#8982;</button></div>
   <div id="rpanel">
     <div id="runit"><b id="runame">--</b><span id="rgps">location off</span></div>
     <div id="rstatus">
@@ -475,7 +477,7 @@ function enter(){
   if(window.innerWidth>900)ensureMap();
   if(!POLLT){load();POLLT=setInterval(load,5000);}
 }
-var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=44';
+var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=45';
 function postToken(){var f=$('pmap');if(f&&!f.getAttribute('src')){setTimeout(postToken,1200);return;}try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){setTimeout(postToken,1200);}}
 function ensureMap(){var f=$('pmap');if(!f.getAttribute('src')){f.src=MAPURL;f.onload=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}};setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}},1500);setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},2400);return true;}return false;}
 
@@ -851,21 +853,23 @@ function initRole(){
   setRole(want);
 }
 function myUnit(){var us=(ST.units||[]).filter(function(u){return u.email===ME.email;});if(us.length)return us[0];var mp=(ST.personnel||[]).filter(function(p){return (p.e||'').toLowerCase()===String(ME.email||'').toLowerCase();})[0];if(mp&&mp.u)return (ST.units||[]).filter(function(u){return u.id===mp.u;})[0]||null;return null;}
-function respStart(){var f=$('rmap');if(f&&!f.getAttribute('src')){f.src='https://map.axxpoc.com/?embed=responder&v=44';f.addEventListener('load',function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}});setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}},1500);}
+var NAVSENT={};function navMsg(c){try{$('rmap').contentWindow.postMessage({axxmap:'respond',callId:c.id,lat:c.lat,lng:c.lng,addr:c.addr||''},'*');}catch(e){}}
+function respStart(){var f=$('rmap');if(f&&!f.getAttribute('src')){f.src='https://map.axxpoc.com/?embed=responder&v=45';f.addEventListener('load',function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}NAVSENT={};setTimeout(renderRespond,350);});setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}},1500);}
  try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}
+ try{$('rlocate').onclick=function(){try{$('rmap').contentWindow.postMessage({axxcad:'locate'},'*');}catch(e){}};}catch(e2){}
  renderRespond();startRgps();}
-function onAssign(c){NAVCALL=c.id;try{beep(true);}catch(e){}toast('Assigned to '+c.id+' - starting directions');try{$('rmap').contentWindow.postMessage({axxmap:'respond',callId:c.id,lat:c.lat,lng:c.lng,addr:c.addr||''},'*');}catch(e){}}
+function onAssign(c){NAVSENT[c.id]=1;NAVCALL=c.id;try{beep(true);}catch(e){}toast('Assigned to '+c.id+' - starting directions');navMsg(c);}
 function rCard(c){var pr=String(c.prio||'');var log=(c.notesLog||[]).slice(-4).map(function(n){return '<div><b>'+esc(n.by||'')+'</b>: '+esc(n.txt||'')+'</div>';}).join('');var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-att="'+esc(a.id)+'" data-attc="'+esc(c.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');return '<div class="rcc" data-cid="'+esc(c.id)+'"><div class="rhead2"><span class="cid">'+esc(c.id)+'</span><span class="rprio">P'+esc(pr||'?')+'</span><span style="font-size:11.5px;color:var(--mut)">'+esc(String(c.type||'').toUpperCase())+'</span>'+(NAVCALL===c.id?'<span style="margin-left:auto;font-size:11px;color:var(--acc);font-weight:700">NAVIGATING</span>':'')+'</div>'+(c.addr?'<div class="raddr">'+esc(c.addr)+'</div>':'')+(c.notes?'<div class="rnotes">'+esc(c.notes)+'</div>':'')+'<div class="racts"><button class="rbtn2 go" data-nav="'+esc(c.id)+'">Directions</button><button class="rbtn2" data-scene="'+esc(c.id)+'">On scene</button><button class="rbtn2" data-ph="'+esc(c.id)+'">Photo</button><button class="rbtn2" data-vid="'+esc(c.id)+'">Video</button></div>'+(atts?'<div class="ratt">'+atts+'</div>':'')+'<div class="rnotebar"><input id="rn-'+esc(c.id)+'" placeholder="Add a note..." maxlength="300"><button class="rbtn2" data-note="'+esc(c.id)+'">Add</button></div>'+(log?'<div class="rlog">'+log+'</div>':'')+'</div>';}
 function renderRespond(){var u=myUnit();$('runame').textContent=u?(u.name||u.id):'No unit linked';document.querySelectorAll('#rstatus .rbtn').forEach(function(b){b.classList.toggle('on',!!u&&b.getAttribute('data-st')===u.st);});
  var cs=(ST.calls||[]).filter(function(c){return c.status==='open'&&u&&(u.calls||[]).indexOf(c.id)>=0;});
  cs.sort(function(a,b){return String(a.prio||'9').localeCompare(String(b.prio||'9'),undefined,{numeric:true})||(b.openedAt||0)-(a.openedAt||0);});
- var seen={};cs.forEach(function(c){seen[c.id]=1;if(!MYCALLS[c.id]){MYCALLS[c.id]=1;onAssign(c);}});
+ var seen={};cs.forEach(function(c){seen[c.id]=1;MYCALLS[c.id]=1;if(!NAVSENT[c.id])onAssign(c);});
  Object.keys(MYCALLS).forEach(function(k){if(!seen[k]){delete MYCALLS[k];if(NAVCALL===k){NAVCALL=null;try{$('rmap').contentWindow.postMessage({axxmap:'respondstop'},'*');}catch(e){}toast('Call '+k+' closed');}}});
  $('rcalls').innerHTML=cs.map(rCard).join('')||'<div class="empty">No active assignment. Directions start automatically when dispatch assigns you.</div>';
  wireRespond(cs);}
 function wireRespond(cs){
  document.querySelectorAll('#rstatus .rbtn').forEach(function(b){b.onclick=function(){var u=myUnit();if(!u){toast('No unit linked to your account');return;}api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:b.getAttribute('data-st')}).then(function(j){if(j.ok){ST=j.state;renderRespond();}else toast(j.error||'Could not set status');});};});
- document.querySelectorAll('#rcalls [data-nav]').forEach(function(b){b.onclick=function(){var c=cs.filter(function(x){return x.id===b.getAttribute('data-nav');})[0];if(!c)return;NAVCALL=c.id;try{$('rmap').contentWindow.postMessage({axxmap:'respond',callId:c.id,lat:c.lat,lng:c.lng,addr:c.addr||''},'*');}catch(e){}};});
+ document.querySelectorAll('#rcalls [data-nav]').forEach(function(b){b.onclick=function(){var c=cs.filter(function(x){return x.id===b.getAttribute('data-nav');})[0];if(!c)return;NAVCALL=c.id;NAVSENT[c.id]=1;navMsg(c);};});
  document.querySelectorAll('#rcalls [data-scene]').forEach(function(b){b.onclick=function(){var u=myUnit();if(!u)return;api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:'onscene'}).then(function(j){if(j.ok){ST=j.state;renderRespond();}});};});
  document.querySelectorAll('#rcalls [data-note]').forEach(function(b){b.onclick=function(){var cid=b.getAttribute('data-note');var inp=document.getElementById('rn-'+cid);var v=inp&&inp.value.trim();if(!v)return;api('/api/cad/action',{kind:'note',callId:cid,txt:v}).then(function(j){if(j.ok){ST=j.state;renderRespond();}});};});
  document.querySelectorAll('#rcalls [data-att]').forEach(function(b){b.onclick=function(){openAtt(b.getAttribute('data-attc'),b.getAttribute('data-att'));};});

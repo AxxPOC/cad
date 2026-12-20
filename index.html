@@ -57,6 +57,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 #sortSel{width:auto;padding:6px 26px 6px 9px;font-size:12px;border-radius:8px;background:#0b0b0b;border-color:var(--line)}
 .mtabs{display:none}
 #fab{display:none}
+#hdr,#main,#pview,#rview,.mtabs{max-width:860px;margin-left:auto;margin-right:auto}
+body[data-v="map"] #mid{max-width:860px;margin-left:auto;margin-right:auto}
+#fab{right:max(16px,calc(50% - 414px))}
 /* ===== units ===== */
 .ucard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:9px;cursor:pointer}
 .ucard:active{background:var(--card2)}
@@ -222,6 +225,13 @@ body[data-v="respond"] #rview{display:flex}
 .rbtn[data-st="onscene"].on{background:#ffb020;border-color:#ffb020}
 .rbtn[data-st="unavailable"].on{background:#8a93a6;border-color:#8a93a6}
 .rbtn[data-st="offduty"].on{background:#55606b;border-color:#55606b}
+#rchev{flex:none;width:28px;height:28px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:14px;line-height:1;padding:0}
+#rnavline{display:none;font-size:12.5px;font-weight:700;color:var(--acc);padding:0 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rpanel.collapsed{height:auto;min-height:0;max-height:none}
+#rpanel.collapsed #rnavline:not(:empty){display:block}
+#rpanel.collapsed #rallbtn,#rpanel.collapsed #rcalls{display:none}
+#rpanel.collapsed #rstatus{margin-bottom:0}
+#rpanel.collapsed .rbtn{padding:9px 6px;min-width:0;font-size:12px}
 .rcc{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px;margin-bottom:10px}
 .rhead2{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .rcc .cid{font-weight:800}
@@ -324,7 +334,8 @@ body[data-role="respond"] #rview{display:flex}
 <section id="rview" hidden>
   <div id="rmapwrap"><iframe id="rmap" title="RSPN responder map" allow="geolocation"></iframe><button id="rlocate" aria-label="Back to my location">&#8982;</button></div>
   <div id="rpanel">
-    <div id="runit"><b id="runame">--</b><span id="rgps">location off</span></div>
+    <div id="runit"><b id="runame">--</b><button id="rchev" type="button" title="Show or hide the panel" aria-label="Show or hide the panel">&#9662;</button><span id="rgps">location off</span></div>
+    <div id="rnavline"></div>
     <div id="rstatus">
       <button class="rbtn" data-st="available">Available</button>
       <button class="rbtn" data-st="enroute">En route</button>
@@ -874,7 +885,7 @@ $('nuAdd').onclick=function(){
 };
 
 /* ===== responder (MDT) ===== */
-var ROLE='dispatch',NAVCALL=null,MYCALLS={},RGPST=0,RGPSW=null,RSYNC=false;
+var ROLE='dispatch',NAVCALL=null,MYCALLS={},RGPST=0,RGPSW=null,RSYNC=false,RCOLL=null;
 function hasRole(r){return ((ME&&ME.roles)||[]).indexOf(r)>=0;}
 function isDispatcher(){return hasRole('dispatch')||hasRole('admin');}
 function drawRoles(){var h='';if(isDispatcher())h+='<button class="ditem rswitch" data-r="dispatch"><span>&#128506;</span>Dispatcher</button>';if(hasRole('responder'))h+='<button class="ditem rswitch" data-r="respond"><span>&#128657;</span>Responder</button>';$('droles').innerHTML=h;document.querySelectorAll('.rswitch').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===ROLE);});}
@@ -907,12 +918,15 @@ function renderRespond(){var u=myUnit();$('runame').textContent=u?(u.name||u.id)
  cs.sort(function(a,b){return String(a.prio||'9').localeCompare(String(b.prio||'9'),undefined,{numeric:true})||(b.openedAt||0)-(a.openedAt||0);});
  var seen={};cs.forEach(function(c){seen[c.id]=1;MYCALLS[c.id]=1;if(!NAVSENT[c.id])onAssign(c);});if(u&&u.st==='enroute'&&cs.length&&cs[0].lat&&NAVCALL!==cs[0].id){NAVSENT[cs[0].id]=1;NAVCALL=cs[0].id;navMsg(cs[0]);}
  Object.keys(MYCALLS).forEach(function(k){if(!seen[k]){delete MYCALLS[k];if(NAVCALL===k){NAVCALL=null;try{$('rmap').contentWindow.postMessage({axxmap:'respondstop'},'*');}catch(e){}toast('Call '+k+' closed');}}});
+ var nav=!!u&&(u.st==='enroute'||u.st==='onscene');var col=(RCOLL===null)?nav:RCOLL;var rp=$('rpanel');rp.classList.toggle('collapsed',col);$('rchev').textContent=col?'\u25B4':'\u25BE';var nc=(NAVCALL&&cs.filter(function(x){return x.id===NAVCALL;})[0])||cs[0]||null;$('rnavline').textContent=(col&&nc)?(nc.id+(nc.addr?' \u00b7 '+nc.addr:'')):'';
+ try{$('rmap').contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}
  $('rcalls').innerHTML=cs.map(rCard).join('')||'<div class="empty">No active assignment. Directions start automatically when dispatch assigns you.</div>';
  wireRespond(cs);}
 function wireRespond(cs){
- document.querySelectorAll('#rstatus .rbtn').forEach(function(b){b.onclick=function(){var u=myUnit();if(!u){toast('No unit linked to your account');return;}api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:b.getAttribute('data-st')}).then(function(j){if(j.ok){ST=j.state;renderRespond();}else toast(j.error||'Could not set status');});};});
+ $('rchev').onclick=function(){var u=myUnit();var nav=!!u&&(u.st==='enroute'||u.st==='onscene');var cur=(RCOLL===null)?nav:RCOLL;RCOLL=!cur;$('rpanel').classList.toggle('collapsed',RCOLL);$('rchev').textContent=RCOLL?'\u25B4':'\u25BE';try{$('rmap').contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}};
+ document.querySelectorAll('#rstatus .rbtn').forEach(function(b){b.onclick=function(){var u=myUnit();if(!u){toast('No unit linked to your account');return;}api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:b.getAttribute('data-st')}).then(function(j){if(j.ok){ST=j.state;RCOLL=null;renderRespond();}else toast(j.error||'Could not set status');});};});
  document.querySelectorAll('#rcalls [data-nav]').forEach(function(b){b.onclick=function(){var c=cs.filter(function(x){return x.id===b.getAttribute('data-nav');})[0];if(!c)return;NAVCALL=c.id;NAVSENT[c.id]=1;navMsg(c);};});
- document.querySelectorAll('#rcalls [data-scene]').forEach(function(b){b.onclick=function(){var u=myUnit();if(!u)return;api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:'onscene'}).then(function(j){if(j.ok){ST=j.state;renderRespond();}});};});
+ document.querySelectorAll('#rcalls [data-scene]').forEach(function(b){b.onclick=function(){var u=myUnit();if(!u)return;api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:'onscene'}).then(function(j){if(j.ok){ST=j.state;RCOLL=null;renderRespond();}});};});
  document.querySelectorAll('#rcalls [data-note]').forEach(function(b){b.onclick=function(){var cid=b.getAttribute('data-note');var inp=document.getElementById('rn-'+cid);var v=inp&&inp.value.trim();if(!v)return;api('/api/cad/action',{kind:'note',callId:cid,txt:v}).then(function(j){if(j.ok){ST=j.state;renderRespond();}});};});
  document.querySelectorAll('#rcalls [data-att]').forEach(function(b){b.onclick=function(){openAtt(b.getAttribute('data-attc'),b.getAttribute('data-att'));};});
  document.querySelectorAll('#rcalls [data-ph]').forEach(function(b){b.onclick=function(){$('rphoto').click();};});

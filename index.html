@@ -874,7 +874,7 @@ function rCard(c){var pr=String(c.prio||'');var log=(c.notesLog||[]).slice(-4).m
 function renderRespond(){var u=myUnit();$('runame').textContent=u?(u.name||u.id):'No unit linked';document.querySelectorAll('#rstatus .rbtn').forEach(function(b){b.classList.toggle('on',!!u&&b.getAttribute('data-st')===u.st);});
  var cs=(ST.calls||[]).filter(function(c){return c.status==='open'&&u&&(u.calls||[]).indexOf(c.id)>=0;});
  cs.sort(function(a,b){return String(a.prio||'9').localeCompare(String(b.prio||'9'),undefined,{numeric:true})||(b.openedAt||0)-(a.openedAt||0);});
- var seen={};cs.forEach(function(c){seen[c.id]=1;MYCALLS[c.id]=1;if(!NAVSENT[c.id])onAssign(c);});
+ var seen={};cs.forEach(function(c){seen[c.id]=1;MYCALLS[c.id]=1;if(!NAVSENT[c.id])onAssign(c);});if(u&&u.st==='enroute'&&cs.length&&cs[0].lat&&NAVCALL!==cs[0].id){NAVSENT[cs[0].id]=1;NAVCALL=cs[0].id;navMsg(cs[0]);}
  Object.keys(MYCALLS).forEach(function(k){if(!seen[k]){delete MYCALLS[k];if(NAVCALL===k){NAVCALL=null;try{$('rmap').contentWindow.postMessage({axxmap:'respondstop'},'*');}catch(e){}toast('Call '+k+' closed');}}});
  $('rcalls').innerHTML=cs.map(rCard).join('')||'<div class="empty">No active assignment. Directions start automatically when dispatch assigns you.</div>';
  wireRespond(cs);}

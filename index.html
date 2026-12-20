@@ -402,11 +402,13 @@ function renderUnits(){
   $('upills').innerHTML='<span class="pill"><b>'+av+'</b> available</span><span class="pill"><b>'+en+'</b> en route</span><span class="pill"><b>'+os+'</b> on scene</span><span class="pill"><b>'+un+'</b> unavailable</span>';
   $('units').innerHTML=us.map(function(u){
     var sub=(u.type||'unit')+(u.email?' · linked':' · not linked')+(u.seen?' · seen '+ago(u.seen)+' ago':'');
-    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('');
+    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'');
     return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(u.type==='delivery'?'📦':u.type==='medic'?'🚑':u.type==='engine'?'🚒':u.type==='patrol'?'🚓':'🚨')+'</div><div><div class="unm">'+esc(u.name)+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
   }).join('')||'<div class="empty">No units yet. Add one to assign it to calls.</div>';
 }
 $('units').onclick=function(e){
+  var und=e.target.closest('[data-und]');
+  if(und){e.stopPropagation();api('/api/cad/action',{kind:'undispatch',unitId:und.getAttribute('data-und')}).then(function(j){if(j.ok){ST=j.state;render();toast('Destination cleared');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}});return;}
   var x=e.target.closest('.x');
   if(x){e.stopPropagation();api('/api/cad/action',{kind:'unassign',callId:x.getAttribute('data-cid'),unitId:x.getAttribute('data-un')}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit removed from call');}});return;}
   var row=e.target.closest('.ucard');
@@ -423,7 +425,7 @@ function openUmenu(u,row){
   h+='<div class="mt">ASSIGN TO CALL</div>';
   if(!opens.length)h+='<div class="mi mut" style="font-size:12.5px">No open calls</div>';
   opens.forEach(function(c){h+='<div class="mi" data-as="'+esc(c.id)+'">'+esc(c.id)+' · '+esc(tname(c.type))+' · P'+pr(c)+'</div>';});
-  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div><div class="mi" data-lk="1">Link driver email</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>';
+  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div>'+(u.dest?'<div class="mi" data-cd="1">Clear destination</div>':'')+'<div class="mi" data-lk="1">Link driver email</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>';
   m.innerHTML=h;document.body.appendChild(m);
   var r=row.getBoundingClientRect();m.style.top=Math.min(window.innerHeight-260,Math.max(60,r.top-10))+'px';m.style.left=Math.min(window.innerWidth-244,r.left)+'px';
   m.onclick=function(e){
@@ -436,12 +438,38 @@ function openUmenu(u,row){
       var done=0;(u.calls||[]).forEach(function(cid){done++;api('/api/cad/action',{kind:'unassign',callId:cid,unitId:u.id}).then(function(){if(!--done)load();});});
       toast('Removed from all calls');
     }
+    else if(t.getAttribute('data-cd')){api('/api/cad/action',{kind:'undispatch',unitId:u.id}).then(function(j){if(j.ok){ST=j.state;render();toast('Destination cleared');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}});}
     else if(t.getAttribute('data-lk')){var em=prompt('Driver express account email:');if(em)api('/api/cad/action',{kind:'linkunit',unitId:u.id,email:em}).then(function(j){if(j.ok){ST=j.state;render();toast('Linked');}});}
     else if(t.getAttribute('data-del')){if(confirm('Delete unit '+u.name+'?'))d();}
   };
 }
 function closeMenus(){var m=$('umenu');if(m)m.remove();}
 document.addEventListener('click',function(e){var m=$('umenu');if(m&&!m.contains(e.target)&&!e.target.closest('.ucard'))closeMenus();},true);
+window.addEventListener('message',function(e){
+  var d=e.data||{};
+  if(d&&d.axxmap==='assign'&&isFinite(d.lat)&&isFinite(d.lng))openDispPick(+d.lat,+d.lng);
+});
+function openDispPick(lat,lng){
+  closeMenus();
+  var us=((ST&&ST.units)||[]).filter(function(u){return u.st!=='offduty';});
+  var m=document.createElement('div');m.className='umenu';m.id='umenu';
+  var h='<div class="mt">DISPATCH A UNIT</div><div class="mi mut" style="font-size:11px;font-family:ui-monospace,Menlo,monospace">'+lat.toFixed(4)+', '+lng.toFixed(4)+'</div>';
+  if(!us.length)h+='<div class="mi mut" style="font-size:12.5px">No units on duty</div>';
+  us.forEach(function(u){h+='<div class="mi" data-du="'+esc(u.id)+'">'+esc(u.name)+' &middot; <span style="color:var(--mut);font-size:11px">'+esc(u.st||'')+'</span></div>';});
+  h+='<div class="mi" data-dx="1" style="color:var(--mut)">Cancel</div>';
+  m.innerHTML=h;document.body.appendChild(m);
+  m.style.top=Math.max(70,Math.min(window.innerHeight/2-130,window.innerHeight-300))+'px';
+  m.style.left=Math.max(12,Math.min(window.innerWidth/2-115,window.innerWidth-250))+'px';
+  m.onclick=function(e){
+    var t=e.target.closest('.mi');if(!t)return;closeMenus();
+    if(t.getAttribute('data-dx'))return;
+    var uid=t.getAttribute('data-du');
+    api('/api/cad/action',{kind:'dispatch',unitId:uid,lat:lat,lng:lng}).then(function(j){
+      if(j.ok){ST=j.state;render();var u2=(ST.units||[]).filter(function(x){return x.id===uid;})[0];toast((u2?u2.name:'Unit')+' dispatched to '+lat.toFixed(4)+', '+lng.toFixed(4));try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}
+      else toast(j.error||'Could not dispatch');
+    });
+  };
+}
 
 $('addunit').onclick=function(){var nm=prompt('Unit name (e.g. Medic 2, Tow 1):');if(!nm)return;var ty=prompt('Type: medic, engine, patrol, delivery or responder','responder')||'responder';api('/api/cad/action',{kind:'addunit',name:nm,type:ty}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit added');}else toast(j.error||'Could not add unit');});};
 

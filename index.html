@@ -133,7 +133,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .fgrid .full{grid-column:1/-1}
 .fgrid label{display:block;font-size:11.5px;color:var(--mut);font-weight:700;margin:9px 0 4px;letter-spacing:.3px}
-.tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.twrap{position:relative}
+.tsug{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#12160e;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.55);z-index:60;max-height:240px;overflow:auto;display:none;padding:4px}
+.tsug.on{display:block}
+.sug{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;color:var(--txt);font-size:14.5px;font-weight:600}
+.sug:active{background:var(--acc);color:#0a0d08}
+.sug .d{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.sugnone{padding:10px 12px;color:var(--mut);font-size:12.5px}
 .tile{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 4px;font-size:10.5px;font-weight:700;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--txt)}
 .tile .d{width:9px;height:9px;border-radius:50%}
 .tile.on{border-color:var(--acc);background:var(--soft);color:var(--acc)}
@@ -173,7 +179,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
  #brand small{display:none}
  #clock{font-size:13px}
  #fab{display:flex;position:fixed;right:16px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:26;background:var(--acc);color:#0a0d08;font-weight:800;font-size:15px;padding:14px 20px;border-radius:999px;box-shadow:0 6px 24px rgba(182,255,46,.35);align-items:center;gap:7px}
- .tgrid{grid-template-columns:repeat(4,1fr)}
  .fgrid{grid-template-columns:1fr}
  .mcard{border-radius:18px 18px 0 0}
 }
@@ -293,7 +298,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
       <div class="auto">incident # <b>auto</b><br>date &amp; time <b>auto</b><br>dispatcher <b id="autodisp">you</b></div>
     </div>
     <div class="fgrid">
-      <div class="full"><label>WHAT THE CALL IS FOR</label><div class="tgrid" id="tgrid"></div></div>
+      <div class="full"><label>WHAT THE CALL IS FOR</label><div class="twrap"><input id="tIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type or pick, e.g. Traffic crash"><div class="tsug" id="tSug"></div></div></div>
       <div class="full"><label>PRIORITY (1 = HIGHEST)</label><div class="pgrid" id="pgrid"></div></div>
       <div><label>CALLER FIRST NAME</label><input id="cf" autocapitalize="words"></div>
       <div><label>CALLER LAST NAME</label><input id="cl" autocapitalize="words"></div>
@@ -313,7 +318,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 var TOK=localStorage.getItem('cad_tok')||'';
 var ME=null,ST=null,SEL=null,SORT=localStorage.getItem('cad_sort')||'prio';
-var TSEL='roadside',PSEL='3',LASTCALLS={},POLLT=null;
+var TVAL='roadside',PSEL='3',LASTCALLS={},POLLT=null;
 var TYPES=[['crash','#ff5a5a','Traffic crash'],['fire','#ffb020','Fire'],['medical','#4aa3ff','Medical'],['police','#b48aff','Police'],['roadside','#2fd6c3','Roadside'],['towing','#ff9d5c','Towing'],['security','#ff6ac1','Security'],['pi','#7fd8ff','Private inv.'],['service','#6ee7b7','Service'],['other','#8a93a6','Other']];
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -462,12 +467,19 @@ $('sortSel').onchange=function(){SORT=this.value;localStorage.setItem('cad_sort'
 
 /* new call modal */
 function buildGrids(){
-  $('tgrid').innerHTML=TYPES.map(function(t){return '<button type="button" class="tile'+(TSEL===t[0]?' on':'')+'" data-t="'+t[0]+'"><span class="d" style="background:'+t[1]+'"></span>'+esc(t[2])+'</button>';}).join('');
   $('pgrid').innerHTML=[['1','Critical'],['2','High'],['3','Standard'],['4','Low']].map(function(p){return '<button type="button" class="ptile pr'+p[0]+(PSEL===p[0]?' on':'')+'" data-p="'+p[0]+'">P'+p[0]+'<small>'+p[1]+'</small></button>';}).join('');
-  $('tgrid').onclick=function(e){var t=e.target.closest('.tile');if(!t)return;TSEL=t.getAttribute('data-t');buildGrids();};
   $('pgrid').onclick=function(e){var t=e.target.closest('.ptile');if(!t)return;PSEL=t.getAttribute('data-p');buildGrids();};
 }
-function openModal(){TSEL='roadside';PSEL='3';$('cf').value='';$('cl').value='';$('cp').value='';$('ce').value='';$('addr').value='';$('det').value='';$('mErr').textContent='';buildGrids();$('modal').classList.add('on');setTimeout(function(){$('addr').focus();},80);}
+/* call-for typeahead */
+function tmatch(q){q=q.toLowerCase();var r=[];for(var i=0;i<TYPES.length;i++)if(!q||TYPES[i][2].toLowerCase().indexOf(q)>=0)r.push(TYPES[i]);return r;}
+function drawSug(){var list=tmatch($('tIn').value.trim()),h='';for(var i=0;i<list.length;i++)h+='<button type="button" class="sug" data-t="'+list[i][0]+'" data-l="'+esc(list[i][2])+'"><span class="d" style="background:'+list[i][1]+'"></span>'+esc(list[i][2])+'</button>';$('tSug').innerHTML=h||'<div class="sugnone">Custom type, saved as typed</div>';$('tSug').classList.add('on');}
+function thide(){$('tSug').classList.remove('on');}
+$('tIn').addEventListener('focus',drawSug);
+$('tIn').addEventListener('blur',function(){setTimeout(thide,200);});
+$('tIn').addEventListener('input',function(){var v=this.value.trim().toLowerCase(),m='';if(v){for(var i=0;i<TYPES.length;i++){if(TYPES[i][2].toLowerCase().indexOf(v)>=0){m=TYPES[i][0];break;}}}TVAL=v?(m||v):'other';drawSug();});
+$('tIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var b=$('tSug').querySelector('.sug');if(b&&$('tIn').value.trim()){TVAL=b.getAttribute('data-t');$('tIn').value=b.getAttribute('data-l');}thide();}});
+$('tSug').addEventListener('mousedown',function(e){var b=e.target.closest('.sug');if(!b||!b.getAttribute('data-t'))return;e.preventDefault();TVAL=b.getAttribute('data-t');$('tIn').value=b.getAttribute('data-l');thide();});
+function openModal(){TVAL='roadside';$('tIn').value='Roadside';PSEL='3';$('cf').value='';$('cl').value='';$('cp').value='';$('ce').value='';$('addr').value='';$('det').value='';$('mErr').textContent='';buildGrids();$('modal').classList.add('on');setTimeout(function(){$('addr').focus();},80);}
 function closeModal(){$('modal').classList.remove('on');}
 $('mCancel').onclick=closeModal;
 $('modal').onclick=function(e){if(e.target===this)closeModal();};
@@ -476,7 +488,7 @@ $('mGo').onclick=function(){
   var lower=addr.toLowerCase();
   if(!addr||((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0))){$('mErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}
   $('mErr').textContent='';
-  api('/api/cad/action',{kind:'newcall',type:TSEL,prio:PSEL,addr:addr,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
+  api('/api/cad/action',{kind:'newcall',type:TVAL,prio:PSEL,addr:addr,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
     if(j.ok){ST=j.state;SEL=j.call;closeModal();render();beep(true);toast(j.call.id+' created');}
     else $('mErr').textContent=j.error||'Could not create the call';
   });

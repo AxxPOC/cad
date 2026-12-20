@@ -414,11 +414,11 @@ body[data-role="respond"] #rview{display:flex}
   <div class="mcard">
     <div class="mtop"><h3 id="pmTitle">New person</h3></div>
     <div class="fgrid" id="pmFields">
-      <div class="full"><label>NAME</label><input id="pnName" autocapitalize="words"></div>
-      <div class="full"><label>PHONE (OPTIONAL)</label><input id="pnPh" type="tel" inputmode="tel"></div>
-      <div class="full"><label>CALLSIGN (OPTIONAL)</label><input id="pnCs" autocapitalize="characters" maxlength="24"></div>
-      <div class="full"><label>EMAIL (OPTIONAL, NEEDED FOR A LOGIN)</label><input id="pnEmail" type="email"></div>
-      <div class="full"><label>ROLES (PICK ANY)</label><div class="pgrid" id="pnRoles"></div></div>
+      <div class="full pfld"><label>NAME</label><input id="pnName" autocapitalize="words"></div>
+      <div class="full pfld"><label>PHONE (OPTIONAL)</label><input id="pnPh" type="tel" inputmode="tel"></div>
+      <div class="full pfld"><label>CALLSIGN (OPTIONAL)</label><input id="pnCs" autocapitalize="characters" maxlength="24"></div>
+      <div class="full pfld"><label>EMAIL (OPTIONAL, NEEDED FOR A LOGIN)</label><input id="pnEmail" type="email"></div>
+      <div class="full pfld"><label>ROLES (PICK ANY)</label><div class="pgrid" id="pnRoles"></div></div>
       <div class="full" id="pwRow" hidden><label>LOGIN PASSWORD (8+ CHARACTERS)</label><input id="pnPw" type="password" placeholder="They'll sign in with this"></div>
     </div>
     <div class="gerr" id="pmErr"></div>
@@ -702,7 +702,7 @@ $('pnRoles').onclick=function(e){var t=e.target.closest('.ptile');if(!t)return;v
 function openPmodal(p){
   PMODE=p?'edit':'new';PP=p||null;
   $('pmTitle').textContent=p?'Edit person':'New person';
-  $('pwRow').hidden=true;$('pmFields').style.display='';
+  $('pwRow').hidden=true;$('pmFields').style.display='';document.querySelectorAll('#pmFields .pfld').forEach(function(x){x.style.display='';});
   $('pnName').value=p?p.n:'';$('pnPh').value=p?(p.ph||''):'';$('pnEmail').value=p?(p.e||''):'';$('pnCs').value=p?(p.cs||''):'';
   PSELROLES=((p&&p.roles)||[]).slice();
   drawPRoles();$('pmErr').textContent='';
@@ -712,12 +712,12 @@ function openPmodal(p){
 function openPlogin(p){
   PMODE='login';PP=p;
   $('pmTitle').textContent='Create login for '+p.n;
-  $('pwRow').hidden=false;$('pmFields').style.display='none';
+  $('pmFields').style.display='';document.querySelectorAll('#pmFields .pfld').forEach(function(x){x.style.display='none';});$('pwRow').hidden=false;
   $('pnPw').value='';$('pmErr').textContent='';
   $('pmodal').classList.add('on');
   setTimeout(function(){try{$('pnPw').focus();}catch(e2){}},80);
 }
-function closePmodal(){$('pmodal').classList.remove('on');$('pmFields').style.display='';}
+function closePmodal(){$('pmodal').classList.remove('on');$('pmFields').style.display='';document.querySelectorAll('#pmFields .pfld').forEach(function(x){x.style.display='';});}
 var UMU=null;
 function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||'';$('unType').value=['medic','engine','patrol','delivery','responder','supervisor','tow truck','ambulance','police','sheriff','fire truck','community response unit','community service unit','swat','roadside service vehicle'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
 function closeUEdit(){$('umodal').classList.remove('on');UMU=null;}

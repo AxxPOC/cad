@@ -360,7 +360,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
     <div class="mtop"><h3 id="umTitle">Edit unit</h3></div>
     <div class="fgrid">
       <div class="full"><label>NAME</label><input id="unName" autocapitalize="words"></div>
-      <div class="full"><label>TYPE</label><select id="unType"><option value="responder">Responder</option><option value="patrol">Patrol</option><option value="medic">Medic</option><option value="engine">Engine</option><option value="delivery">Delivery</option></select></div>
+      <div class="full"><label>TYPE</label><select id="unType"><option value="responder">Responder</option><option value="patrol">Patrol</option><option value="medic">Medic</option><option value="engine">Engine</option><option value="delivery">Delivery</option><option value="supervisor">Supervisor</option></select></div>
     </div>
     <div class="gerr" id="umErr"></div>
     <div class="mrow"><button class="mbtn" id="umCancel">Cancel</button><button class="mbtn mgo" id="umGo">Save</button></div>
@@ -450,7 +450,7 @@ function renderUnits(){
   $('units').innerHTML=us.map(function(u){
     var ppl=(u.p||[]).map(function(pid){return ((ST.personnel||[]).filter(function(x){return x.id===pid;})[0])||{n:pid};});var sub=(u.type||'unit')+(ppl.length?' \u00b7 '+ppl.map(function(x){return x.n;}).join(' + '):(u.email?' \u00b7 linked':' \u00b7 no personnel'))+(u.seen?' \u00b7 seen '+ago(u.seen)+' ago':'');
     var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'');+(ppl.length?ppl.map(function(pp){return '<span class="uchip" style="border-color:rgba(74,163,255,.35);background:rgba(74,163,255,.10);color:#4aa3ff"><b>'+esc(pp.n)+'</b><span class="x" data-pu="'+esc(u.id)+'" data-pp="'+esc(pp.id||'')+'">\u2715</span></span>';}).join(''):'')
-    return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(u.type==='delivery'?'📦':u.type==='medic'?'🚑':u.type==='engine'?'🚒':u.type==='patrol'?'🚓':'🚨')+'</div><div><div class="unm">'+esc(u.name)+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
+    return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(u.type==='delivery'?'📦':u.type==='medic'?'🚑':u.type==='engine'?'🚒':u.type==='patrol'?'🚓':u.type==='supervisor'?'⭐':'🚨')+'</div><div><div class="unm">'+esc(u.name)+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
   }).join('')||'<div class="empty">No units yet. Add one to assign it to calls.</div>';
 }
 $('units').onclick=function(e){
@@ -548,7 +548,7 @@ function openCallAssign(c){
     });
   };
 }
-$('addunit').onclick=function(){var nm=prompt('Unit name (e.g. Medic 2, Tow 1):');if(!nm)return;var ty=prompt('Type: medic, engine, patrol, delivery or responder','responder')||'responder';api('/api/cad/action',{kind:'addunit',name:nm,type:ty}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit added');}else toast(j.error||'Could not add unit');});};
+$('addunit').onclick=function(){var nm=prompt('Unit name (e.g. Medic 2, Tow 1):');if(!nm)return;var ty=prompt('Type: supervisor, medic, engine, patrol, delivery or responder','responder')||'responder';api('/api/cad/action',{kind:'addunit',name:nm,type:ty}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit added');}else toast(j.error||'Could not add unit');});};
 
 
 function openPUmenu(u){
@@ -639,7 +639,7 @@ function openPlogin(p){
 }
 function closePmodal(){$('pmodal').classList.remove('on');$('pmFields').style.display='';}
 var UMU=null;
-function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||'';$('unType').value=['medic','engine','patrol','delivery','responder'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
+function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||'';$('unType').value=['medic','engine','patrol','delivery','responder','supervisor'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
 function closeUEdit(){$('umodal').classList.remove('on');UMU=null;}
 $('umCancel').onclick=closeUEdit;
 $('umodal').onclick=function(e){if(e.target===this)closeUEdit();};

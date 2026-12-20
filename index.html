@@ -634,7 +634,7 @@ $('pmGo').onclick=function(){
   }
   var nm=$('pnName').value.trim();
   if(nm.length<2){$('pmErr').textContent='Name is required';return;}
-  api('/api/cad/action',PMODE==='new'?{kind:'pnew',name:nm,cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}:{kind:'pupd',id:PP.id,name:nm,cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}).then(function(j){
+  api('/api/cad/action',PMODE==='new'?{kind:'pnew',name:nm,cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}:{kind:'pupd',id:PP.id,name:nm,cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim()||undefined,roles:PSELROLES}).then(function(j){
     if(j.ok){ST=j.state;closePmodal();render();toast(PMODE==='new'?'Person added':'Saved');}
     else $('pmErr').textContent=j.error||'Could not save';
   });

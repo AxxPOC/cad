@@ -666,7 +666,7 @@ function load(){api('/api/cad/state').then(function(j){
   if(!RSYNC){RSYNC=true;initRole();}
   if(ROLE==='respond'&&document.body.getAttribute('data-v')==='respond')renderRespond();
 });}
-function render(){if(!ST)return;renderUnits();renderCalls();renderPeople();renderArch();if(CVID&&!$('cview').hidden){var cc=(ST.calls||[]).filter(function(x){return x.id===CVID;})[0];if(cc){var fp=callFp(cc);if(CVFP&&fp!==CVFP)playSnd('sndU');CVFP=fp;}renderCallScreen();}}
+function render(){if(!ST)return;renderUnits();renderCalls();renderPeople();renderArch();if(CVID&&!$('cview').hidden){var cc=(ST.calls||[]).filter(function(x){return x.id===CVID;})[0];if(cc){var fp=callFp(cc),fa=(cc.assigned||[]).join(',');if(CVFP&&fp!==CVFP){if(fa!==CVFA&&CVFA!==undefined){if(!(SNDSELF[CVID]&&Date.now()-SNDSELF[CVID]<8000))playSnd('sndA');}else playSnd('sndU');}CVFP=fp;CVFA=fa;}renderCallScreen();}}
 
 /* public map reports */
 function renderBlips(){
@@ -719,7 +719,7 @@ function openUmenu(u,row){
     closeMenus();
     var d=function(){api('/api/cad/action',{kind:'delunit',unitId:u.id}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit deleted');}});};
     if(t.getAttribute('data-st')){api('/api/cad/action',{kind:'unitstatus',unitId:u.id,st:t.getAttribute('data-st')}).then(function(j){if(j.ok){ST=j.state;render();toast(u.name+' is '+(t.getAttribute('data-st').replace('enroute','en route')));}});}
-    else if(t.getAttribute('data-as')){api('/api/cad/action',{kind:'assign',callId:t.getAttribute('data-as'),unitId:u.id}).then(function(j){if(j.ok){playSnd('sndA');ST=j.state;SEL=(ST.calls||[]).filter(function(c){return c.id===t.getAttribute('data-as');})[0];render();toast(u.name+' assigned to '+t.getAttribute('data-as'));}});}
+    else if(t.getAttribute('data-as')){api('/api/cad/action',{kind:'assign',callId:t.getAttribute('data-as'),unitId:u.id}).then(function(j){if(j.ok){playSnd('sndA');SNDSELF[t.getAttribute('data-as')]=Date.now();ST=j.state;SEL=(ST.calls||[]).filter(function(c){return c.id===t.getAttribute('data-as');})[0];render();toast(u.name+' assigned to '+t.getAttribute('data-as'));}});}
     else if(t.getAttribute('data-rm')){
       var done=0;(u.calls||[]).forEach(function(cid){done++;api('/api/cad/action',{kind:'unassign',callId:cid,unitId:u.id}).then(function(){if(!--done)load();});});
       toast('Removed from all calls');
@@ -772,7 +772,7 @@ function openCallAssign(c){
   var us=((ST&&ST.units)||[]);
   $('avuList').innerHTML=us.length?us.map(function(u){var on=(c.assigned||[]).indexOf(u.id)>=0;var nm=ulab(u);return '<div class="avrow"><span class="avnm">'+(UICON[u.type]||'🚨')+' <b>'+esc(nm)+'</b><span class="avst">'+esc(u.st||'')+'</span></span>'+(on?'<span class="avon">Assigned</span>':'<button class="abtn" data-cau="'+esc(u.id)+'">Assign</button>')+'</div>';}).join(''):'<div class="mut" style="padding:10px 2px">No units yet</div>';
   $('avu').classList.add('on');
-  document.querySelectorAll('#avuList [data-cau]').forEach(function(b){b.onclick=function(){api('/api/cad/action',{kind:'assign',callId:c.id,unitId:b.getAttribute('data-cau')}).then(function(j){if(j.ok){playSnd('sndA');ST=j.state;renderCallScreen();var c2=(ST.calls||[]).filter(function(x){return x.id===c.id;})[0];if(c2)openCallAssign(c2);else closeAssign();}else $('avuErr').textContent=j.error||'Could not assign';});};});
+  document.querySelectorAll('#avuList [data-cau]').forEach(function(b){b.onclick=function(){api('/api/cad/action',{kind:'assign',callId:c.id,unitId:b.getAttribute('data-cau')}).then(function(j){if(j.ok){playSnd('sndA');SNDSELF[c.id]=Date.now();ST=j.state;renderCallScreen();var c2=(ST.calls||[]).filter(function(x){return x.id===c.id;})[0];if(c2)openCallAssign(c2);else closeAssign();}else $('avuErr').textContent=j.error||'Could not assign';});};});
 }
 function closeAssign(){$('avu').classList.remove('on');CURCA=null;}
 $('avuClose').onclick=closeAssign;
@@ -1069,7 +1069,7 @@ $('nuAdd').onclick=function(){
 
 /* ===== call screen + shared records (open a call into its own full-screen view) ===== */
 var CVID=null,CVTAB='subject',SVTAB='subject',CVRECS=[],GEOSENT={};
-var CVFP='',CVRECN=-1;
+var CVFP='',CVFA='',CVRECN=-1,SNDSELF={};
 var SNDPEND=null;function playSnd(id){try{var a=document.getElementById(id);if(!a)return;a.currentTime=0;a.volume=1;var p=a.play();if(p&&p.then)p.then(function(){SNDPEND=null;}).catch(function(){SNDPEND=id;});}catch(e){}}
 var SNDUN=false;function sndUn(){if(!SNDUN){SNDUN=true;['sndA','sndU'].forEach(function(i){var a=document.getElementById(i);if(!a)return;try{a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;}).catch(function(){a.muted=false;});}catch(e){a.muted=false;}});}if(SNDPEND){var id2=SNDPEND;SNDPEND=null;setTimeout(function(){playSnd(id2);},60);}}
 document.addEventListener('click',sndUn,true);document.addEventListener('touchstart',sndUn,true);document.addEventListener('pointerdown',sndUn,true);document.addEventListener('keydown',sndUn,true);
@@ -1077,7 +1077,7 @@ function callFp(c){return [((c.notesLog||[]).length),((c.atts||[]).length),(c.no
 var RECF={subject:[['n','NAME (FIRST + LAST)'],['inv','INVOLVEMENT'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
 var RECLBL={subject:'People',vehicle:'Vehicles',address:'Addresses'};
 function curCV(){return (ST&&ST.calls||[]).filter(function(x){return x.id===CVID;})[0]||null;}
-function openCallScreen(id){CVID=id;CVTAB='subject';document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='subject');});renderSearchFields();$('cview').hidden=false;renderCallScreen();loadCallRecs(id);var c0=curCV();CVFP=c0?callFp(c0):'';CVRECN=-1;}
+function openCallScreen(id){CVID=id;CVTAB='subject';document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='subject');});renderSearchFields();$('cview').hidden=false;renderCallScreen();loadCallRecs(id);var c0=curCV();CVFP=c0?callFp(c0):'';CVFA=c0?((c0.assigned||[]).join(',')):'';CVRECN=-1;}
 function closeCallScreen(){CVID=null;$('cview').hidden=true;}
 function loadCallRecs(id){api('/api/cad/action',{kind:'recbycall',callId:id}).then(function(j){if(j.ok){CVRECS=j.recs||[];}else{CVRECS=[];if(j.error)toast(j.error);}var tot=0;(CVRECS||[]).forEach(function(r){tot+=(r.entries||[]).length;});if(CVRECN>=0&&tot>CVRECN)playSnd('sndU');CVRECN=tot;if(CVID===id)renderCallScreen();});}
 $('cvx').onclick=closeCallScreen;
@@ -1290,7 +1290,7 @@ function respStart(){var un='';try{var uu=myUnit();if(uu)un=ulab(uu);}catch(e){}
  try{$('rlocate').onclick=function(){try{$('rmap').contentWindow.postMessage({axxcad:'locate'},'*');}catch(e){}};}catch(e2){}
  try{$('rallbtn').onclick=rallOpen;$('rallx').onclick=function(){$('rall').classList.remove('on');};}catch(e2){}
  renderRespond();startRgps();}
-function onAssign(c){NAVSENT[c.id]=1;NAVCALL=c.id;playSnd('sndA');try{beep(true);}catch(e){}toast('Assigned to '+c.id+' - starting directions');navMsg(c);}
+function onAssign(c){NAVSENT[c.id]=1;NAVCALL=c.id;SNDSELF[c.id]=Date.now();playSnd('sndA');try{beep(true);}catch(e){}toast('Assigned to '+c.id+' - starting directions');navMsg(c);}
 function rCard(c){var pr=String(c.prio||'');var log=(c.notesLog||[]).slice(-4).map(function(n){return '<div><b>'+esc(n.by||'')+'</b>: '+esc(n.txt||'')+'</div>';}).join('');var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-att="'+esc(a.id)+'" data-attc="'+esc(c.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');return '<div class="rcc" data-cid="'+esc(c.id)+'"><div class="rhead2"><span class="cid">'+esc(c.id)+'</span><span class="rprio">P'+esc(pr||'?')+'</span><span style="font-size:11.5px;color:var(--mut)">'+esc(String(c.type||'').toUpperCase())+'</span>'+(NAVCALL===c.id?'<span style="margin-left:auto;font-size:11px;color:var(--acc);font-weight:700">NAVIGATING</span>':'')+'</div>'+(c.addr?'<div class="raddr">'+esc(c.addr)+'</div>':'')+(c.notes?'<div class="rnotes">'+esc(c.notes)+'</div>':'')+'<div class="racts"><button class="rbtn2 go" data-nav="'+esc(c.id)+'">Directions</button><button class="rbtn2" data-scene="'+esc(c.id)+'">On scene</button><button class="rbtn2" data-ph="'+esc(c.id)+'">Photo</button><button class="rbtn2" data-vid="'+esc(c.id)+'">Video</button><button class="rbtn2" data-cs2="'+esc(c.id)+'">Call screen</button></div>'+(atts?'<div class="ratt">'+atts+'</div>':'')+'<div class="rnotebar"><input id="rn-'+esc(c.id)+'" placeholder="Add a note..." maxlength="300"><button class="rbtn2" data-note="'+esc(c.id)+'">Add</button></div>'+(log?'<div class="rlog">'+log+'</div>':'')+'</div>';}
 function renderRespond(){var u=myUnit();$('runame').textContent=u?(u.name||u.id):'No unit linked';document.querySelectorAll('#rstatus .rbtn').forEach(function(b){b.classList.toggle('on',!!u&&b.getAttribute('data-st')===u.st);});
  var cs=(ST.calls||[]).filter(function(c){return c.status==='open'&&u&&(u.calls||[]).indexOf(c.id)>=0;});

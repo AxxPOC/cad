@@ -693,17 +693,17 @@ function openPmenu(p,row){
     else if(t.getAttribute('data-pd')){if(confirm('Delete '+p.n+'? Their sign-in login is removed too.')){api('/api/cad/action',{kind:'pdel',id:p.id}).then(function(j){if(j.ok){ST=j.state;render();toast('Deleted');}else toast(j.error||'Could not delete');});}}
   };
 }
-function drawRoles(){
+function drawPRoles(){
   $('pnRoles').innerHTML=ROLES.map(function(r){return '<button type="button" class="ptile'+(PSELROLES.indexOf(r[0])>=0?' on':'')+'" data-r="'+r[0]+'">'+r[1]+'</button>';}).join('');
 }
-$('pnRoles').onclick=function(e){var t=e.target.closest('.ptile');if(!t)return;var r=t.getAttribute('data-r');var i=PSELROLES.indexOf(r);if(i>=0)PSELROLES.splice(i,1);else PSELROLES.push(r);drawRoles();};
+$('pnRoles').onclick=function(e){var t=e.target.closest('.ptile');if(!t)return;var r=t.getAttribute('data-r');var i=PSELROLES.indexOf(r);if(i>=0)PSELROLES.splice(i,1);else PSELROLES.push(r);drawPRoles();};
 function openPmodal(p){
   PMODE=p?'edit':'new';PP=p||null;
   $('pmTitle').textContent=p?'Edit person':'New person';
   $('pwRow').hidden=true;$('pmFields').style.display='';
   $('pnName').value=p?p.n:'';$('pnPh').value=p?(p.ph||''):'';$('pnEmail').value=p?(p.e||''):'';$('pnCs').value=p?(p.cs||''):'';
   PSELROLES=((p&&p.roles)||[]).slice();
-  drawRoles();$('pmErr').textContent='';
+  drawPRoles();$('pmErr').textContent='';
   $('pmodal').classList.add('on');
   setTimeout(function(){try{$('pnName').focus();}catch(e2){}},80);
 }

@@ -110,8 +110,8 @@ body[data-v="archive"] #archwrap{display:flex}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal,#umodal,#emodal,#smodal,#avu{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
-#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on{display:flex}
+#pmodal,#umodal,#emodal,#smodal,#avu,#recm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on{display:flex}
 #emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
 #umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
@@ -329,6 +329,7 @@ body[data-role="respond"] #rview{display:flex}
   <button class="icobtn" id="menubtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <div id="brand"><b>RSPN</b><small id="agn">Axx Public Operations Center</small></div>
   <div id="clock">--:--:--</div>
+  <button class="icobtn" id="recbtn" aria-label="Shared records" title="Shared records"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.35-4.35"/></svg></button>
   <button id="acctbtn"><span class="av" id="av">A</span><span class="lbl">Account</span></button>
 </header>
 
@@ -534,6 +535,30 @@ body[data-role="respond"] #rview{display:flex}
     <div id="avuList"></div>
     <div class="gerr" id="avuErr"></div>
     <div class="mrow"><button class="mbtn" id="avuClose">Close window</button></div>
+  </div>
+</div>
+
+<div id="recm">
+  <div class="mcard" style="max-height:84vh;display:flex;flex-direction:column">
+    <div class="mtop"><h3>SHARED RECORDS</h3></div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button class="abtn" data-rk="subject">Person</button>
+      <button class="abtn" data-rk="vehicle">Vehicle</button>
+      <button class="abtn" data-rk="address">Address</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:6px">
+      <input id="rmq" autocomplete="off" placeholder="Search a person by name…" style="flex:1">
+      <button class="abtn grn" id="rmgo">Search</button>
+    </div>
+    <div class="gerr" id="rmerr"></div>
+    <div id="rmout" style="overflow:auto;flex:1;min-height:60px"></div>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <button class="abtn" data-radd="subject">+ Add person</button>
+      <button class="abtn" data-radd="vehicle">+ Add vehicle</button>
+      <button class="abtn" data-radd="address">+ Add address</button>
+    </div>
+    <div id="rmform" hidden style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"></div>
+    <div class="mrow" style="margin-top:10px"><button class="mbtn" id="rmClose">Close window</button></div>
   </div>
 </div>
 
@@ -1174,6 +1199,55 @@ function naOpen(k){
   $('na-x').onclick=function(){$('svAddForm').hidden=true;$('svAddForm').innerHTML='';};
 }
 $('svAddBtns').onclick=function(e){var t=e.target.closest('button');if(!t)return;naOpen(t.getAttribute('data-k'));};
+/* ===== shared records popup (header, works on every page) ===== */
+var RMTAB='subject';
+var RMF={subject:[['n','NAME (FIRST + LAST)'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
+function rmSetTab(k){RMTAB=k;
+  document.querySelectorAll('#recm [data-rk]').forEach(function(b){b.style.borderColor=(k===b.getAttribute('data-rk'))?'var(--acc)':'var(--line)';});
+  $('rmq').placeholder=k==='subject'?'Search a person by name…':k==='vehicle'?'Search by plate or VIN…':'Search an address…';
+  $('rmout').innerHTML='';$('rmerr').textContent='';
+}
+$('recbtn').onclick=rmOpen;
+function rmOpen(){closeMenus();$('recm').classList.add('on');rmSetTab(RMTAB);}
+function rmClose(){$('recm').classList.remove('on');}
+$('rmClose').onclick=rmClose;
+$('recm').onclick=function(e){if(e.target===this)rmClose();};
+document.querySelectorAll('#recm [data-rk]').forEach(function(b){b.onclick=function(){rmSetTab(b.getAttribute('data-rk'));};});
+$('rmgo').onclick=function(){
+  var q=$('rmq').value.trim();
+  if(!q){$('rmerr').textContent='Enter something to search';return;}
+  var b={kind:'recsearch',rkind:RMTAB};
+  if(RMTAB==='subject'){b.n=q;}
+  else if(RMTAB==='vehicle'){b.plate=q;b.vin=q;}
+  else{b.addr=q;}
+  $('rmerr').textContent='';$('rmout').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
+  api('/api/cad/action',b).then(function(j){
+    if(!j.ok){$('rmerr').textContent=j.error||'Search failed';$('rmout').innerHTML='';return;}
+    var h=(j.hits||[]);
+    if(!h.length){$('rmout').innerHTML='<div class="mut" style="padding:10px 2px">No records found. Use + Add below to save it to shared records.</div>';return;}
+    $('rmout').innerHTML=h.map(function(r){
+      return '<div style="margin-bottom:12px"><div style="font-size:10.5px;color:var(--mut);font-weight:800;letter-spacing:.5px;margin-bottom:6px">'+RECLBL[r.t].toUpperCase()+' · '+r.entries.length+' ENTR'+(r.entries.length===1?'Y':'IES')+'</div>'+r.entries.map(function(e){return recLine(e,r.key);}).join('')+(CVID?'<button class="abtn grn" data-rmatt="'+esc(r.key)+'" data-rmeid="'+esc((r.entries[0]||{}).id||'')+'" style="margin-top:6px">Add to call</button>':'')+'</div>';
+    }).join('');
+    document.querySelectorAll('#rmout [data-rmatt]').forEach(function(bb){bb.onclick=function(){api('/api/cad/action',{kind:'recattach',rkey:bb.getAttribute('data-rmatt'),eid:bb.getAttribute('data-rmeid'),callId:CVID}).then(function(j2){if(j2.ok){toast('Added to '+CVID);bb.disabled=true;bb.textContent='Added';if(CVID)loadCallRecs(CVID);}else toast(j2.error||'Could not add');});};});
+  });
+};
+$('rmq').onkeydown=function(e){if(e.key==='Enter'){$('rmgo').onclick();}};
+document.querySelectorAll('#recm [data-radd]').forEach(function(b){b.onclick=function(){rmForm(b.getAttribute('data-radd'));};});
+function rmForm(k){
+  var f=RMF[k];
+  $('rmform').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">ADD '+(k==='subject'?'PERSON':k==='vehicle'?'VEHICLE':'ADDRESS')+' TO SHARED RECORDS</div><div class="fgrid">'+f.map(function(x){return '<div class="'+((x[0]==='n'||x[0]==='addr'||x[0]==='plate'||x[0]==='vin')?'full':'half')+'"><label>'+esc(x[1])+'</label><input id="rmf-'+esc(x[0])+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rmf-err"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="rmf-go">Save to shared records</button> <button class="abtn" id="rmf-x">Cancel</button></div>';
+  $('rmform').hidden=false;
+  $('rmf-go').onclick=function(){
+    var g=function(i){var el=document.getElementById('rmf-'+i);return el?el.value.trim():'';};
+    var b={kind:'recsave',rkind:k},err='';
+    if(k==='subject'){b.n=g('n');if(b.n.length<2)err='Name is required';b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.desc=g('desc');}
+    else if(k==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.note=g('note');}
+    else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.st=g('st');b.note=g('note');}
+    if(err){$('rmf-err').textContent=err;return;}
+    api('/api/cad/action',b).then(function(j){if(j.ok){toast('Saved to shared records');$('rmform').hidden=true;$('rmform').innerHTML='';}else $('rmf-err').textContent=j.error||'Could not save';});
+  };
+  $('rmf-x').onclick=function(){$('rmform').hidden=true;$('rmform').innerHTML='';};
+}
 /* ===== auto on-scene geofence (200 feet) ===== */
 function distMeters(la1,lo1,la2,lo2){var R=6371000,rad=Math.PI/180,dLa=(la2-la1)*rad,dLo=(lo2-lo1)*rad,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));}
 function maybeGeoScene(lat,lng){

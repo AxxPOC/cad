@@ -521,7 +521,7 @@ body[data-role="respond"] #rview{display:flex}
     <div class="mtop"><h3 id="umTitle">Edit unit</h3></div>
     <div class="fgrid">
       <div class="full"><label>NAME</label><input id="unName" autocapitalize="words"></div>
-      <div class="full"><label>CALLSIGN</label><input id="unCs" autocapitalize="characters"></div>
+      
       <div class="full"><label>TYPE</label><select id="unType"><option value="responder">Responder</option><option value="patrol">Patrol</option><option value="medic">Medic</option><option value="engine">Engine</option><option value="delivery">Delivery</option><option value="supervisor">Supervisor</option><option value="tow truck">Tow Truck</option><option value="ambulance">Ambulance</option><option value="police">Police</option><option value="sheriff">Sheriff</option><option value="fire truck">Fire Truck</option><option value="community response unit">Community Response Unit</option><option value="community service unit">Community Service Unit</option><option value="swat">Swat</option><option value="roadside service vehicle">Roadside Service Vehicle</option></select></div>
     </div>
     <div class="gerr" id="umErr"></div>
@@ -646,7 +646,7 @@ function enter(){
   if(window.innerWidth>900)ensureMap();
   if(!POLLT){load();POLLT=setInterval(load,5000);REVT=setInterval(revTick,2500);}
 }
-var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=48';
+var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=49';
 function duname(){try{return (ME&&ME.name)||'';}catch(e){return '';}}
 function postToken(){var f=$('pmap');if(!f)return;if(!f.getAttribute('src')){setTimeout(postToken,1200);return;}var un=duname();var pk=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}};pk();if(!postToken._i)postToken._i=setInterval(pk,5000);}
 function ensureMap(){var f=$('pmap');if(!f.getAttribute('src')){f.src=MAPURL;f.onload=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:duname()},'*');}catch(e){}};setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:duname()},'*');}catch(e){}},1500);setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},2400);return true;}return false;}
@@ -678,6 +678,7 @@ function renderBlips(){
 }
 
 /* units */
+function ulab(u){var em=String(u.email||'').toLowerCase();var ids=u.p||[];var ps=(ST.personnel||[]).filter(function(p){return ids.indexOf(p.id)>=0||(em&&String(p.e||'').toLowerCase()===em);});var cs=ps.map(function(p){return p.cs;}).filter(Boolean);return cs.length?cs.join(' + '):(u.name||u.id);}
 function renderUnits(){
   var us=ST.units||[],av=0,en=0,os=0,un=0;
   us.forEach(function(u){if(u.st==='available')av++;else if(u.st==='enroute')en++;else if(u.st==='onscene')os++;else if(u.st==='unavailable')un++;});
@@ -686,7 +687,7 @@ function renderUnits(){
   $('units').innerHTML=us.map(function(u){
     var ppl=(u.p||[]).map(function(pid){return ((ST.personnel||[]).filter(function(x){return x.id===pid;})[0])||{n:pid};});var sub=(u.type||'unit')+(ppl.length?' \u00b7 '+ppl.map(function(x){return x.n;}).join(' + '):(u.email?' \u00b7 linked':' \u00b7 no personnel'))+(u.seen?' \u00b7 seen '+ago(u.seen)+' ago':'');
     var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'');+(ppl.length?ppl.map(function(pp){return '<span class="uchip" style="border-color:rgba(74,163,255,.35);background:rgba(74,163,255,.10);color:#4aa3ff"><b>'+esc(pp.n)+'</b><span class="x" data-pu="'+esc(u.id)+'" data-pp="'+esc(pp.id||'')+'">\u2715</span></span>';}).join(''):'')
-    return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(UICON[u.type]||'🚨')+'</div><div><div class="unm">'+esc(u.cs||u.name)+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
+    return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(UICON[u.type]||'🚨')+'</div><div><div class="unm">'+esc(ulab(u))+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
   }).join('')||'<div class="empty">No units yet. Add one to assign it to calls.</div>';
 }
 $('units').onclick=function(e){
@@ -769,7 +770,7 @@ function openCallAssign(c){
   $('avuErr').textContent='';
   $('avuTitle').textContent='ASSIGN A UNIT · '+c.id;
   var us=((ST&&ST.units)||[]);
-  $('avuList').innerHTML=us.length?us.map(function(u){var on=(c.assigned||[]).indexOf(u.id)>=0;var nm=u.cs||u.name||u.id;return '<div class="avrow"><span class="avnm">'+(UICON[u.type]||'🚨')+' <b>'+esc(nm)+'</b><span class="avst">'+esc(u.st||'')+'</span></span>'+(on?'<span class="avon">Assigned</span>':'<button class="abtn" data-cau="'+esc(u.id)+'">Assign</button>')+'</div>';}).join(''):'<div class="mut" style="padding:10px 2px">No units yet</div>';
+  $('avuList').innerHTML=us.length?us.map(function(u){var on=(c.assigned||[]).indexOf(u.id)>=0;var nm=ulab(u);return '<div class="avrow"><span class="avnm">'+(UICON[u.type]||'🚨')+' <b>'+esc(nm)+'</b><span class="avst">'+esc(u.st||'')+'</span></span>'+(on?'<span class="avon">Assigned</span>':'<button class="abtn" data-cau="'+esc(u.id)+'">Assign</button>')+'</div>';}).join(''):'<div class="mut" style="padding:10px 2px">No units yet</div>';
   $('avu').classList.add('on');
   document.querySelectorAll('#avuList [data-cau]').forEach(function(b){b.onclick=function(){api('/api/cad/action',{kind:'assign',callId:c.id,unitId:b.getAttribute('data-cau')}).then(function(j){if(j.ok){playSnd('sndA');ST=j.state;renderCallScreen();var c2=(ST.calls||[]).filter(function(x){return x.id===c.id;})[0];if(c2)openCallAssign(c2);else closeAssign();}else $('avuErr').textContent=j.error||'Could not assign';});};});
 }
@@ -867,7 +868,7 @@ function openPlogin(p){
 }
 function closePmodal(){$('pmodal').classList.remove('on');$('pmFields').style.display='';document.querySelectorAll('#pmFields .pfld').forEach(function(x){x.style.display='';});}
 var UMU=null;
-function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||'';$('unCs').value=u.cs||'';$('unType').value=['medic','engine','patrol','delivery','responder','supervisor','tow truck','ambulance','police','sheriff','fire truck','community response unit','community service unit','swat','roadside service vehicle'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
+function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||''$('unType').value=['medic','engine','patrol','delivery','responder','supervisor','tow truck','ambulance','police','sheriff','fire truck','community response unit','community service unit','swat','roadside service vehicle'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
 function closeUEdit(){$('umodal').classList.remove('on');UMU=null;}
 $('umCancel').onclick=closeUEdit;
 $('umodal').onclick=function(e){if(e.target===this)closeUEdit();};
@@ -875,7 +876,7 @@ $('umGo').onclick=function(){
   if(!UMU)return;
   var nn=$('unName').value.trim();
   if(nn.length<2){$('umErr').textContent='Unit name required';return;}
-  api('/api/cad/action',{kind:'uupd',unitId:UMU.id,name:nn,type:$('unType').value,cs:$('unCs').value.trim()}).then(function(j){if(j.ok){ST=j.state;closeUEdit();render();toast('Unit updated');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}else $('umErr').textContent=j.error||'Could not save the unit';});
+  api('/api/cad/action',{kind:'uupd',unitId:UMU.id,name:nn,type:$('unType').value}).then(function(j){if(j.ok){ST=j.state;closeUEdit();render();toast('Unit updated');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}else $('umErr').textContent=j.error||'Could not save the unit';});
 };
 
 $('pmCancel').onclick=closePmodal;
@@ -985,7 +986,7 @@ $('mGo').onclick=function(){
 };
 
 /* pick on map */
-$('pickBtn').onclick=function(){NCLAT=null;NCLNG=null;PICKLBL='';$('pickfr').src='https://map.axxpoc.com/?embed=pick&v=48';$('pickov').style.display='flex';};
+$('pickBtn').onclick=function(){NCLAT=null;NCLNG=null;PICKLBL='';$('pickfr').src='https://map.axxpoc.com/?embed=pick&v=49';$('pickov').style.display='flex';};
 $('pickDone').onclick=function(){$('pickov').style.display='none';EDITPICK=false;};
 window.addEventListener('message',function(e){var d=e.data||{};if(d&&d.axxcad==='picked'){if(EDITPICK){ENLAT=d.lat;ENLNG=d.lng;EDITPICK=false;if(d.label)$('eaddr').value=d.label;$('pickov').style.display='none';toast(d.label?('Pinned: '+d.label):'Location pinned');return;}NCLAT=d.lat;NCLNG=d.lng;PICKLBL=d.label||'';if(PICKLBL)$('addr').value=PICKLBL;$('pickov').style.display='none';toast(PICKLBL?('Pinned: '+PICKLBL):'Location pinned');}});
 
@@ -998,7 +999,7 @@ function openEdit(c){ECUR=c;EDITPICK=false;ENLAT=(typeof c.lat==='number')?c.lat
 function closeEdit(){EDITPICK=false;$('emodal').classList.remove('on');}
 $('emCancel').onclick=closeEdit;
 $('emodal').onclick=function(e){if(e.target===this)closeEdit();};
-$('epickBtn').onclick=function(){ENLAT=null;ENLNG=null;EDITPICK=true;$('pickfr').src='https://map.axxpoc.com/?embed=pick&v=48';$('pickov').style.display='flex';};
+$('epickBtn').onclick=function(){ENLAT=null;ENLNG=null;EDITPICK=true;$('pickfr').src='https://map.axxpoc.com/?embed=pick&v=49';$('pickov').style.display='flex';};
 $('emGo').onclick=function(){var c=ECUR;if(!c)return;var addr=$('eaddr').value.trim();var lower=addr.toLowerCase();if(!addr||(ENLAT==null&&((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0)))){$('emErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}$('emErr').textContent='';var tIn=$('etIn').value.trim();var t=tIn?tkey(tIn):null;var b={kind:'cedit',callId:c.id,prio:EPSEL,addr:addr,notes:$('edet').value.trim(),cf:$('ecf').value.trim(),cl:$('ecl').value.trim(),cp:$('ecp').value.trim(),ce:$('ece').value.trim()};if(t)b.type=t;if(ENLAT!=null){b.lat=ENLAT;b.lng=ENLNG;}api('/api/cad/action',b).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];closeEdit();render();toast(c.id+' updated');}else $('emErr').textContent=j.error||'Could not save the call';});};
 function callShareText(c){var L=[],agn=((ME&&ME.agencyName)||'Axx Public Operations Center');var prn=['','P1 Critical','P2 High','P3 Standard','P4 Low'][pr(c)]||('P'+pr(c));L.push(agn.toUpperCase()+' - CALL FOR SERVICE');L.push('Call: '+c.id);if(c.num)L.push('Incident #: '+c.num);L.push('Type: '+tname(c.type));L.push('Priority: '+prn);L.push('Location: '+c.addr);var who=[c.cf,c.cl].filter(Boolean).join(' ');var ct=[c.cp,c.ce].filter(Boolean).join(' | ');if(who||ct)L.push('Caller: '+[who,ct].filter(Boolean).join(' - '));if(c.notes)L.push('Details: '+c.notes);var un=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];return u?u.name:uid;});if(un.length)L.push('Units assigned: '+un.join(', '));var lg=(c.notesLog||[]).slice().reverse().slice(0,5).map(function(n){return hhmm(n.at)+' - '+(n.by||'')+': '+n.txt;});if(lg.length)L.push('Latest notes:',lg.join('\n'));L.push('Dispatched by: '+((ME&&ME.name)||'Axx dispatch'));return L.join('\n');}
 function openShare(c){SHTXT=callShareText(c);$('sshare').textContent=SHTXT;$('smErr').textContent='';$('smodal').classList.add('on');}
@@ -1113,7 +1114,7 @@ function renderCallScreen(){
     else if(t.getAttribute('data-cvcnm'))api('/api/cad/action',{kind:'cnum',callId:c.id}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();toast('Incident # '+j.num);}});
   };
   var who=[c.cf,c.cl].filter(Boolean).join(' ');
-  var units=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];var nm=u?(u.cs||u.name):uid;return '<div class="uarow"><span class="uanm">'+(u?(UICON[u.type]||'🚨')+' ':'')+'<b>'+esc(nm)+'</b></span><button class="abtn" data-cvx="'+esc(uid)+'">Unassign</button></div>';}).join('');
+  var units=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];var nm=u?(ulab(u)):uid;return '<div class="uarow"><span class="uanm">'+(u?(UICON[u.type]||'🚨')+' ':'')+'<b>'+esc(nm)+'</b></span><button class="abtn" data-cvx="'+esc(uid)+'">Unassign</button></div>';}).join('');
   var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-cvatt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');
   var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
   $('cvInfo').innerHTML=
@@ -1284,7 +1285,7 @@ function initRole(){
 }
 function myUnit(){var us=(ST.units||[]).filter(function(u){return u.email===ME.email;});if(us.length)return us[0];var mp=(ST.personnel||[]).filter(function(p){return (p.e||'').toLowerCase()===String(ME.email||'').toLowerCase();})[0];if(mp&&mp.u)return (ST.units||[]).filter(function(u){return u.id===mp.u;})[0]||null;return null;}
 var NAVSENT={};function navMsg(c){try{$('rmap').contentWindow.postMessage({axxmap:'respond',callId:c.id,lat:c.lat,lng:c.lng,addr:c.addr||''},'*');}catch(e){}}
-function respStart(){var un='';try{var uu=myUnit();if(uu)un=uu.cs||uu.name||uu.id;}catch(e){}var f=$('rmap');if(f&&!f.getAttribute('src')){f.src='https://map.axxpoc.com/?embed=responder&v=48';f.addEventListener('load',function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}NAVSENT={};setTimeout(renderRespond,350);});var pk2=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}};setTimeout(pk2,1500);if(!respStart._i)respStart._i=setInterval(pk2,5000);}
+function respStart(){var un='';try{var uu=myUnit();if(uu)un=ulab(uu);}catch(e){}var f=$('rmap');if(f&&!f.getAttribute('src')){f.src='https://map.axxpoc.com/?embed=responder&v=49';f.addEventListener('load',function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}NAVSENT={};setTimeout(renderRespond,350);});var pk2=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}};setTimeout(pk2,1500);if(!respStart._i)respStart._i=setInterval(pk2,5000);}
  try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}
  try{$('rlocate').onclick=function(){try{$('rmap').contentWindow.postMessage({axxcad:'locate'},'*');}catch(e){}};}catch(e2){}
  try{$('rallbtn').onclick=rallOpen;$('rallx').onclick=function(){$('rall').classList.remove('on');};}catch(e2){}

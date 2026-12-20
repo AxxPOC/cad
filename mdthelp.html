@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><title>mdt sign-in helper</title>
+<script>
+var T=location.hash.slice(1).split('|');
+if(T[0]&&T[1]){
+  var parts=T[1].split('@');
+  var who=(parts[0]==='fo-blips-test')?{name:'Fo Tester',email:'fo-blips-test@fo.wajo.ai',roles:['dispatch','admin','responder'],agency:'fo-test-ops',agencyName:'fo-test-ops'}:{name:'Fo Resp',email:'fo-resp@fo.wajo.ai',roles:['responder'],agency:'fo-test-ops',agencyName:'fo-test-ops'};
+  localStorage.setItem('cad_tok',T[0]);
+  localStorage.setItem('cad_me',JSON.stringify(who));
+  location.href='/';
+}else{document.body.textContent='missing token';}
+</script>

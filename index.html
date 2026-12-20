@@ -114,7 +114,7 @@ body[data-v="archive"] #archwrap{display:flex}
 #pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on{display:flex}
 #emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
-#umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
+#umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:16px;outline:none}
 #umodal .mcard select{appearance:none}
 /* ===== calls ===== */
 #calls{padding:0 12px 24px}
@@ -777,7 +777,7 @@ function openCallAssign(c){
 function closeAssign(){$('avu').classList.remove('on');CURCA=null;}
 $('avuClose').onclick=closeAssign;
 $('avu').onclick=function(e){if(e.target===this)closeAssign();};
-$('addunit').onclick=function(){var nm=prompt('Unit name (e.g. Medic 2, Tow 1):');if(!nm)return;var ty=prompt('Type: responder, patrol, medic, engine, delivery, supervisor, tow truck, ambulance, police, sheriff, fire truck, community response unit, community service unit, swat, or roadside service vehicle','responder')||'responder';api('/api/cad/action',{kind:'addunit',name:nm,type:ty}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit added');}else toast(j.error||'Could not add unit');});};
+$('addunit').onclick=function(){UMU=null;$('umTitle').textContent='Add unit';$('unName').value='';$('unType').value='responder';$('umErr').textContent='';$('umodal').classList.add('on');};
 
 
 function openPUmenu(u){
@@ -868,15 +868,15 @@ function openPlogin(p){
 }
 function closePmodal(){$('pmodal').classList.remove('on');$('pmFields').style.display='';document.querySelectorAll('#pmFields .pfld').forEach(function(x){x.style.display='';});}
 var UMU=null;
-function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||''$('unType').value=['medic','engine','patrol','delivery','responder','supervisor','tow truck','ambulance','police','sheriff','fire truck','community response unit','community service unit','swat','roadside service vehicle'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
+function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||'';$('unType').value=['medic','engine','patrol','delivery','responder','supervisor','tow truck','ambulance','police','sheriff','fire truck','community response unit','community service unit','swat','roadside service vehicle'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
 function closeUEdit(){$('umodal').classList.remove('on');UMU=null;}
 $('umCancel').onclick=closeUEdit;
 $('umodal').onclick=function(e){if(e.target===this)closeUEdit();};
 $('umGo').onclick=function(){
-  if(!UMU)return;
   var nn=$('unName').value.trim();
   if(nn.length<2){$('umErr').textContent='Unit name required';return;}
-  api('/api/cad/action',{kind:'uupd',unitId:UMU.id,name:nn,type:$('unType').value}).then(function(j){if(j.ok){ST=j.state;closeUEdit();render();toast('Unit updated');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}else $('umErr').textContent=j.error||'Could not save the unit';});
+  var kind=UMU?{kind:'uupd',unitId:UMU.id}:{kind:'addunit'};
+  api('/api/cad/action',Object.assign(kind,{name:nn,type:$('unType').value})).then(function(j){if(j.ok){ST=j.state;closeUEdit();render();toast(UMU?'Unit updated':'Unit added');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}else $('umErr').textContent=j.error||(UMU?'Could not save the unit':'Could not add the unit');});
 };
 
 $('pmCancel').onclick=closePmodal;

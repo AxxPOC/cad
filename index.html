@@ -402,7 +402,7 @@ body[data-role="respond"] #rview{display:flex}
       <div><label>CALLER LAST NAME</label><input id="cl" autocapitalize="words"></div>
       <div><label>CALLER PHONE</label><input id="cp" type="tel" inputmode="tel"></div>
       <div><label>CALLER EMAIL</label><input id="ce" type="email"></div>
-      <div class="full"><label>ADDRESS / CROSS STREETS <span class="mut" style="font-weight:400">(at least 2 major cross streets)</span></label><input id="addr" placeholder="e.g. Academy Blvd &amp; Platte Ave, Colorado Springs"></div>
+      <div class="full"><label>ADDRESS / CROSS STREETS <span class="mut" style="font-weight:400">(at least 2 major cross streets)</span></label><input id="addr" placeholder="e.g. Academy Blvd &amp; Platte Ave, Colorado Springs"><button id="pickBtn" type="button" style="margin-top:7px;background:#1a1a1a;color:#b6ff2e;border:1px solid #2e4a12;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;letter-spacing:.4px;text-transform:uppercase">Pick on map</button></div>
       <div class="full"><label>INCIDENT DETAILS</label><textarea id="det" rows="3" placeholder="What responders need to know"></textarea></div>
     </div>
     <div class="gerr" id="mErr"></div>
@@ -438,6 +438,7 @@ body[data-role="respond"] #rview{display:flex}
   </div>
 </div>
 
+<div id="pickov" style="display:none;position:fixed;inset:0;background:#060606;z-index:300;flex-direction:column"><div style="height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b style="color:#b6ff2e;letter-spacing:.5px;font-size:14px">RSPN</b><span style="font-size:11.5px;color:#93a184;text-transform:uppercase;letter-spacing:.8px">Pick call location</span><span style="font-size:11.5px;color:#93a184;margin-left:auto">tap or press-and-hold the spot</span><button id="pickDone" style="background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Done</button></div><iframe id="pickfr" style="flex:1;border:0;width:100%" allow="geolocation"></iframe></div>
 <div id="toast"></div>
 
 <script>
@@ -445,7 +446,7 @@ var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 try{var H=location.hash||'';if(H.indexOf('#tok=')===0){var hp=decodeURIComponent(H.slice(5)).split('|');localStorage.setItem('cad_tok',hp[0]||'');localStorage.setItem('cad_me',JSON.stringify({name:hp[1]||'',email:hp[2]||'',roles:(hp[3]||'').split(',').filter(Boolean),agency:hp[4]||'',agencyName:hp[4]||''}));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 var TOK=localStorage.getItem('cad_tok')||'';
 var ME=null,ST=null,SEL=null,SORT=localStorage.getItem('cad_sort')||'prio';
-var TVAL='roadside',PSEL='3',LASTCALLS={},POLLT=null;
+var TVAL='roadside',PSEL='3',LASTCALLS={},POLLT=null,REVT=null,REVN=null,NCLAT=null,NCLNG=null,PICKLBL='',POPS={};
 var PUB=[],LASTBLIPS={},BSEEN=false;
 var ROLES=[['dispatch','Dispatcher'],['admin','Admin'],['responder','Responder'],['driver','Driver']],PSELROLES=[],PMODE='new',PP=null;
 var UICON={responder:'🚨',patrol:'🚓',medic:'🚑',engine:'🚒',delivery:'📦',supervisor:'⭐','tow truck':'🛻',ambulance:'🚑',police:'🚔',sheriff:'🛡️','fire truck':'🚒','community response unit':'🤝','community service unit':'🛠️',swat:'🪖','roadside service vehicle':'🧰'};
@@ -459,7 +460,9 @@ function hhmm(ms){var d=new Date(ms);return d.toLocaleTimeString([],{hour:'2-dig
 function pr(c){var s=String(c&&c.prio!=null?c.prio:'3');var r={1:'1',2:'2',3:'3',4:'4',high:'2',med:'3',low:'4'}[s];return r||'3';}
 function tcol(t){for(var i=0;i<TYPES.length;i++)if(TYPES[i][0]===t)return TYPES[i][1];return '#8a93a6';}
 function tname(t){for(var i=0;i<TYPES.length;i++)if(TYPES[i][0]===t)return TYPES[i][2];return t||'Other';}
-function api(path,body){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:TOK},body||{}))}).then(function(r){return r.json().then(function(j){j._s=r.status;return j;});});}
+function api(path,body){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:TOK},body||{}))}).then(function(r){return r.json().then(function(j){j._s=r.status;if(j&&j.ok&&path!=='/api/cad/state'&&path!=='/api/cad/rev'&&path!=='/api/cad/pos')kickAll();return j;});});}
+function revTick(){if(document.hidden)return;fetch(API+'/api/cad/rev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json();}).then(function(j){if(!j||!j.ok)return;var rv=parseInt(j.rev,10)||0;if(REVN==null){REVN=rv;return;}if(rv!==REVN){REVN=rv;load();}}).catch(function(){});}
+function kickAll(){try{document.querySelectorAll('iframe').forEach(function(f){try{f.contentWindow.postMessage({axxcad:'kick'},'*');}catch(e){}});}catch(e){}try{Object.keys(POPS).forEach(function(k){try{POPS[k].postMessage({axxcad:'kick'},'*');}catch(e){}});}catch(e){}}
 function signOut(){TOK='';ME=null;ST=null;localStorage.removeItem('cad_tok');localStorage.removeItem('cad_me');location.reload();}
 function ago(ms){var s=Math.floor((Date.now()-ms)/1000);if(s<60)return s+'s';var m=Math.floor(s/60);if(m<60)return m+'m';var h=Math.floor(m/60);if(h<24)return h+'h';return Math.floor(h/24)+'d';}
 
@@ -485,7 +488,7 @@ function enter(){
   if(r.indexOf('admin')>=0)loadUsers();
   postToken();
   if(window.innerWidth>900)ensureMap();
-  if(!POLLT){load();POLLT=setInterval(load,5000);}
+  if(!POLLT){load();POLLT=setInterval(load,5000);REVT=setInterval(revTick,2500);}
 }
 var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=47';
 function duname(){try{return (ME&&ME.name)||'';}catch(e){return '';}}
@@ -803,20 +806,25 @@ $('tIn').addEventListener('blur',function(){setTimeout(thide,200);});
 $('tIn').addEventListener('input',function(){TVAL=this.value.trim()||'other';drawSug();});
 $('tIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var b=$('tSug').querySelector('.sug');if(b){TVAL=b.getAttribute('data-l');$('tIn').value=TVAL;}thide();}});
 $('tSug').addEventListener('mousedown',function(e){var b=e.target.closest('.sug');if(!b)return;e.preventDefault();TVAL=b.getAttribute('data-l');$('tIn').value=TVAL;thide();});
-function openModal(){TVAL='roadside';$('tIn').value='Roadside';PSEL='3';$('cf').value='';$('cl').value='';$('cp').value='';$('ce').value='';$('addr').value='';$('det').value='';$('mErr').textContent='';buildGrids();$('modal').classList.add('on');setTimeout(function(){$('addr').focus();},80);}
+function openModal(){NCLAT=null;NCLNG=null;PICKLBL='';TVAL='roadside';$('tIn').value='Roadside';PSEL='3';$('cf').value='';$('cl').value='';$('cp').value='';$('ce').value='';$('addr').value='';$('det').value='';$('mErr').textContent='';buildGrids();$('modal').classList.add('on');setTimeout(function(){$('addr').focus();},80);}
 function closeModal(){$('modal').classList.remove('on');}
 $('mCancel').onclick=closeModal;
 $('modal').onclick=function(e){if(e.target===this)closeModal();};
 $('mGo').onclick=function(){
   var addr=$('addr').value.trim();
   var lower=addr.toLowerCase();
-  if(!addr||((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0))){$('mErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}
+  if(!addr||(NCLAT==null&&((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0)))){$('mErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}
   $('mErr').textContent='';
-  api('/api/cad/action',{kind:'newcall',type:TVAL,prio:PSEL,addr:addr,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
+  api('/api/cad/action',{kind:'newcall',type:TVAL,prio:PSEL,addr:addr,lat:NCLAT,lng:NCLNG,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
     if(j.ok){ST=j.state;SEL=j.call;closeModal();render();beep(true);toast(j.call.id+' created');}
     else $('mErr').textContent=j.error||'Could not create the call';
   });
 };
+
+/* pick on map */
+$('pickBtn').onclick=function(){NCLAT=null;NCLNG=null;PICKLBL='';$('pickfr').src='https://map.axxpoc.com/?embed=pick&v=47';$('pickov').style.display='flex';};
+$('pickDone').onclick=function(){$('pickov').style.display='none';};
+window.addEventListener('message',function(e){var d=e.data||{};if(d&&d.axxcad==='picked'){NCLAT=d.lat;NCLNG=d.lng;PICKLBL=d.label||'';if(PICKLBL)$('addr').value=PICKLBL;$('pickov').style.display='none';toast(PICKLBL?('Pinned: '+PICKLBL):'Location pinned');}});
 
 /* drawer / sheet */
 function openD(o){$('drawer').classList.toggle('on',o);$('scrim1').classList.toggle('on',o);}
@@ -837,7 +845,7 @@ $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.g
 var POPMAPURL=MAPURL;
 function popWin(mode){
   var SZ={calls:[440,780],units:[400,760],people:[440,780],map:[960,700]},T={calls:'Active calls',units:'Units',people:'Personnel',map:'Map'};
-  var sz=SZ[mode]||[440,780],w=window.open('about:blank','axxpop_'+mode,'width='+sz[0]+',height='+sz[1]+',menubar=no,toolbar=no,location=no,status=no');
+  var sz=SZ[mode]||[440,780],w=window.open('about:blank','axxpop_'+mode,'width='+sz[0]+',height='+sz[1]+',menubar=no,toolbar=no,location=no,status=no');POPS[mode]=w;
   if(!w){toast('Allow pop-ups for cad.axxpoc.com to use pop-out windows');return;}
   var isMap=mode==='map';
   var html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RSPN &middot; '+T[mode]+'</title><style>'+POPCSS+'</style></head><body><div id="top"><b>RSPN</b><span class="t">'+T[mode]+'</span><span id="cnt"></span></div>'+(isMap?'<iframe id="fr" src="'+POPMAPURL+'" allow="geolocation"></iframe>':'<div id="list"></div>')+'<scr'+'ipt>var API='+JSON.stringify(API)+';var TOK='+JSON.stringify(TOK||'')+';var UNAME='+JSON.stringify((ME&&ME.name)||'')+';var MODE='+JSON.stringify(mode)+';\n'+POPJS+'\n</scr'+'ipt></body></html>';
@@ -851,7 +859,7 @@ var POPJS='function esc(s){return String(s==null?"":s).replace(/[&<>\\"]/g,funct
 'cs.forEach(function(c){var asg=(c.assigned||[]).map(function(id){var u=(st.units||[]).filter(function(x){return x.id===id;})[0];return u?(u.name||u.id):id;}).join(", ");h+=\'<div class="cw"><div class="r1"><span class="cid">\'+esc(c.id)+\'</span><span class="pr \'+(PRC[c.prio]||"pr4")+\'">P\'+esc(String(c.prio||"?"))+\'</span><span class="ty">\'+esc(String(c.type||"").toUpperCase())+\'</span></div>\'+(c.addr?\'<div class="ad">\'+esc(c.addr)+\'</div>\':\'\')+(c.notes?\'<div class="nt">\'+esc(c.notes)+\'</div>\':\'\')+(asg?\'<div class="as">assigned: \'+esc(asg)+\'</div>\':\'\')+\'</div>\';});}'+
 'else if(MODE==="units"){var us=st.units||[];C.textContent=us.length+" units";us.forEach(function(u){var cl=(u.calls||[]).join(", ");h+=\'<div class="cw"><div class="r1"><b>\'+esc(u.name||u.id)+\'</b><span class="cid">\'+esc(u.id)+\'</span><span class="st st-\'+esc(u.st||"")+\'">\'+esc(SCL[u.st]||u.st||"")+\'</span></div>\'+(cl?\'<div class="as">on: \'+esc(cl)+\'</div>\':\'\')+\'</div>\';});}'+
 'else{var ps=st.personnel||[];C.textContent=ps.length+" people";ps.forEach(function(p){var rl=((p.ro||p.roles)||[]).map(function(x){return \'<span class="rc">\'+esc(x)+"</span>";}).join("");h+=\'<div class="cw"><div class="r1"><b>\'+esc(p.name||"")+\'</b>\'+(p.cs?\'<span class="cid">\'+esc(p.cs)+"</span>":"")+\'</div>\'+(rl?\'<div class="rl">\'+rl+"</div>":"")+\'</div>\';});}'+
-'L.innerHTML=h;}).catch(function(){});}\ntick();setInterval(tick,5000);';
+'L.innerHTML=h;}).catch(function(){});}\ntick();setInterval(tick,5000);\nwindow.addEventListener("message",function(e){var d=e.data||{};if(d&&d.axxcad==="kick"){tick();}});';
 document.querySelectorAll('.popbtn').forEach(function(b){b.onclick=function(){popWin(b.getAttribute('data-pop'));};});
 
 

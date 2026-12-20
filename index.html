@@ -84,8 +84,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
-#pmodal.on{display:flex}
+#pmodal,#umodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on,#umodal.on{display:flex}
+#umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
+#umodal .mcard select{appearance:none}
 /* ===== calls ===== */
 #calls{padding:0 12px 24px}
 /* ===== public map reports ===== */
@@ -353,6 +355,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
   </div>
 </div>
 
+<div id="umodal">
+  <div class="mcard">
+    <div class="mtop"><h3 id="umTitle">Edit unit</h3></div>
+    <div class="fgrid">
+      <div class="full"><label>NAME</label><input id="unName" autocapitalize="words"></div>
+      <div class="full"><label>TYPE</label><select id="unType"><option value="responder">Responder</option><option value="patrol">Patrol</option><option value="medic">Medic</option><option value="engine">Engine</option><option value="delivery">Delivery</option></select></div>
+    </div>
+    <div class="gerr" id="umErr"></div>
+    <div class="mrow"><button class="mbtn" id="umCancel">Cancel</button><button class="mbtn mgo" id="umGo">Save</button></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -460,7 +474,7 @@ function openUmenu(u,row){
   h+='<div class="mt">ASSIGN TO CALL</div>';
   if(!opens.length)h+='<div class="mi mut" style="font-size:12.5px">No open calls</div>';
   opens.forEach(function(c){h+='<div class="mi" data-as="'+esc(c.id)+'">'+esc(c.id)+' · '+esc(tname(c.type))+' · P'+pr(c)+'</div>';});
-  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div>'+(u.dest?'<div class="mi" data-cd="1">Clear destination</div>':'')+'<div class="mi" data-ap="1">Assign personnel</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>';
+  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div>'+(u.dest?'<div class="mi" data-cd="1">Clear destination</div>':'')+'<div class="mi" data-ap="1">Assign personnel</div><div class="mi" data-ed="1">Edit unit</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>';
   m.innerHTML=h;document.body.appendChild(m);
   var r=row.getBoundingClientRect();m.style.top=Math.min(window.innerHeight-260,Math.max(60,r.top-10))+'px';m.style.left=Math.min(window.innerWidth-244,r.left)+'px';
   m.onclick=function(e){
@@ -475,6 +489,7 @@ function openUmenu(u,row){
     }
     else if(t.getAttribute('data-cd')){api('/api/cad/action',{kind:'undispatch',unitId:u.id}).then(function(j){if(j.ok){ST=j.state;render();toast('Destination cleared');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}});}
     else if(t.getAttribute('data-ap')){openPUmenu(u);}
+    else if(t.getAttribute('data-ed')){openUEdit(u);}
     else if(t.getAttribute('data-del')){if(confirm('Delete unit '+u.name+'?'))d();}
   };
 }
@@ -623,6 +638,18 @@ function openPlogin(p){
   setTimeout(function(){try{$('pnPw').focus();}catch(e2){}},80);
 }
 function closePmodal(){$('pmodal').classList.remove('on');$('pmFields').style.display='';}
+var UMU=null;
+function openUEdit(u){UMU=u;$('umTitle').textContent='Edit '+u.name;$('unName').value=u.name||'';$('unType').value=['medic','engine','patrol','delivery','responder'].indexOf(u.type)>=0?u.type:'responder';$('umErr').textContent='';$('umodal').classList.add('on');}
+function closeUEdit(){$('umodal').classList.remove('on');UMU=null;}
+$('umCancel').onclick=closeUEdit;
+$('umodal').onclick=function(e){if(e.target===this)closeUEdit();};
+$('umGo').onclick=function(){
+  if(!UMU)return;
+  var nn=$('unName').value.trim();
+  if(nn.length<2){$('umErr').textContent='Unit name required';return;}
+  api('/api/cad/action',{kind:'uupd',unitId:UMU.id,name:nn,type:$('unType').value}).then(function(j){if(j.ok){ST=j.state;closeUEdit();render();toast('Unit updated');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}else $('umErr').textContent=j.error||'Could not save the unit';});
+};
+
 $('pmCancel').onclick=closePmodal;
 $('pmodal').onclick=function(e){if(e.target===this)closePmodal();};
 $('pmGo').onclick=function(){
@@ -743,7 +770,7 @@ $('nuAdd').onclick=function(){
 setInterval(function(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});},1000);
 $('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 $('fab').onclick=openModal;
-window.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal();closePmodal();openD(false);openS(false);closeMenus();}});
+window.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal();closePmodal();closeUEdit();openD(false);openS(false);closeMenus();}});
 
 /* boot */
 if(TOK){ME=JSON.parse(localStorage.getItem('cad_me')||'null');if(ME)enter();else signOut();}

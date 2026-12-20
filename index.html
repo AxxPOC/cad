@@ -366,7 +366,7 @@ function enter(){
   if(window.innerWidth>900)ensureMap();
   if(!POLLT){load();POLLT=setInterval(load,5000);}
 }
-var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=35';
+var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=36';
 function postToken(){var f=$('pmap');if(f&&!f.getAttribute('src')){setTimeout(postToken,1200);return;}try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){setTimeout(postToken,1200);}}
 function ensureMap(){var f=$('pmap');if(!f.getAttribute('src')){f.src=MAPURL;f.onload=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}};setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}},1500);setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},2400);return true;}return false;}
 

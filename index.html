@@ -488,8 +488,9 @@ function enter(){
   if(!POLLT){load();POLLT=setInterval(load,5000);}
 }
 var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=46';
-function postToken(){var f=$('pmap');if(!f)return;if(!f.getAttribute('src')){setTimeout(postToken,1200);return;}var pk=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}};pk();if(!postToken._i)postToken._i=setInterval(pk,5000);}
-function ensureMap(){var f=$('pmap');if(!f.getAttribute('src')){f.src=MAPURL;f.onload=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}};setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}},1500);setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},2400);return true;}return false;}
+function duname(){try{return (ME&&ME.name)||'';}catch(e){return '';}}
+function postToken(){var f=$('pmap');if(!f)return;if(!f.getAttribute('src')){setTimeout(postToken,1200);return;}var un=duname();var pk=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:un},'*');}catch(e){}};pk();if(!postToken._i)postToken._i=setInterval(pk,5000);}
+function ensureMap(){var f=$('pmap');if(!f.getAttribute('src')){f.src=MAPURL;f.onload=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:duname()},'*');}catch(e){}};setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:duname()},'*');}catch(e){}},1500);setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},2400);return true;}return false;}
 
 /* state */
 function load(){api('/api/cad/state').then(function(j){

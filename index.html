@@ -89,8 +89,10 @@ body[data-v="map"] #mid{max-width:860px;margin-left:auto;margin-right:auto}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal,#umodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
-#pmodal.on,#umodal.on{display:flex}
+#pmodal,#umodal,#emodal,#smodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on,#umodal.on,#emodal.on,#smodal.on{display:flex}
+#emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
+#sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
 #umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #umodal .mcard select{appearance:none}
 /* ===== calls ===== */
@@ -449,6 +451,33 @@ body[data-role="respond"] #rview{display:flex}
   </div>
 </div>
 
+<div id="emodal">
+  <div class="mcard">
+    <div class="mtop"><h3 id="emTitle">Edit call <span id="eInc" style="color:#b6ff2e"></span></h3></div>
+    <div class="fgrid">
+      <div class="full"><label>WHAT THE CALL IS FOR</label><input id="etIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type or pick, e.g. Traffic crash"></div>
+      <div class="full"><label>PRIORITY (1 = HIGHEST)</label><div class="pgrid" id="epgrid"></div></div>
+      <div><label>CALLER FIRST NAME</label><input id="ecf" autocapitalize="words"></div>
+      <div><label>CALLER LAST NAME</label><input id="ecl" autocapitalize="words"></div>
+      <div><label>CALLER PHONE</label><input id="ecp" type="tel" inputmode="tel"></div>
+      <div><label>CALLER EMAIL</label><input id="ece" type="email"></div>
+      <div class="full"><label>ADDRESS / CROSS STREETS <span class="mut" style="font-weight:400">(at least 2 major cross streets)</span></label><input id="eaddr" placeholder="e.g. Academy Blvd &amp; Platte Ave, Colorado Springs"><button id="epickBtn" type="button" style="margin-top:7px;background:#1a1a1a;color:#b6ff2e;border:1px solid #2e4a12;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;letter-spacing:.4px;text-transform:uppercase">Pick on map</button></div>
+      <div class="full"><label>INCIDENT DETAILS</label><textarea id="edet" rows="3" placeholder="What responders need to know"></textarea></div>
+    </div>
+    <div class="gerr" id="emErr"></div>
+    <div class="mrow"><button class="mbtn" id="emCancel">Cancel</button><button class="mbtn mgo" id="emGo">Save changes</button></div>
+  </div>
+</div>
+
+<div id="smodal">
+  <div class="mcard">
+    <div class="mtop"><h3 id="smTitle">Share call</h3></div>
+    <pre id="sshare"></pre>
+    <div class="gerr" id="smErr"></div>
+    <div class="mrow"><button class="mbtn" id="scancel">Close</button><button class="mbtn" id="sshareBtn">Share</button><button class="mbtn mgo" id="scopy">Copy text</button></div>
+  </div>
+</div>
+
 <div id="pickov" style="display:none;position:fixed;inset:0;background:#060606;z-index:300;flex-direction:column"><div style="height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b style="color:#b6ff2e;letter-spacing:.5px;font-size:14px">RSPN</b><span style="font-size:11.5px;color:#93a184;text-transform:uppercase;letter-spacing:.8px">Pick call location</span><span style="font-size:11.5px;color:#93a184;margin-left:auto">tap or press-and-hold the spot</span><button id="pickDone" style="background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Done</button></div><iframe id="pickfr" style="flex:1;border:0;width:100%" allow="geolocation"></iframe></div>
 <div id="toast"></div>
 
@@ -776,13 +805,13 @@ function renderCalls(){
     var chips=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];return '<span class="uchip"><b>'+esc(u?u.name:uid)+'</b><span class="x" data-cx="'+esc(uid)+'">✕</span></span>';}).join('');
     var who=[c.cf,c.cl].filter(Boolean).join(' ');
     var meta=[];if(who)meta.push(who);if(c.cp)meta.push(c.cp);if(c.ce)meta.push(c.ce);
-    var h='<div class="crow'+(SEL&&SEL.id===c.id?' sel':'')+'" data-c="'+esc(c.id)+'"><div class="ctop"><span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span><span class="cid">'+esc(c.id)+' · '+hhmm(c.openedAt)+'</span></div>';
+    var h='<div class="crow'+(SEL&&SEL.id===c.id?' sel':'')+'" data-c="'+esc(c.id)+'"><div class="ctop"><span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span><span class="cid">'+esc(c.id)+' · '+hhmm(c.openedAt)+(c.num?' · <b style="color:#b6ff2e">INC #'+esc(c.num)+'</b>':'')+'</span></div>';
     h+='<div class="caddr">'+esc(c.addr)+'</div>';
     if(meta.length)h+='<div class="cmeta">'+esc(meta.join(' · '))+'</div>';
     if(c.notes)h+='<div class="cnotes">'+esc(c.notes)+'</div>';
     if(chips)h+='<div class="uchips">'+chips+'</div>';
     if(SEL&&SEL.id===c.id){
-      h+='<div class="cacts"><button class="abtn grn" data-cl="1">Close call</button><button class="abtn" data-unall="1">Unassign all</button></div>';
+      h+='<div class="cacts"><button class="abtn grn" data-cl="1">Close call</button><button class="abtn" data-unall="1">Unassign all</button><button class="abtn" data-ced="1">Edit call</button><button class="abtn" data-csh="1">Share call</button>'+(c.num?'':'<button class="abtn" data-cnm="1">Assign incident #</button>')+'</div>';
       var lg=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
       h+='<div class="clog">'+lg+'<div class="notein"><input id="nin" placeholder="Add note"><button class="abtn grn" data-nb="1">Add</button></div></div>';
     }
@@ -797,6 +826,9 @@ $('calls').onclick=function(e){
   if(x){api('/api/cad/action',{kind:'unassign',callId:c.id,unitId:x.getAttribute('data-cx')}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];render();}});return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-cl]')){api('/api/cad/action',{kind:'closecall',callId:c.id}).then(function(j){if(j.ok){ST=j.state;SEL=null;render();toast(c.id+' closed');}});return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-unall]')){var n=(c.assigned||[]).length;if(!n){toast('No assigned units');return;}(c.assigned||[]).forEach(function(uid){api('/api/cad/action',{kind:'unassign',callId:c.id,unitId:uid}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];render();}});});return;}
+  if(SEL&&SEL.id===c.id&&e.target.closest('[data-ced]')){openEdit(c);return;}
+  if(SEL&&SEL.id===c.id&&e.target.closest('[data-csh]')){openShare(c);return;}
+  if(SEL&&SEL.id===c.id&&e.target.closest('[data-cnm]')){api('/api/cad/action',{kind:'cnum',callId:c.id}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];render();toast('Incident # '+j.num);}});return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-nb]')){var v=$('nin').value.trim();if(!v)return;api('/api/cad/action',{kind:'note',callId:c.id,txt:v}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];render();}});return;}
   SEL=(SEL&&SEL.id===c.id)?null:c;render();
   if(SEL&&window.innerWidth>900)document.getElementById('pmap').focus();
@@ -834,8 +866,27 @@ $('mGo').onclick=function(){
 
 /* pick on map */
 $('pickBtn').onclick=function(){NCLAT=null;NCLNG=null;PICKLBL='';$('pickfr').src='https://map.axxpoc.com/?embed=pick&v=47';$('pickov').style.display='flex';};
-$('pickDone').onclick=function(){$('pickov').style.display='none';};
-window.addEventListener('message',function(e){var d=e.data||{};if(d&&d.axxcad==='picked'){NCLAT=d.lat;NCLNG=d.lng;PICKLBL=d.label||'';if(PICKLBL)$('addr').value=PICKLBL;$('pickov').style.display='none';toast(PICKLBL?('Pinned: '+PICKLBL):'Location pinned');}});
+$('pickDone').onclick=function(){$('pickov').style.display='none';EDITPICK=false;};
+window.addEventListener('message',function(e){var d=e.data||{};if(d&&d.axxcad==='picked'){if(EDITPICK){ENLAT=d.lat;ENLNG=d.lng;EDITPICK=false;if(d.label)$('eaddr').value=d.label;$('pickov').style.display='none';toast(d.label?('Pinned: '+d.label):'Location pinned');return;}NCLAT=d.lat;NCLNG=d.lng;PICKLBL=d.label||'';if(PICKLBL)$('addr').value=PICKLBL;$('pickov').style.display='none';toast(PICKLBL?('Pinned: '+PICKLBL):'Location pinned');}});
+
+/* edit + share call */
+var EDITPICK=false,ENLAT=null,ENLNG=null,EPSEL='3',ECUR=null,SHTXT='';
+function tkey(n){var s=String(n||'').trim();var q=s.toLowerCase();for(var i=0;i<TYPES.length;i++)if(TYPES[i][0]===q||TYPES[i][2].toLowerCase()===q)return TYPES[i][0];return s||'other';}
+function buildEGrid(){$('epgrid').innerHTML=[['1','Critical'],['2','High'],['3','Standard'],['4','Low']].map(function(p){return '<button type="button" class="ptile pr'+p[0]+(EPSEL===p[0]?' on':'')+'" data-p="'+p[0]+'">P'+p[0]+'<small>'+p[1]+'</small></button>';}).join('');}
+$('epgrid').onclick=function(e){var t=e.target.closest('.ptile');if(!t)return;EPSEL=t.getAttribute('data-p');buildEGrid();};
+function openEdit(c){ECUR=c;EDITPICK=false;ENLAT=(typeof c.lat==='number')?c.lat:null;ENLNG=(typeof c.lng==='number')?c.lng:null;EPSEL=String(pr(c));$('etIn').value=tname(c.type);$('eaddr').value=c.addr||'';$('edet').value=c.notes||'';$('ecf').value=c.cf||'';$('ecl').value=c.cl||'';$('ecp').value=c.cp||'';$('ece').value=c.ce||'';$('emErr').textContent='';$('eInc').textContent=c.num?'· INC #'+c.num:'';buildEGrid();$('emodal').classList.add('on');setTimeout(function(){$('eaddr').focus();},80);}
+function closeEdit(){EDITPICK=false;$('emodal').classList.remove('on');}
+$('emCancel').onclick=closeEdit;
+$('emodal').onclick=function(e){if(e.target===this)closeEdit();};
+$('epickBtn').onclick=function(){ENLAT=null;ENLNG=null;EDITPICK=true;$('pickfr').src='https://map.axxpoc.com/?embed=pick&v=47';$('pickov').style.display='flex';};
+$('emGo').onclick=function(){var c=ECUR;if(!c)return;var addr=$('eaddr').value.trim();var lower=addr.toLowerCase();if(!addr||(ENLAT==null&&((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0)))){$('emErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}$('emErr').textContent='';var tIn=$('etIn').value.trim();var t=tIn?tkey(tIn):null;var b={kind:'cedit',callId:c.id,prio:EPSEL,addr:addr,notes:$('edet').value.trim(),cf:$('ecf').value.trim(),cl:$('ecl').value.trim(),cp:$('ecp').value.trim(),ce:$('ece').value.trim()};if(t)b.type=t;if(ENLAT!=null){b.lat=ENLAT;b.lng=ENLNG;}api('/api/cad/action',b).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];closeEdit();render();toast(c.id+' updated');}else $('emErr').textContent=j.error||'Could not save the call';});};
+function callShareText(c){var L=[],agn=((ME&&ME.agencyName)||'Axx Public Operations Center');var prn=['','P1 Critical','P2 High','P3 Standard','P4 Low'][pr(c)]||('P'+pr(c));L.push(agn.toUpperCase()+' - CALL FOR SERVICE');L.push('Call: '+c.id);if(c.num)L.push('Incident #: '+c.num);L.push('Type: '+tname(c.type));L.push('Priority: '+prn);L.push('Location: '+c.addr);var who=[c.cf,c.cl].filter(Boolean).join(' ');var ct=[c.cp,c.ce].filter(Boolean).join(' | ');if(who||ct)L.push('Caller: '+[who,ct].filter(Boolean).join(' - '));if(c.notes)L.push('Details: '+c.notes);var un=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];return u?u.name:uid;});if(un.length)L.push('Units assigned: '+un.join(', '));var lg=(c.notesLog||[]).slice().reverse().slice(0,5).map(function(n){return hhmm(n.at)+' - '+(n.by||'')+': '+n.txt;});if(lg.length)L.push('Latest notes:',lg.join('\n'));L.push('Dispatched by: '+((ME&&ME.name)||'Axx dispatch'));return L.join('\n');}
+function openShare(c){SHTXT=callShareText(c);$('sshare').textContent=SHTXT;$('smErr').textContent='';$('smodal').classList.add('on');}
+function closeShare(){$('smodal').classList.remove('on');}
+$('scancel').onclick=closeShare;
+$('smodal').onclick=function(e){if(e.target===this)closeShare();};
+$('scopy').onclick=function(){var ok=function(){toast('Call text copied');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(SHTXT).then(ok,function(){$('sshare').focus();try{document.execCommand('copy');ok();}catch(e2){}});}else{$('sshare').focus();try{document.execCommand('copy');ok();}catch(e2){}}};
+$('sshareBtn').onclick=function(){if(navigator.share){navigator.share({title:'Call '+((ECUR&&ECUR.id)||'for service'),text:SHTXT}).catch(function(){});}else $('scopy').click();};
 
 /* drawer / sheet */
 function openD(o){$('drawer').classList.toggle('on',o);$('scrim1').classList.toggle('on',o);}

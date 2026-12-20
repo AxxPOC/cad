@@ -996,9 +996,9 @@ $('nuAdd').onclick=function(){
 /* ===== call screen + shared records (open a call into its own full-screen view) ===== */
 var CVID=null,CVTAB='subject',SVTAB='subject',CVRECS=[],GEOSENT={};
 var CVFP='',CVRECN=-1;
-function playSnd(id){try{var a=document.getElementById(id);if(!a)return;a.currentTime=0;a.volume=0.85;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
-var SNDUN=false;function sndUn(){if(SNDUN)return;SNDUN=true;['sndA','sndU'].forEach(function(i){var a=document.getElementById(i);if(!a)return;try{a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;}).catch(function(){a.muted=false;});}catch(e){a.muted=false;}});}
-document.addEventListener('click',sndUn,true);document.addEventListener('touchstart',sndUn,true);
+var SNDPEND=null;function playSnd(id){try{var a=document.getElementById(id);if(!a)return;a.currentTime=0;a.volume=1;var p=a.play();if(p&&p.then)p.then(function(){SNDPEND=null;}).catch(function(){SNDPEND=id;});}catch(e){}}
+var SNDUN=false;function sndUn(){if(!SNDUN){SNDUN=true;['sndA','sndU'].forEach(function(i){var a=document.getElementById(i);if(!a)return;try{a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;}).catch(function(){a.muted=false;});}catch(e){a.muted=false;}});}if(SNDPEND){var id2=SNDPEND;SNDPEND=null;setTimeout(function(){playSnd(id2);},60);}}
+document.addEventListener('click',sndUn,true);document.addEventListener('touchstart',sndUn,true);document.addEventListener('pointerdown',sndUn,true);document.addEventListener('keydown',sndUn,true);
 function callFp(c){return [((c.notesLog||[]).length),((c.atts||[]).length),(c.notes||''),((c.assigned||[]).join(',')),(c.status||'')].join('|');}
 var RECF={subject:[['n','NAME (FIRST + LAST)'],['inv','INVOLVEMENT'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
 var RECLBL={subject:'People',vehicle:'Vehicles',address:'Addresses'};

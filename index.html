@@ -110,8 +110,8 @@ body[data-v="archive"] #archwrap{display:flex}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal,#umodal,#emodal,#smodal,#avu,#recm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
-#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on{display:flex}
+#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on{display:flex}
 #emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
 #umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:16px;outline:none}
@@ -559,6 +559,14 @@ body[data-role="respond"] #rview{display:flex}
     </div>
     <div id="rmform" hidden style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"></div>
     <div class="mrow" style="margin-top:10px"><button class="mbtn" id="rmClose">Close window</button></div>
+  </div>
+</div>
+
+<div id="recf">
+  <div class="mcard" style="max-height:86vh;display:flex;flex-direction:column">
+    <div class="mtop"><h3 id="rfTitle">RECORD FILE</h3></div>
+    <div id="rfBody" style="overflow:auto;flex:1;min-height:60px"></div>
+    <div class="mrow"><button class="mbtn" id="rfBack" hidden>Back</button><button class="mbtn" id="rfClose">Close window</button></div>
   </div>
 </div>
 
@@ -1084,7 +1092,7 @@ $('cvx').onclick=closeCallScreen;
 $('cvTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;CVTAB=t.getAttribute('data-t');document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderCallScreen();};
 $('svTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;SVTAB=t.getAttribute('data-t');document.querySelectorAll('#svTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderSearchFields();};
 function renderSearchFields(){
-  var f=SVTAB==='subject'?[['sn','NAME'],['sdob','DATE OF BIRTH'],['sdl','DRIVER LICENSE #'],['sst','STATE']]:SVTAB==='vehicle'?[['vp','LICENSE PLATE'],['vvin','VIN'],['sst','STATE']]:[['sa','ADDRESS / CROSS STREETS'],['sst','STATE']];
+  var f=SVTAB==='subject'?[['sn','NAME'],['sdob','DATE OF BIRTH'],['sdl','DRIVER LICENSE #'],['sst','STATE']]:SVTAB==='vehicle'?[['vp','LICENSE PLATE'],['vvin','VIN'],['vmk','MAKE'],['vmd','MODEL'],['sst','STATE']]:[['sa','ADDRESS / CROSS STREETS'],['sst','STATE']];
   $('svFields').innerHTML=f.map(function(x){return '<div class="full"><label>'+x[1]+'</label><input id="sv-'+x[0]+'"></div>';}).join('');
 }
 function recLine(e,rkey){
@@ -1093,8 +1101,7 @@ function recLine(e,rkey){
   else if(e.k==='vehicle'){if(e.plate)v.push(['Plate',e.plate]);if(e.vin)v.push(['VIN',e.vin]);if(e.mk)v.push(['Make',e.mk]);if(e.md)v.push(['Model',e.md]);if(e.cl)v.push(['Color',e.cl]);if(e.st)v.push(['State',e.st]);if(e.note)v.push(['Notes',e.note]);if(e.ownn)v.push(['Linked person',e.ownn]);}
   else{v.push(['Address',e.addr]);if(e.st)v.push(['State',e.st]);if(e.note)v.push(['Notes',e.note]);}
   var m=(e.by?'saved by '+esc(e.by):'')+(e.call?' · on call '+esc(e.call):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.ag?' · '+esc(e.ag):'');
-  var del=(ME&&((ME.roles||[]).indexOf('admin')>=0))?'<button class="abtn rd" data-rdel="'+esc(e.id)+'" data-rk2="'+esc(rkey||'')+'" data-rkind="'+esc(e.k)+'" style="font-size:11px;padding:4px 8px;margin-top:7px">Delete</button>':'';
-  return '<div class="recent">'+v.map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('')+'<div class="rm">'+m+'</div>'+del+'</div>';
+  return '<div class="recent" data-rfopen="1" data-rfkey="'+esc(rkey||'')+'" data-rfeid="'+esc(e.id)+'" style="cursor:pointer">'+v.map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('')+'<div class="rm">'+m+'</div><div class="rm" style="color:var(--acc)">Open file</div></div>';
 }
 function renderCallScreen(){
   var c=curCV();
@@ -1141,7 +1148,7 @@ $('svGo').onclick=function(){
   var g=function(i){var el=document.getElementById('sv-'+i);return el?el.value.trim():'';};
   var b={kind:'recsearch',rkind:SVTAB};
   if(SVTAB==='subject'){b.n=g('sn');b.dob=g('sdob');b.dl=g('sdl');if(!b.n&&!b.dob&&!b.dl){$('svErr').textContent='Enter a name, a DOB, or a DL number';return;}}
-  else if(SVTAB==='vehicle'){b.plate=g('vp');b.vin=g('vvin');if(!b.plate&&!b.vin){$('svErr').textContent='Enter a plate or a VIN';return;}}
+  else if(SVTAB==='vehicle'){b.plate=g('vp');b.vin=g('vvin');b.mk=g('vmk');b.md=g('vmd');if(!b.plate&&!b.vin&&!b.mk&&!b.md){$('svErr').textContent='Enter a plate, a VIN, a make or a model';return;}}
   else{b.addr=g('sa');if(!b.addr){$('svErr').textContent='Enter an address';return;}}
   b.st=g('sst');
   $('svErr').textContent='';$('svOut').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
@@ -1159,7 +1166,7 @@ $('svGo').onclick=function(){
   });
 };
 /* ===== call screen: add person/vehicle/address + record links ===== */
-var NAF={subject:[['n','NAME (FIRST + LAST)'],['inv','INVOLVEMENT','sel'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','DESCRIPTION / NOTES'],['lk','LINKED ADDRESS','lk:address']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES'],['lk','LINKED PERSON (OWNER)','lk:subject']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
+var NAF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['inv','INVOLVEMENT','sel'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','DESCRIPTION / NOTES'],['lk','LINKED ADDRESS','lk:address']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['lk','LINKED PERSON (OWNER)','lk:subject']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
 var NALKIND=null,NALKKEY='';
 function naOpen(k){
   NALKIND=k;NALKKEY='';
@@ -1191,8 +1198,8 @@ function naOpen(k){
   $('na-go').onclick=function(){
     var g=function(i){var el=document.getElementById('na-'+i);return el?el.value.trim():'';};
     var b={kind:'recsave',rkind:NALKIND,callId:CVID},err='';
-    if(NALKIND==='subject'){b.n=g('n');if(b.n.length<2)err='Name is required';b.inv=g('inv');b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.desc=g('desc');b.adrn=g('lk');b.adk=NALKKEY;}
-    else if(NALKIND==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.note=g('note');b.ownn=g('lk');b.ownk=NALKKEY;}
+    if(NALKIND==='subject'){b.fn=g('fn');b.mn=g('mn');b.ln=g('ln');if(!b.fn&&!b.ln)err='First or last name is required';b.inv=g('inv');b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');b.adrn=g('lk');b.adk=NALKKEY;}
+    else if(NALKIND==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.yr=g('yr');b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.dm=g('dm');b.note=g('note');b.ownn=g('lk');b.ownk=NALKKEY;}
     else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.st=g('st');b.note=g('note');}
     $('na-err').textContent=err;if(err)return;
     api('/api/cad/action',b).then(function(j){if(j.ok){toast('Saved to shared records and added to '+CVID);$('svAddForm').hidden=true;$('svAddForm').innerHTML='';loadCallRecs(CVID);}else $('na-err').textContent=j.error||'Could not save';});
@@ -1202,7 +1209,7 @@ function naOpen(k){
 $('svAddBtns').onclick=function(e){var t=e.target.closest('button');if(!t)return;naOpen(t.getAttribute('data-k'));};
 /* ===== shared records popup (header, works on every page) ===== */
 var RMTAB='subject';
-var RMF={subject:[['n','NAME (FIRST + LAST)'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
+var RMF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
 function rmSetTab(k){RMTAB=k;
   document.querySelectorAll('#recm [data-rk]').forEach(function(b){b.style.borderColor=(k===b.getAttribute('data-rk'))?'var(--acc)':'var(--line)';});
   $('rmq').placeholder=k==='subject'?'Search a person by name…':k==='vehicle'?'Search by plate or VIN…':'Search an address…';
@@ -1219,7 +1226,7 @@ $('rmgo').onclick=function(){
   if(!q){$('rmerr').textContent='Enter something to search';return;}
   var b={kind:'recsearch',rkind:RMTAB};
   if(RMTAB==='subject'){b.n=q;}
-  else if(RMTAB==='vehicle'){b.plate=q;b.vin=q;}
+  else if(RMTAB==='vehicle'){b.plate=q;b.vin=q;b.mk=q;b.md=q;}
   else{b.addr=q;}
   $('rmerr').textContent='';$('rmout').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
   api('/api/cad/action',b).then(function(j){
@@ -1236,19 +1243,137 @@ $('rmq').onkeydown=function(e){if(e.key==='Enter'){$('rmgo').onclick();}};
 document.querySelectorAll('#recm [data-radd]').forEach(function(b){b.onclick=function(){rmForm(b.getAttribute('data-radd'));};});
 function rmForm(k){
   var f=RMF[k];
-  $('rmform').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">ADD '+(k==='subject'?'PERSON':k==='vehicle'?'VEHICLE':'ADDRESS')+' TO SHARED RECORDS</div><div class="fgrid">'+f.map(function(x){return '<div class="'+((x[0]==='n'||x[0]==='addr'||x[0]==='plate'||x[0]==='vin')?'full':'half')+'"><label>'+esc(x[1])+'</label><input id="rmf-'+esc(x[0])+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rmf-err"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="rmf-go">Save to shared records</button> <button class="abtn" id="rmf-x">Cancel</button></div>';
+  $('rmform').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">ADD '+(k==='subject'?'PERSON':k==='vehicle'?'VEHICLE':'ADDRESS')+' TO SHARED RECORDS</div><div class="fgrid">'+f.map(function(x){return '<div class="'+((x[0]==='fn'||x[0]==='ln'||x[0]==='addr'||x[0]==='plate'||x[0]==='vin'||x[0]==='dm')?'full':'half')+'"><label>'+esc(x[1])+'</label><input id="rmf-'+esc(x[0])+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rmf-err"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="rmf-go">Save to shared records</button> <button class="abtn" id="rmf-x">Cancel</button></div>';
   $('rmform').hidden=false;
   $('rmf-go').onclick=function(){
     var g=function(i){var el=document.getElementById('rmf-'+i);return el?el.value.trim():'';};
     var b={kind:'recsave',rkind:k},err='';
-    if(k==='subject'){b.n=g('n');if(b.n.length<2)err='Name is required';b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.desc=g('desc');}
-    else if(k==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.note=g('note');}
+    if(k==='subject'){b.fn=g('fn');b.mn=g('mn');b.ln=g('ln');if(!b.fn&&!b.ln)err='First or last name is required';b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');}
+    else if(k==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.yr=g('yr');b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.dm=g('dm');b.note=g('note');}
     else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.st=g('st');b.note=g('note');}
     if(err){$('rmf-err').textContent=err;return;}
     api('/api/cad/action',b).then(function(j){if(j.ok){toast('Saved to shared records');$('rmform').hidden=true;$('rmform').innerHTML='';}else $('rmf-err').textContent=j.error||'Could not save';});
   };
   $('rmf-x').onclick=function(){$('rmform').hidden=true;$('rmform').innerHTML='';};
 }
+/* ===== record files (person / vehicle / address) ===== */
+var RF={key:'',eid:'',t:'',e:null},RFSTACK=[];
+function recTitle(t,e){return t==='subject'?(e.n||'person'):(t==='vehicle')?(e.plate||e.vin||'vehicle'):(e.addr||'address');}
+function recCallsOf(e){var out=[],seen={};((e.calls||[]).concat(e.call?[e.call]:[])).forEach(function(x){if(x&&!seen[x]){seen[x]=1;out.push(x);}});return out;}
+function recFileOpen(k,eid){if(!k)return;if(RF.key)RFSTACK.push({key:RF.key,eid:RF.eid});else RFSTACK=[];RF.key=k;RF.eid=eid||'';$('recf').classList.add('on');recFileLoad();}
+function recFileClose(){$('recf').classList.remove('on');RF={key:'',eid:'',t:'',e:null};RFSTACK=[];}
+function recFileBack(){var p=RFSTACK.pop();if(!p){recFileClose();return;}RF.key=p.key;RF.eid=p.eid;recFileLoad();}
+$('rfClose').onclick=recFileClose;$('rfBack').onclick=recFileBack;
+$('recf').onclick=function(e){if(e.target===this)recFileClose();};
+document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest?ev.target.closest('[data-rfopen]'):null;if(!t||ev.target.closest('button'))return;var k=t.getAttribute('data-rfkey');if(k)recFileOpen(k,t.getAttribute('data-rfeid'));});
+function recFileLoad(){
+  api('/api/cad/action',{kind:'recget',rkey:RF.key}).then(function(j){
+    if(!j.ok){toast(j.error||'Could not open file');recFileClose();return;}
+    var es=j.entries||[];
+    var e=es.filter(function(x){return x.id===RF.eid;})[0]||es[0];
+    $('rfBack').hidden=!RFSTACK.length;
+    if(!e){$('rfTitle').textContent='RECORD FILE';$('rfBody').innerHTML='<div class="empty" style="padding:14px">This file has no entries.</div>';return;}
+    RF.t=j.t;RF.eid=e.id;RF.e=e;
+    $('rfTitle').textContent=(j.t==='subject'?'PERSON FILE':j.t==='vehicle'?'VEHICLE FILE':'ADDRESS FILE');
+    $('rfBody').innerHTML=recFileHtml(j.t,e,es.filter(function(x){return x.id!==e.id;}));
+    recFileWire(j.t,e);recPhotoFill();recFileLinks();
+  });
+}
+function recPhotoImg(aid){return '<img data-rfph="'+esc(aid)+'" alt="record photo" style="width:100%;max-height:250px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#0c0c0c;display:block;margin:2px 0 8px">';}
+function recPhotoFill(){document.querySelectorAll('#rfBody img[data-rfph]').forEach(function(im){if(im.getAttribute('data-done'))return;im.setAttribute('data-done','1');api('/api/cad/att',{callId:'rec',attId:im.getAttribute('data-rfph')}).then(function(j){if(j.ok&&j.att&&j.att.data)im.src='data:'+(j.att.mime||'image/jpeg')+';base64,'+j.att.data;else im.remove();});});}
+function recFileHtml(t,e,prev){
+  var canEd=ME&&((ME.roles||[]).indexOf('admin')>=0||(ME.roles||[]).indexOf('dispatch')>=0);
+  var h='';
+  var phh='';
+  if(e.ph){phh+=recPhotoImg(e.ph);if(canEd)phh+='<label class="abtn" style="display:inline-block;cursor:pointer;font-size:11px;padding:4px 8px">Change photo<input type="file" accept="image/*" id="rfPhIn" style="display:none"></label>';}
+  else if(canEd)phh+='<label class="abtn" style="display:inline-block;cursor:pointer">+ Add photo<input type="file" accept="image/*" id="rfPhIn" style="display:none"></label>';
+  if(phh)h+='<div style="margin-bottom:10px">'+phh+'</div>';
+  h+='<div class="rv" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:17px;font-weight:800">'+esc(recTitle(t,e))+'</div>'+(canEd?'<button class="abtn" id="rfEdit">Edit file</button>':'')+'</div>';
+  var rows=[];
+  if(t==='subject'){rows.push(['Full name',e.n],['First name',e.fn],['Middle name',e.mn],['Last name',e.ln],['Involvement',e.inv],['DOB',e.dob],['DL #',e.dl],['State',e.st],['Height',e.ht],['Sex',e.sx],['Eyes',e.ey],['Hair',e.hr],['Markings',e.dm],['Notes',e.desc],['Address on file',e.adrn]);}
+  else if(t==='vehicle'){rows.push(['Plate',e.plate],['VIN',e.vin],['Year',e.yr],['Make',e.mk],['Model',e.md],['Color',e.cl],['State',e.st],['Characteristics',e.dm],['Notes',e.note],['Owner (name)',e.ownn]);}
+  else{rows.push(['Address',e.addr],['State',e.st],['Notes',e.note]);}
+  h+=rows.filter(function(p){return p[1];}).map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('');
+  var meta=(e.by?'saved by '+esc(e.by):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.up?' · edited by '+esc(e.upby||'')+' '+ago(e.up)+' ago':'');
+  if(meta)h+='<div class="rm">'+esc(meta)+'</div>';
+  var cl=recCallsOf(e);
+  h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">CALLS THIS '+(t==='subject'?'PERSON IS ON':t==='vehicle'?'VEHICLE IS ON':'ADDRESS HAS HAD')+' ('+cl.length+')</div>';
+  if(cl.length){h+=cl.map(function(cid){var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];var lbl=cid+(c?' · '+(c.notes||c.addr||''):'');return c?'<button class="abtn" data-rfcall="'+esc(cid)+'" style="margin:3px 6px 3px 0">'+esc(lbl.slice(0,60))+'</button>':'<div class="rv"><span class="rt">Call</span> '+esc(cid)+' <span class="mut">(closed)</span></div>';}).join('');}
+  else h+='<div class="rm">No calls yet.</div>';
+  h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">LINKED RECORDS</div><div id="rfLinks" class="mut" style="font-size:12.5px">Loading…</div>';
+  var kinds=t==='address'?['subject','vehicle']:t==='vehicle'?['subject','vehicle']:['subject','vehicle','address'];
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+(canEd?kinds.map(function(k){return '<button class="abtn" data-rflink="'+k+'" style="font-size:11.5px;padding:5px 9px">+ Link '+esc(RECLBL[k].replace(/s$/,'').toLowerCase())+'</button>';}).join(''):'')+'</div>';
+  if(prev.length)h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">EARLIER SAVES ('+prev.length+')</div>'+prev.map(function(p){return '<div class="rm">'+esc((p.by||'')+(p.at?' · '+ago(p.at)+' ago':'')+(p.call?' · call '+p.call:''))+'</div>';}).join('');
+  h+='<div id="rfEditWrap" hidden style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"></div>';
+  return h;
+}
+function recFileLinks(){
+  var wrap=$('rfLinks');if(!wrap)return;
+  api('/api/cad/action',{kind:'recassocs',rkey:RF.key}).then(function(j){
+    if(!j.ok||!$('rfLinks')||RF.key!==undefined&&!$('rfLinks'))return;
+    var L=(j.links||[]);
+    var h=L.map(function(l){var o=l.other||{};var e2=o.entry||{};
+      return '<button class="abtn" data-rfgoto="'+esc(o.key||'')+'" data-rfgid="'+esc(o.eid||'')+'" style="display:block;width:100%;text-align:left;margin:4px 0">'+(l.label?'<span style="color:var(--acc);font-weight:700">'+esc(l.label)+' · </span>':'')+esc(RECLBL[o.t||''].replace(/s$/,''))+': '+esc(recTitle(o.t,e2))+'</button>';}).join('');
+    wrap.innerHTML=h||'<span class="rm">Nothing linked yet.</span>';
+    wrap.querySelectorAll('[data-rfgoto]').forEach(function(b){b.onclick=function(){recFileOpen(b.getAttribute('data-rfgoto'),b.getAttribute('data-rfgid'));};});
+  });
+}
+function recFileWire(t,e){
+  var eb=$('rfEdit');
+  if(eb)eb.onclick=function(){recEditForm(t,e);};
+  var pin=$('rfPhIn');
+  if(pin)pin.onchange=function(){if(pin.files&&pin.files[0])recPhotoSend(pin.files[0]);};
+  document.querySelectorAll('[data-rfcall]').forEach(function(b){b.onclick=function(){var cid=b.getAttribute('data-rfcall');var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];if(c){recFileClose();if(CVID&&CVID!==cid)closeCallScreen();openCallScreen(cid);}else toast('That call is not on the board anymore');};});
+  document.querySelectorAll('[data-rflink]').forEach(function(b){b.onclick=function(){recLinkPicker(b.getAttribute('data-rflink'));};});
+}
+function recEditForm(t,e){
+  var w=$('rfEditWrap');if(!w)return;w.hidden=false;
+  var F={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES'],['adrn','ADDRESS (TEXT)']],
+         vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['ownn','OWNER (NAME)']],
+         address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]}[t];
+  w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">EDIT FILE</div><div class="fgrid">'+F.map(function(f){return '<div class="'+(['fn','addr','plate','vin','dm'].indexOf(f[0])>=0?'full':'half')+'"><label>'+esc(f[1])+'</label><input id="rfe-'+f[0]+'" value="'+esc(e[f[0]]||'')+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rfe-err"></div><div class="mrow"><button class="mbtn mgo" id="rfe-save">Save changes</button> <button class="abtn" id="rfe-x">Cancel</button></div>';
+  $('rfe-save').onclick=function(){
+    var b={kind:'recupd',rkind:t,rkey:RF.key,eid:RF.eid},err='';
+    F.forEach(function(f){b[f[0]]=$('rfe-'+f[0]).value.trim();});
+    if(t==='subject'){if(!b.fn&&!b.ln&&!b.mn)err='First or last name is required';}
+    else if(t==='vehicle'){if(!b.plate&&!b.vin)err='Enter a plate or a VIN';}
+    else{if(b.addr.length<5)err='Address is required';}
+    if(err){$('rfe-err').textContent=err;return;}
+    api('/api/cad/action',b).then(function(j){if(j.ok){toast('File updated');w.hidden=true;w.innerHTML='';recFileLoad();if(CVID)loadCallRecs(CVID);}else $('rfe-err').textContent=j.error||'Could not save';});
+  };
+  $('rfe-x').onclick=function(){w.hidden=true;w.innerHTML='';};
+}
+var RFP={kind:'',pick:null};
+function recLinkPicker(k){
+  var w=$('rfEditWrap');if(!w)return;w.hidden=false;RFP.kind=k;RFP.pick=null;
+  w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">LINK A '+esc(RECLBL[k].replace(/s$/,'').toUpperCase())+' TO THIS FILE</div>'
+   +'<div style="display:flex;gap:6px"><input id="rfp-q" placeholder="'+(k==='subject'?'Search a name…':k==='vehicle'?'Plate, VIN, make or model…':'Address…')+'" style="flex:1" autocomplete="off"><button class="abtn grn" id="rfp-go">Search</button></div>'
+   +'<div id="rfp-out" style="margin-top:8px"></div>'
+   +'<div style="margin-top:8px"><label style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700">LABEL (OPTIONAL, e.g. owner, lives at, seen with)</label><input id="rfp-lbl" style="width:100%" autocomplete="off"></div>'
+   +'<div class="gerr" id="rfp-err"></div><div class="mrow"><button class="mbtn mgo" id="rfp-save">Save link</button> <button class="abtn" id="rfp-x">Cancel</button></div>';
+  $('rfp-go').onclick=function(){
+    var q=$('rfp-q').value.trim();if(!q){$('rfp-err').textContent='Enter something to search';return;}
+    var b={kind:'recsearch',rkind:k};
+    if(k==='subject')b.n=q;else if(k==='vehicle'){b.plate=q;b.vin=q;b.mk=q;b.md=q;}else b.addr=q;
+    $('rfp-out').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
+    api('/api/cad/action',b).then(function(j){
+      if(!j.ok){$('rfp-err').textContent=j.error||'Search failed';$('rfp-out').innerHTML='';return;}
+      var h='';(j.hits||[]).slice(0,8).forEach(function(r){(r.entries||[]).slice(0,1).forEach(function(e2){h+='<button class="abtn" data-rfpk="'+esc(r.key)+'" data-rfpe="'+esc(e2.id)+'" style="display:block;width:100%;text-align:left;margin:4px 0">'+esc(recTitle(k,e2))+'</button>';});});
+      $('rfp-out').innerHTML=h||'<div class="rm">No saved match. Add it first, then link it.</div>';
+      $('rfp-out').querySelectorAll('[data-rfpk]').forEach(function(bb){bb.onclick=function(){RFP.pick={k:bb.getAttribute('data-rfpk'),e:bb.getAttribute('data-rfpe')};$('rfp-out').querySelectorAll('button').forEach(function(x){x.style.borderColor=(x===bb)?'var(--acc)':'var(--line)';});};});
+    });
+  };
+  $('rfp-save').onclick=function(){
+    if(!RFP.pick){$('rfp-err').textContent='Pick a record to link first';return;}
+    var b={kind:'reclink',k1:RF.key,e1:RF.eid,k2:RFP.pick.k,e2:RFP.pick.e,label:$('rfp-lbl').value.trim()};
+    api('/api/cad/action',b).then(function(j){
+      if(j.ok){toast(j.already?'Already linked':'Linked');$('rfEditWrap').hidden=true;$('rfEditWrap').innerHTML='';recFileLinks();}
+      else $('rfp-err').textContent=j.error||'Could not link';
+    });
+  };
+  $('rfp-x').onclick=function(){$('rfEditWrap').hidden=true;$('rfEditWrap').innerHTML='';};
+}
+function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){toast('Photo too large');return;}var rd=new FileReader();rd.onload=function(){var fin=function(dataurl){api('/api/cad/action',{kind:'recph',rkey:RF.key,eid:RF.eid,mime:'image/jpeg',data:dataurl}).then(function(j){if(j.ok){toast('Photo saved');recFileLoad();if(CVID)loadCallRecs(CVID);}else toast(j.error||'Could not save photo');});};var img=new Image();img.onload=function(){var mx=1280,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);fin(cv.toDataURL('image/jpeg',0.72));};img.onerror=function(){fin(String(rd.result));};img.src=rd.result;};rd.readAsDataURL(f);}
 /* ===== auto on-scene geofence (200 feet) ===== */
 function distMeters(la1,lo1,la2,lo2){var R=6371000,rad=Math.PI/180,dLa=(la2-la1)*rad,dLo=(lo2-lo1)*rad,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));}
 function maybeGeoScene(lat,lng){

@@ -52,6 +52,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .phead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;position:sticky;top:0;background:var(--panel);z-index:2}
 .phead h3{font-size:13px;letter-spacing:.8px;color:var(--mut);font-weight:700}
 .phead .cnt{margin-left:auto;font-size:11px;color:var(--mut)}
+.popbtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:15px;line-height:1;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
+.popbtn:active{background:var(--card2)}
 #sortSel{width:auto;padding:6px 26px 6px 9px;font-size:12px;border-radius:8px;background:#0b0b0b;border-color:var(--line)}
 .mtabs{display:none}
 #fab{display:none}
@@ -179,7 +181,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .umenu .mi:active{background:var(--card)}
 .umenu .mt{font-size:10.5px;color:var(--mut);font-weight:700;letter-spacing:.5px;padding:7px 10px 3px}
 /* ===== mobile ===== */
-@media(max-width:900px){
+
  #main{display:block;bottom:calc(56px + env(safe-area-inset-bottom))}
  #left,#right{display:none;border:none;border-radius:0;padding:12px}
  #mid{display:none}
@@ -199,10 +201,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
  #fab{display:flex;position:fixed;right:16px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:26;background:var(--acc);color:#060606;font-weight:800;font-size:15px;padding:14px 20px;border-radius:999px;box-shadow:0 6px 24px rgba(182,255,46,.35);align-items:center;gap:7px}
  .fgrid{grid-template-columns:1fr}
  .mcard{border-radius:18px 18px 0 0}
-}
-@media(max-width:1150px) and (min-width:901px){
- #main{grid-template-columns:236px 1fr 330px}
-}
+
 /* ===== responder (MDT) ===== */
 body[data-v="respond"] #main,body[data-v="respond"] #pview,body[data-v="respond"] #fab,body[data-v="respond"] .mtabs{display:none}
 #rview{position:fixed;top:56px;left:0;right:0;bottom:env(safe-area-inset-bottom);display:none;flex-direction:column;z-index:20;background:#0b0f14}
@@ -299,12 +298,12 @@ body[data-role="respond"] #rview{display:flex}
 
 <main id="main">
   <section class="pane" id="left">
-    <div class="phead"><h3>UNITS</h3><div class="cnt" id="ucnt"></div></div>
+    <div class="phead"><h3>UNITS</h3><div class="cnt" id="ucnt"></div><button class="popbtn" data-pop="units" title="Pop out units">&#10697;</button></div>
     <div class="pillrow" id="upills"></div>
     <div id="units"></div>
     <button class="addlink" id="addunit">+ Add unit</button>
   </section>
-  <section class="pane" id="mid"><iframe id="pmap" title="PXTH dispatch map" allow="geolocation"></iframe></section>
+  <section class="pane" id="mid"><iframe id="pmap" title="PXTH dispatch map" allow="geolocation"></iframe><button class="popbtn" data-pop="map" id="popmap" style="position:absolute;top:10px;left:10px;z-index:5;width:auto;padding:0 10px;font-size:13px;font-weight:700">&#10697; Map</button></section>
   <section class="pane" id="right">
     <div class="phead">
       <h3>ACTIVE CALLS</h3>
@@ -314,7 +313,7 @@ body[data-role="respond"] #rview{display:flex}
         <option value="old">Oldest first</option>
         <option value="type">By type</option>
       </select>
-      <div class="cnt" id="ccnt"></div>
+      <div class="cnt" id="ccnt"></div><button class="popbtn" data-pop="calls" title="Pop out calls">&#10697;</button>
     </div>
     <div id="calls"></div>
     <div class="phead" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h3>MAP REPORTS</h3><div class="cnt" id="bcnt"></div></div>
@@ -341,7 +340,7 @@ body[data-role="respond"] #rview{display:flex}
 </section>
 
 <section id="pview" hidden>
-    <div class="phead" style="padding:4px 2px 10px"><h3>PERSONNEL</h3><div class="cnt" id="pcnt"></div><button class="addlink" id="pnewbtn">+ Add person</button><button class="icobtn" id="pclose" style="width:32px;height:32px">&#10005;</button></div>
+    <div class="phead" style="padding:4px 2px 10px"><h3>PERSONNEL</h3><div class="cnt" id="pcnt"></div><button class="popbtn" data-pop="people" title="Pop out personnel">&#10697;</button><button class="addlink" id="pnewbtn">+ Add person</button><button class="icobtn" id="pclose" style="width:32px;height:32px">&#10005;</button></div>
     <div id="plist"></div>
   </section>
 
@@ -833,6 +832,28 @@ $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
 function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');if(v==='personnel')renderPeople();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='respond')respStart();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
+
+/* pop-out windows (multi-screen dispatch) */
+var POPMAPURL=MAPURL;
+function popWin(mode){
+  var SZ={calls:[440,780],units:[400,760],people:[440,780],map:[960,700]},T={calls:'Active calls',units:'Units',people:'Personnel',map:'Map'};
+  var sz=SZ[mode]||[440,780],w=window.open('about:blank','axxpop_'+mode,'width='+sz[0]+',height='+sz[1]+',menubar=no,toolbar=no,location=no,status=no');
+  if(!w){toast('Allow pop-ups for cad.axxpoc.com to use pop-out windows');return;}
+  var isMap=mode==='map';
+  var html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RSPN &middot; '+T[mode]+'</title><style>'+POPCSS+'</style></head><body><div id="top"><b>RSPN</b><span class="t">'+T[mode]+'</span><span id="cnt"></span></div>'+(isMap?'<iframe id="fr" src="'+POPMAPURL+'" allow="geolocation"></iframe>':'<div id="list"></div>')+'<scr'+'ipt>var TOK='+JSON.stringify(TOK||'')+';var UNAME='+JSON.stringify((ME&&ME.name)||'')+';var MODE='+JSON.stringify(mode)+';\n'+POPJS+'\n</scr'+'ipt></body></html>';
+  w.document.open();w.document.write(html);w.document.close();
+}
+var POPCSS=':root{--bg:#060606;--panel:#0c0c0c;--card:#121212;--line:#262626;--acc:#b6ff2e;--txt:#eaf2dc;--mut:#93a184;--red:#ff5a5a;--org:#ffb020;--blu:#4aa3ff;--gra:#8a93a6}*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif}#top{height:46px;display:flex;align-items:center;gap:9px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}#top b{color:var(--acc);font-size:14px;letter-spacing:.5px}#top .t{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}#cnt{margin-left:auto;font-size:11.5px;color:var(--mut)}#list{position:absolute;top:46px;bottom:0;left:0;right:0;overflow:auto;padding:10px 12px 16px}#fr{position:absolute;top:46px;left:0;right:0;bottom:0;border:0;width:100%}.cw{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:8px}.cw .r1{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.cid{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--mut)}.pr{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px}.pr1{background:var(--red);color:#fff}.pr2{background:var(--org);color:#060606}.pr3{background:var(--blu);color:#060606}.pr4{background:var(--gra);color:#060606}.ty{font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}.ad{font-weight:700;font-size:13px;margin-top:5px}.nt{font-size:12.5px;margin-top:5px;white-space:pre-wrap}.as{font-size:11.5px;color:var(--blu);margin-top:5px}.st{font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;margin-left:auto;flex:none}.st-available{background:rgba(182,255,46,.14);color:var(--acc)}.st-enroute{background:rgba(74,163,255,.14);color:var(--blu)}.st-onscene{background:rgba(255,176,32,.14);color:var(--org)}.st-unavailable{background:rgba(138,147,166,.14);color:var(--gra)}.st-offduty{background:transparent;color:var(--gra);border:1px solid var(--line)}.rl{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.rc{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}.empty{color:var(--mut);text-align:center;padding:30px 10px;font-size:13px}';
+var POPJS='function esc(s){return String(s==null?"":s).replace(/[&<>\\"]/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"})[c];});}\n'+
+'var PRC={1:"pr1",2:"pr2",3:"pr3",4:"pr4"},SCL={available:"Available",enroute:"En route",onscene:"On scene",unavailable:"Unavailable",offduty:"Off duty"};\n'+
+'function tick(){if(MODE==="map"){try{document.getElementById("fr").contentWindow.postMessage({axxcad:"token",token:TOK,uname:UNAME},"*");}catch(e){}return;}fetch("/api/cad/state",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:TOK})}).then(function(r){return r.json();}).then(function(j){if(!j.ok)return;var st=j.state||{},L=document.getElementById("list"),C=document.getElementById("cnt"),h="";'+
+'if(MODE==="calls"){var cs=(st.calls||[]).filter(function(c){return c.status==="open";});cs.sort(function(a,b){return (parseInt(a.prio)||9)-(parseInt(b.prio)||9);});C.textContent=cs.length+" open";if(!cs.length)h=\'<div class="empty">No active calls</div>\';'+
+'cs.forEach(function(c){var asg=(c.assigned||[]).map(function(id){var u=(st.units||[]).filter(function(x){return x.id===id;})[0];return u?(u.name||u.id):id;}).join(", ");h+=\'<div class="cw"><div class="r1"><span class="cid">\'+esc(c.id)+\'</span><span class="pr \'+(PRC[c.prio]||"pr4")+\'">P\'+esc(String(c.prio||"?"))+\'</span><span class="ty">\'+esc(String(c.type||"").toUpperCase())+\'</span></div>\'+(c.addr?\'<div class="ad">\'+esc(c.addr)+\'</div>\':\'\')+(c.notes?\'<div class="nt">\'+esc(c.notes)+\'</div>\':\'\')+(asg?\'<div class="as">assigned: \'+esc(asg)+\'</div>\':\'\')+\'</div>\';});}'+
+'else if(MODE==="units"){var us=st.units||[];C.textContent=us.length+" units";us.forEach(function(u){var cl=(u.calls||[]).join(", ");h+=\'<div class="cw"><div class="r1"><b>\'+esc(u.name||u.id)+\'</b><span class="cid">\'+esc(u.id)+\'</span><span class="st st-\'+esc(u.st||"")+\'">\'+esc(SCL[u.st]||u.st||"")+\'</span></div>\'+(cl?\'<div class="as">on: \'+esc(cl)+\'</div>\':\'\')+\'</div>\';});}'+
+'else{var ps=st.personnel||[];C.textContent=ps.length+" people";ps.forEach(function(p){var rl=((p.ro||p.roles)||[]).map(function(x){return \'<span class="rc">\'+esc(x)+"</span>";}).join("");h+=\'<div class="cw"><div class="r1"><b>\'+esc(p.name||"")+\'</b>\'+(p.cs?\'<span class="cid">\'+esc(p.cs)+"</span>":"")+\'</div>\'+(rl?\'<div class="rl">\'+rl+"</div>":"")+\'</div>\';});}'+
+'L.innerHTML=h;}).catch(function(){});}\ntick();setInterval(tick,5000);';
+document.querySelectorAll('.popbtn').forEach(function(b){b.onclick=function(){popWin(b.getAttribute('data-pop'));};});
+
 
 /* admin users */
 function loadUsers(){api('/api/cad/action',{kind:'listusers'}).then(function(j){if(!j.ok)return;$('userlist').innerHTML=(j.users||[]).map(function(u){return '<div class="urow2"><span>'+esc(u.name||u.email)+'</span><span class="rr">'+esc((u.roles||[]).join('+')).toUpperCase()+'</span></div>';}).join('')||'<div class="urow2 mut">No other accounts yet</div>';});}

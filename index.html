@@ -77,6 +77,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 .pill{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
 .pill b{color:var(--txt)}
 .addlink{font-size:12.5px;color:var(--acc);font-weight:600;padding:6px 2px}
+
+/* personnel */
+#pview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:9px;cursor:pointer}
+.pcard:active{background:var(--card2)}
+.pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
+.ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
+#pmodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on{display:flex}
 /* ===== calls ===== */
 #calls{padding:0 12px 24px}
 /* ===== public map reports ===== */
@@ -234,6 +243,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
   <button data-v="calls" class="on">Calls</button>
   <button data-v="map">Map</button>
   <button data-v="units">Units</button>
+  <button data-v="personnel">People</button>
 </nav>
 
 <main id="main">
@@ -261,6 +271,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
   </section>
 </main>
 
+<section id="pview" hidden>
+    <div class="phead" style="padding:4px 2px 10px"><h3>PERSONNEL</h3><div class="cnt" id="pcnt"></div><button class="addlink" id="pnewbtn">+ Add person</button><button class="icobtn" id="pclose" style="width:32px;height:32px">&#10005;</button></div>
+    <div id="plist"></div>
+  </section>
+
 <button id="fab">+ New call</button>
 </div>
 
@@ -270,6 +285,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
   <button class="ditem" data-go="calls"><span>&#9878;</span>Active calls</button>
   <button class="ditem" data-go="map"><span>&#128506;</span>Map</button>
   <button class="ditem" data-go="units"><span>&#128663;</span>Units</button>
+  <button class="ditem" data-go="personnel"><span>&#128101;</span>Personnel</button>
   <div class="dsep"></div>
   <button class="ditem" id="dnew"><span>&#10133;</span>New call</button>
   <button class="ditem" id="dacct"><span>&#128100;</span>Account &amp; users</button>
@@ -321,6 +337,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
   </div>
 </div>
 
+<div id="pmodal">
+  <div class="mcard">
+    <div class="mtop"><h3 id="pmTitle">New person</h3></div>
+    <div class="fgrid" id="pmFields">
+      <div class="full"><label>NAME</label><input id="pnName" autocapitalize="words"></div>
+      <div class="full"><label>PHONE (OPTIONAL)</label><input id="pnPh" type="tel" inputmode="tel"></div>
+      <div class="full"><label>EMAIL (OPTIONAL, NEEDED FOR A LOGIN)</label><input id="pnEmail" type="email"></div>
+      <div class="full"><label>ROLES (PICK ANY)</label><div class="pgrid" id="pnRoles"></div></div>
+      <div class="full" id="pwRow" hidden><label>LOGIN PASSWORD (8+ CHARACTERS)</label><input id="pnPw" type="password" placeholder="They'll sign in with this"></div>
+    </div>
+    <div class="gerr" id="pmErr"></div>
+    <div class="mrow"><button class="mbtn" id="pmCancel">Cancel</button><button class="mbtn mgo" id="pmGo">Save</button></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -329,6 +360,7 @@ var TOK=localStorage.getItem('cad_tok')||'';
 var ME=null,ST=null,SEL=null,SORT=localStorage.getItem('cad_sort')||'prio';
 var TVAL='roadside',PSEL='3',LASTCALLS={},POLLT=null;
 var PUB=[],LASTBLIPS={},BSEEN=false;
+var ROLES=[['dispatch','Dispatcher'],['admin','Admin'],['responder','Responder'],['driver','Driver']],PSELROLES=[],PMODE='new',PP=null;
 var TYPES=[['crash','#ff5a5a','Traffic crash'],['fire','#ffb020','Fire'],['medical','#4aa3ff','Medical'],['police','#b48aff','Police'],['roadside','#2fd6c3','Roadside'],['towing','#ff9d5c','Towing'],['security','#ff6ac1','Security'],['pi','#7fd8ff','Private inv.'],['service','#6ee7b7','Service'],['other','#8a93a6','Other']];
 var SUGG=['911 Hang-Up','911 Open Line','Abandoned Vehicle','Abduction/Kidnapping','Active Threat','Aircraft Emergency','Alarm – Audible','Alarm – Burglar','Alarm – Fire','Alarm – Medical','Alarm – Panic/Duress','Alarm – Silent','Animal Attack','Animal Complaint','Animal Rescue','Armed Person','Arson','Assault/Harassment','Assist Other Agency','Attempt to Locate (ATL)','Barricaded Person','Battery Replacement','Bicycle Accident','Bomb Threat','Building Collapse','Burglary','Business Check','Carbon Monoxide Alarm','Cardiac Arrest','Child Abuse/Neglect','Citizen Assist','Citizen Complaint','Civil Dispute','Civil Standby','Commercial Vehicle Inspection','Community Assistance','Controlled Burn','Court Order Violation','Criminal Mischief','Crowd Control','Death Investigation','Debris/Object in Roadway','Disabled Vehicle','Disaster Response','Disorderly Conduct','Domestic Disturbance','Drowning/Near Drowning','Drug Activity','DUI/DWI','Elder Abuse/Neglect','Electrical Hazard','Elevator Entrapment','Emergency Escort','Emergency Utility Assistance','Employee Escort','Equipment Failure','Evacuation','Explosion','Extra Patrol','Fight in Progress','Fire – Commercial Structure','Fire – Electrical','Fire – Residential Structure','Fire – Vegetation','Fire – Vehicle','Fire – Wildland','Fireworks Complaint','Flat Tire/Tire Change','Flooding','Follow-Up Investigation','Foot Patrol','Found Person','Found Property','Fraud/Identity Theft','Fuel Delivery','Gas Leak','Gunshot Wound','Hazardous Materials (HAZMAT)','Hit and Run','Homicide','Hostage Situation','Illegal Dumping','Illegal Parking','Impaired Person','Incident Investigation','Injury – Accidental','Injury – Workplace','Jump Start','Juvenile Complaint','Keep the Peace','Lane Closure','Lift Assist','Lockout – Commercial','Lockout – Residential','Lockout – Vehicle','Loitering','Lost Person','Lost Property','Medical Emergency','Medical Transport – Emergency','Medical Transport – Non-Emergency','Mental Health/Suicide Attempt','Missing Person','Motorist Assist','Mutual Aid Request','Natural Disaster','Noise Complaint','Officer Needs Assistance','Officer-Initiated Activity','Open Door/Window','Ordinance Violation','Overdose/Poisoning','Parking Enforcement','Pedestrian Accident','Person Down','Person Trapped','Power Outage','Prisoner Transport','Property Damage','Property Escort','Property Recovery','Property Repossession','Property Watch','Protective Custody','Public Assistance','Public Event Detail','Pursuit','Reckless Driving','Recovered Stolen Vehicle','Refueling Assistance','Repossession Standby','Rescue – High Angle','Rescue – Water','Responder Needs Assistance','Road Closure','Road Hazard','Road Rage','Robbery','Safety Escort','Search and Rescue','Security Alarm','Security Breach','Security Check','Seizure','Sexual Assault','Shoplifting','Shots Fired','Smoke Investigation','Stabbing','Stalking','Stolen Property','Stolen Vehicle','Street Racing','Structure Check','Suspicious Activity','Suspicious Package','Suspicious Person','Suspicious Vehicle','Theft','Threats','Tire Repair','Tow – Accident Recovery','Tow – Commercial Vehicle','Tow – Emergency','Tow – Impound','Tow – Non-Emergency','Tow – Private Property','Tow – Scheduled','Tow – Vehicle Relocation','Traffic Accident','Traffic Control','Traffic Signal Malfunction','Traffic Stop/Violation','Training Exercise','Transport Assistance','Trespassing','Unattended Death','Unclassified Incident','Unknown Medical Emergency','Unknown Problem','Unwanted Person','Vandalism','Vehicle Inspection','Vehicle Recovery','Vehicle Stuck','VIN Verification','Warrant Service','Water Leak','Weapons Complaint','Weather Emergency','Welfare Check','Winch-Out'];
 var $=function(i){return document.getElementById(i);};
@@ -383,7 +415,7 @@ function load(){api('/api/cad/state').then(function(j){
   (ST.calls||[]).forEach(function(c){LASTCALLS[c.id]=1;if(!prev[c.id]&&c.status==='open'){beep(pr(c)==='1');toast('New '+pr(c)==='1'?'P1 ':'call '+c.id);} });
   render();
 });}
-function render(){if(!ST)return;renderUnits();renderCalls();}
+function render(){if(!ST)return;renderUnits();renderCalls();renderPeople();}
 
 /* public map reports */
 function renderBlips(){
@@ -401,14 +433,16 @@ function renderUnits(){
   $('ucnt').textContent=us.length+' units';
   $('upills').innerHTML='<span class="pill"><b>'+av+'</b> available</span><span class="pill"><b>'+en+'</b> en route</span><span class="pill"><b>'+os+'</b> on scene</span><span class="pill"><b>'+un+'</b> unavailable</span>';
   $('units').innerHTML=us.map(function(u){
-    var sub=(u.type||'unit')+(u.email?' · linked':' · not linked')+(u.seen?' · seen '+ago(u.seen)+' ago':'');
-    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'');
+    var ppl=(u.p||[]).map(function(pid){return ((ST.personnel||[]).filter(function(x){return x.id===pid;})[0])||{n:pid};});var sub=(u.type||'unit')+(ppl.length?' \u00b7 '+ppl.map(function(x){return x.n;}).join(' + '):(u.email?' \u00b7 linked':' \u00b7 no personnel'))+(u.seen?' \u00b7 seen '+ago(u.seen)+' ago':'');
+    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'');+(ppl.length?ppl.map(function(pp){return '<span class="uchip" style="border-color:rgba(74,163,255,.35);background:rgba(74,163,255,.10);color:#4aa3ff"><b>'+esc(pp.n)+'</b><span class="x" data-pu="'+esc(u.id)+'" data-pp="'+esc(pp.id||'')+'">\u2715</span></span>';}).join(''):'')
     return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(u.type==='delivery'?'📦':u.type==='medic'?'🚑':u.type==='engine'?'🚒':u.type==='patrol'?'🚓':'🚨')+'</div><div><div class="unm">'+esc(u.name)+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
   }).join('')||'<div class="empty">No units yet. Add one to assign it to calls.</div>';
 }
 $('units').onclick=function(e){
   var und=e.target.closest('[data-und]');
   if(und){e.stopPropagation();api('/api/cad/action',{kind:'undispatch',unitId:und.getAttribute('data-und')}).then(function(j){if(j.ok){ST=j.state;render();toast('Destination cleared');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}});return;}
+  var pu=e.target.closest('[data-pu]');
+  if(pu){e.stopPropagation();api('/api/cad/action',{kind:'punit',unitId:pu.getAttribute('data-pu'),personId:pu.getAttribute('data-pp'),remove:1}).then(function(j){if(j.ok){ST=j.state;render();toast('Removed from unit');}});return;}
   var x=e.target.closest('.x');
   if(x){e.stopPropagation();api('/api/cad/action',{kind:'unassign',callId:x.getAttribute('data-cid'),unitId:x.getAttribute('data-un')}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit removed from call');}});return;}
   var row=e.target.closest('.ucard');
@@ -425,7 +459,7 @@ function openUmenu(u,row){
   h+='<div class="mt">ASSIGN TO CALL</div>';
   if(!opens.length)h+='<div class="mi mut" style="font-size:12.5px">No open calls</div>';
   opens.forEach(function(c){h+='<div class="mi" data-as="'+esc(c.id)+'">'+esc(c.id)+' · '+esc(tname(c.type))+' · P'+pr(c)+'</div>';});
-  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div>'+(u.dest?'<div class="mi" data-cd="1">Clear destination</div>':'')+'<div class="mi" data-lk="1">Link driver email</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>';
+  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div>'+(u.dest?'<div class="mi" data-cd="1">Clear destination</div>':'')+'<div class="mi" data-ap="1">Assign personnel</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>';
   m.innerHTML=h;document.body.appendChild(m);
   var r=row.getBoundingClientRect();m.style.top=Math.min(window.innerHeight-260,Math.max(60,r.top-10))+'px';m.style.left=Math.min(window.innerWidth-244,r.left)+'px';
   m.onclick=function(e){
@@ -439,12 +473,12 @@ function openUmenu(u,row){
       toast('Removed from all calls');
     }
     else if(t.getAttribute('data-cd')){api('/api/cad/action',{kind:'undispatch',unitId:u.id}).then(function(j){if(j.ok){ST=j.state;render();toast('Destination cleared');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}});}
-    else if(t.getAttribute('data-lk')){var em=prompt('Driver express account email:');if(em)api('/api/cad/action',{kind:'linkunit',unitId:u.id,email:em}).then(function(j){if(j.ok){ST=j.state;render();toast('Linked');}});}
+    else if(t.getAttribute('data-ap')){openPUmenu(u);}
     else if(t.getAttribute('data-del')){if(confirm('Delete unit '+u.name+'?'))d();}
   };
 }
 function closeMenus(){var m=$('umenu');if(m)m.remove();}
-document.addEventListener('click',function(e){var m=$('umenu');if(m&&!m.contains(e.target)&&!e.target.closest('.ucard'))closeMenus();},true);
+document.addEventListener('click',function(e){var m=$('umenu');if(m&&!m.contains(e.target)&&!e.target.closest('.ucard,.pcard'))closeMenus();},true);
 window.addEventListener('message',function(e){
   var d=e.data||{};
   if(d&&d.axxmap==='assign'&&isFinite(d.lat)&&isFinite(d.lng))openDispPick(+d.lat,+d.lng);
@@ -499,6 +533,111 @@ function openCallAssign(c){
   };
 }
 $('addunit').onclick=function(){var nm=prompt('Unit name (e.g. Medic 2, Tow 1):');if(!nm)return;var ty=prompt('Type: medic, engine, patrol, delivery or responder','responder')||'responder';api('/api/cad/action',{kind:'addunit',name:nm,type:ty}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit added');}else toast(j.error||'Could not add unit');});};
+
+
+function openPUmenu(u){
+  closeMenus();
+  var m=document.createElement('div');m.className='umenu';m.id='umenu';
+  var ps=ST.personnel||[];
+  var h='<div class="mt">ASSIGN PERSONNEL</div><div class="mi mut" style="font-size:11px">Up to 2 per unit</div>';
+  if(!ps.length)h+='<div class="mi mut" style="font-size:12.5px">No personnel yet. Add people on the Personnel tab.</div>';
+  ps.forEach(function(p){
+    var on=u.p&&u.p.indexOf(p.id)>=0;
+    var els=(ST.units||[]).some(function(x){return x.id!==u.id&&x.p&&x.p.indexOf(p.id)>=0;});
+    h+='<div class="mi" data-pp="'+esc(p.id)+'">'+esc(p.n)+' <span style="color:var(--mut);font-size:11px">'+(on?'on this unit':els?'on another unit':'')+'</span></div>';
+  });
+  h+='<div class="mi" data-px="1" style="color:var(--mut)">Cancel</div>';
+  m.innerHTML=h;document.body.appendChild(m);
+  m.style.top=Math.max(70,Math.min(window.innerHeight/2-130,window.innerHeight-300))+'px';
+  m.style.left=Math.max(12,Math.min(window.innerWidth/2-115,window.innerWidth-250))+'px';
+  m.onclick=function(e){
+    var t=e.target.closest('.mi');if(!t)return;closeMenus();
+    var pid=t.getAttribute('data-pp');if(!pid)return;
+    var pp=(ST.personnel||[]).filter(function(x){return x.id===pid;})[0];
+    api('/api/cad/action',{kind:'punit',unitId:u.id,personId:pid}).then(function(j){
+      if(j.ok){ST=j.state;render();toast((pp?pp.n:'Person')+' assigned to '+u.name);}
+      else toast(j.error||'Could not assign');
+    });
+  };
+}
+/* personnel */
+function renderPeople(){
+  if(!ST)return;
+  var pv=$('pview');if(!pv||pv.hidden)return;
+  var ps=ST.personnel||[];
+  $('pcnt').textContent=ps.length+' people';
+  $('plist').innerHTML=ps.map(function(p){
+    var us=(ST.units||[]).filter(function(x){return x.p&&x.p.indexOf(p.id)>=0;});
+    var roles=(p.roles||[]).map(function(r){return '<span class="pchip">'+esc(r)+'</span>';}).join('');
+    var sub=(p.ph?esc(p.ph)+' &middot; ':'')+(p.lu?'login: '+esc(p.e):'no login')+(us.length?' &middot; on '+esc(us.map(function(x){return x.name;}).join(', ')):'');
+    return '<div class="pcard" data-p="'+esc(p.id)+'"><div class="urow"><div class="uico">&#128100;</div><div><div class="unm">'+esc(p.n)+'</div><div class="usub">'+sub+'</div></div>'+(us.length?'<span class="ust st-available">ON UNIT</span>':'')+'</div>'+(roles?'<div class="uchips">'+roles+'</div>':'')+'</div>';
+  }).join('')||'<div class="empty">No personnel yet. Add people here, then assign up to 2 to each unit from the unit menu.</div>';
+}
+$('plist').onclick=function(e){
+  var row=e.target.closest('.pcard');if(!row)return;
+  var p=(ST.personnel||[]).filter(function(x){return x.id===row.getAttribute('data-p');})[0];
+  if(p)openPmenu(p,row);
+};
+$('pnewbtn').onclick=function(){openPmodal(null);};
+$('pclose').onclick=function(){setView('calls');};
+function openPmenu(p,row){
+  closeMenus();
+  var m=document.createElement('div');m.className='umenu';m.id='umenu';
+  var h='<div class="mt">'+esc(p.n).toUpperCase()+'</div>';
+  h+='<div class="mi" data-pe="1">Edit</div>';
+  h+=p.lu?'<div class="mi mut" style="font-size:12.5px">Signs in as '+esc(p.e)+'</div>':'<div class="mi" data-pl="1">Create login</div>';
+  if(p.u){var un=(ST.units||[]).filter(function(x){return x.id===p.u;})[0];h+='<div class="mi" data-pun="1">Remove from '+(un?esc(un.name):'unit')+'</div>';}
+  h+='<div class="mi" data-pd="1" style="color:var(--red)">Delete person</div><div class="mi" data-px="1" style="color:var(--mut)">Cancel</div>';
+  m.innerHTML=h;document.body.appendChild(m);
+  var r=row.getBoundingClientRect();m.style.top=Math.min(window.innerHeight-260,Math.max(60,r.top-10))+'px';m.style.left=Math.min(window.innerWidth-244,r.left)+'px';
+  m.onclick=function(e){
+    var t=e.target.closest('.mi');if(!t)return;
+    closeMenus();
+    if(t.getAttribute('data-pe'))openPmodal(p);
+    else if(t.getAttribute('data-pl'))openPlogin(p);
+    else if(t.getAttribute('data-pun')){api('/api/cad/action',{kind:'punit',unitId:p.u,personId:p.id,remove:1}).then(function(j){if(j.ok){ST=j.state;render();toast('Removed from unit');}else toast(j.error||'Could not remove');});}
+    else if(t.getAttribute('data-pd')){if(confirm('Delete '+p.n+'? Their sign-in login is removed too.')){api('/api/cad/action',{kind:'pdel',id:p.id}).then(function(j){if(j.ok){ST=j.state;render();toast('Deleted');}else toast(j.error||'Could not delete');});}}
+  };
+}
+function drawRoles(){
+  $('pnRoles').innerHTML=ROLES.map(function(r){return '<button type="button" class="ptile'+(PSELROLES.indexOf(r[0])>=0?' on':'')+'" data-r="'+r[0]+'">'+r[1]+'</button>';}).join('');
+}
+$('pnRoles').onclick=function(e){var t=e.target.closest('.ptile');if(!t)return;var r=t.getAttribute('data-r');var i=PSELROLES.indexOf(r);if(i>=0)PSELROLES.splice(i,1);else PSELROLES.push(r);drawRoles();};
+function openPmodal(p){
+  PMODE=p?'edit':'new';PP=p||null;
+  $('pmTitle').textContent=p?'Edit person':'New person';
+  $('pwRow').hidden=true;$('pmFields').style.display='';
+  $('pnName').value=p?p.n:'';$('pnPh').value=p?(p.ph||''):'';$('pnEmail').value=p?(p.e||''):'';
+  PSELROLES=((p&&p.roles)||[]).slice();
+  drawRoles();$('pmErr').textContent='';
+  $('pmodal').classList.add('on');
+  setTimeout(function(){try{$('pnName').focus();}catch(e2){}},80);
+}
+function openPlogin(p){
+  PMODE='login';PP=p;
+  $('pmTitle').textContent='Create login for '+p.n;
+  $('pwRow').hidden=false;$('pmFields').style.display='none';
+  $('pnPw').value='';$('pmErr').textContent='';
+  $('pmodal').classList.add('on');
+  setTimeout(function(){try{$('pnPw').focus();}catch(e2){}},80);
+}
+function closePmodal(){$('pmodal').classList.remove('on');$('pmFields').style.display='';}
+$('pmCancel').onclick=closePmodal;
+$('pmodal').onclick=function(e){if(e.target===this)closePmodal();};
+$('pmGo').onclick=function(){
+  $('pmErr').textContent='';
+  if(PMODE==='login'){
+    if(($('pnPw').value||'').length<8){$('pmErr').textContent='Password needs at least 8 characters';return;}
+    api('/api/cad/action',{kind:'plogin',id:PP.id,pw:$('pnPw').value}).then(function(j){if(j.ok){ST=j.state;closePmodal();render();toast('Login created for '+PP.n);}else $('pmErr').textContent=j.error||'Could not create the login';});
+    return;
+  }
+  var nm=$('pnName').value.trim();
+  if(nm.length<2){$('pmErr').textContent='Name is required';return;}
+  api('/api/cad/action',PMODE==='new'?{kind:'pnew',name:nm,ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}:{kind:'pupd',id:PP.id,name:nm,ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}).then(function(j){
+    if(j.ok){ST=j.state;closePmodal();render();toast(PMODE==='new'?'Person added':'Saved');}
+    else $('pmErr').textContent=j.error||'Could not save';
+  });
+};
 
 /* calls */
 function sortCalls(list){
@@ -586,7 +725,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');if(v==='personnel')renderPeople();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* admin users */
@@ -603,7 +742,7 @@ $('nuAdd').onclick=function(){
 setInterval(function(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});},1000);
 $('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 $('fab').onclick=openModal;
-window.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal();openD(false);openS(false);closeMenus();}});
+window.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal();closePmodal();openD(false);openS(false);closeMenus();}});
 
 /* boot */
 if(TOK){ME=JSON.parse(localStorage.getItem('cad_me')||'null');if(ME)enter();else signOut();}

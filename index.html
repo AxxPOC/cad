@@ -366,7 +366,7 @@ function enter(){
   if(window.innerWidth>900)ensureMap();
   if(!POLLT){load();POLLT=setInterval(load,5000);}
 }
-var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=37';
+var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=42';
 function postToken(){var f=$('pmap');if(f&&!f.getAttribute('src')){setTimeout(postToken,1200);return;}try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){setTimeout(postToken,1200);}}
 function ensureMap(){var f=$('pmap');if(!f.getAttribute('src')){f.src=MAPURL;f.onload=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}};setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK},'*');}catch(e){}},1500);setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},2400);return true;}return false;}
 
@@ -390,7 +390,7 @@ function renderBlips(){
   var bs=PUB||[],el=$('blips');if(!el)return;
   $('bcnt').textContent=bs.length+(bs.length===1?' report':' reports');
   el.innerHTML=bs.map(function(x){
-    return '<div class="brow"><div class="brow1"><span class="btype">'+esc(String(x.type||'report'))+'</span><span class="bago">'+(x.ts?esc(ago(x.ts))+' ago':'')+'</span></div>'+(x.note?'<div class="bnote">'+esc(x.note)+'</div>':'')+'<div class="bsub">'+(isFinite(x.lat)?Number(x.lat).toFixed(4)+', '+Number(x.lng).toFixed(4):'')+(x.by?' &middot; '+esc(x.by):'')+'</div></div>';
+    return '<div class="brow"><div class="brow1"><span class="btype">'+esc(String(x.type||'report'))+'</span><span class="bago">'+(x.ts?esc(ago(x.ts))+' ago':'')+'</span></div>'+(x.note?'<div class="bnote">'+esc(x.note)+'</div>':'')+'<div class="bsub">'+(isFinite(x.lat)?Number(x.lat).toFixed(4)+', '+Number(x.lng).toFixed(4):'')+(x.by?' &middot; '+esc(x.by):'')+(x.call?' &middot; <b style="color:#b6ff2e">'+esc(x.call)+'</b>':'')+'</div></div>';
   }).join('')||'<div class="empty">No public map reports yet. When someone reports on the public PXTH map, it lands here automatically.</div>';
 }
 

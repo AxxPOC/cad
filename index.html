@@ -574,12 +574,13 @@ function after(j){TOK=j.token;localStorage.setItem('cad_tok',TOK);localStorage.s
 function enter(){
   if(!ME)return;
   var r=ME.roles||[];
-  if(r.indexOf('dispatch')<0&&r.indexOf('admin')<0){toast('This account has no dispatch access');signOut();return;}
+  if(r.length===0){toast('This account has no access yet');signOut();return;}
   $('gate').style.display='none';$('app').hidden=false;
   $('av').textContent=(ME.name||'A').charAt(0).toUpperCase();
   $('meLine').textContent=(ME.name||'')+' · '+(ME.email||'');
-  $('roleLine').textContent=r.indexOf('admin')>=0?'Agency admin + dispatcher':'Dispatcher';
+  $('roleLine').textContent=r.indexOf('admin')>=0?'Agency admin + dispatcher':(r.indexOf('dispatch')>=0?'Dispatcher':'Responder');
   $('autodisp').textContent=ME.name||'you';
+  if(r.indexOf('responder')>=0&&r.indexOf('dispatch')<0&&r.indexOf('admin')<0)document.body.setAttribute('data-v','respond');
   if((r.indexOf('responder')>=0))startRgps();
   var agn=(ME.agencyName||'').trim();if(agn)$('agn').textContent=agn;
   $('agline').textContent='Agency: '+($('agn').textContent||ME.agency||'axx');

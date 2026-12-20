@@ -350,6 +350,8 @@ body[data-role="respond"] #rview{display:flex}
   </div>
   <input type="file" id="rphoto" accept="image/*" capture="environment" hidden>
   <input type="file" id="rvideo" accept="video/*" capture="environment" hidden>
+  <input type="file" id="ephoto" accept="image/*" hidden>
+  <input type="file" id="evideo" accept="video/*" hidden>
 </section>
 
 <section id="pview" hidden>
@@ -463,6 +465,7 @@ body[data-role="respond"] #rview{display:flex}
       <div><label>CALLER EMAIL</label><input id="ece" type="email"></div>
       <div class="full"><label>ADDRESS / CROSS STREETS <span class="mut" style="font-weight:400">(at least 2 major cross streets)</span></label><input id="eaddr" placeholder="e.g. Academy Blvd &amp; Platte Ave, Colorado Springs"><button id="epickBtn" type="button" style="margin-top:7px;background:#1a1a1a;color:#b6ff2e;border:1px solid #2e4a12;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;letter-spacing:.4px;text-transform:uppercase">Pick on map</button></div>
       <div class="full"><label>INCIDENT DETAILS</label><textarea id="edet" rows="3" placeholder="What responders need to know"></textarea></div>
+      <div class="full"><label>PHOTOS / VIDEOS ON THIS CALL</label><div class="pgrid" id="eatts" style="grid-template-columns:1fr 1fr"></div><div style="display:flex;gap:8px;margin-top:7px"><button id="ephotoBtn" type="button" style="background:#1a1a1a;color:#b6ff2e;border:1px solid #2e4a12;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;letter-spacing:.4px;text-transform:uppercase">Add photo</button><button id="evideoBtn" type="button" style="background:#1a1a1a;color:#b6ff2e;border:1px solid #2e4a12;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;letter-spacing:.4px;text-transform:uppercase">Add video</button></div></div>
     </div>
     <div class="gerr" id="emErr"></div>
     <div class="mrow"><button class="mbtn" id="emCancel">Cancel</button><button class="mbtn mgo" id="emGo">Save changes</button></div>
@@ -479,6 +482,7 @@ body[data-role="respond"] #rview{display:flex}
 </div>
 
 <div id="pickov" style="display:none;position:fixed;inset:0;background:#060606;z-index:300;flex-direction:column"><div style="height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b style="color:#b6ff2e;letter-spacing:.5px;font-size:14px">RSPN</b><span style="font-size:11.5px;color:#93a184;text-transform:uppercase;letter-spacing:.8px">Pick call location</span><span style="font-size:11.5px;color:#93a184;margin-left:auto">tap or press-and-hold the spot</span><button id="pickDone" style="background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Done</button></div><iframe id="pickfr" style="flex:1;border:0;width:100%" allow="geolocation"></iframe></div>
+<div id="attov" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:20px"><button id="attX" style="position:absolute;top:14px;right:14px;background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:10px 16px;font-weight:700">Close</button><div id="attbox" style="max-width:min(92vw,720px);max-height:82vh"></div></div>
 <div id="toast"></div>
 
 <script>
@@ -812,6 +816,7 @@ function renderCalls(){
     if(chips)h+='<div class="uchips">'+chips+'</div>';
     if(SEL&&SEL.id===c.id){
       h+='<div class="cacts"><button class="abtn grn" data-cl="1">Close call</button><button class="abtn" data-unall="1">Unassign all</button><button class="abtn" data-ced="1">Edit call</button><button class="abtn" data-csh="1">Share call</button>'+(c.num?'':'<button class="abtn" data-cnm="1">Assign incident #</button>')+'</div>';
+      if((c.atts||[]).length)h+='<div class="ratt">'+(c.atts||[]).map(function(a){return '<button class="achi" data-datt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('')+'</div>';
       var lg=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
       h+='<div class="clog">'+lg+'<div class="notein"><input id="nin" placeholder="Add note"><button class="abtn grn" data-nb="1">Add</button></div></div>';
     }
@@ -826,6 +831,7 @@ $('calls').onclick=function(e){
   if(x){api('/api/cad/action',{kind:'unassign',callId:c.id,unitId:x.getAttribute('data-cx')}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];render();}});return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-cl]')){api('/api/cad/action',{kind:'closecall',callId:c.id}).then(function(j){if(j.ok){ST=j.state;SEL=null;render();toast(c.id+' closed');}});return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-unall]')){var n=(c.assigned||[]).length;if(!n){toast('No assigned units');return;}(c.assigned||[]).forEach(function(uid){api('/api/cad/action',{kind:'unassign',callId:c.id,unitId:uid}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];render();}});});return;}
+  if(SEL&&SEL.id===c.id&&e.target.closest('[data-datt]')){openDispAtt(c.id,e.target.closest('[data-datt]').getAttribute('data-datt'));return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-ced]')){openEdit(c);return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-csh]')){openShare(c);return;}
   if(SEL&&SEL.id===c.id&&e.target.closest('[data-cnm]')){api('/api/cad/action',{kind:'cnum',callId:c.id}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===c.id;})[0];render();toast('Incident # '+j.num);}});return;}
@@ -887,6 +893,17 @@ $('scancel').onclick=closeShare;
 $('smodal').onclick=function(e){if(e.target===this)closeShare();};
 $('scopy').onclick=function(){var ok=function(){toast('Call text copied');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(SHTXT).then(ok,function(){$('sshare').focus();try{document.execCommand('copy');ok();}catch(e2){}});}else{$('sshare').focus();try{document.execCommand('copy');ok();}catch(e2){}}};
 $('sshareBtn').onclick=function(){if(navigator.share){navigator.share({title:'Call '+((ECUR&&ECUR.id)||'for service'),text:SHTXT}).catch(function(){});}else $('scopy').click();};
+
+/* dispatcher attachments + edit-modal media */
+function openDispAtt(cid,aid){api('/api/cad/att',{callId:cid,attId:aid}).then(function(j){if(!j.ok){toast(j.error||'Could not load');return;}var a=j.att||{};var v=$('attov'),b=$('attbox');if(a.k==='video')b.innerHTML='<video controls src="data:'+(a.mime||'video/mp4')+';base64,'+a.data+'" style="max-width:100%;max-height:80vh;border-radius:12px"></video>';else b.innerHTML='<img alt="call photo" src="data:'+(a.mime||'image/jpeg')+';base64,'+a.data+'" style="max-width:100%;max-height:80vh;border-radius:12px">';v.style.display='flex';});}
+$('attX').onclick=function(){$('attov').style.display='none';$('attbox').innerHTML='';};
+function buildEAtts(){var c=ECUR;if(!c)return;$('eatts').innerHTML=(c.atts||[]).map(function(a){return '<button type="button" class="achi" data-eatt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('')||'<div style="color:var(--mut);font-size:12.5px">No photos or videos yet</div>';}
+$('eatts').onclick=function(e){var t=e.target.closest('[data-eatt]');if(!t||!ECUR)return;openDispAtt(ECUR.id,t.getAttribute('data-eatt'));};
+function sendEFile(f,ak){if(!f||!ECUR)return;if(ak==='video'&&f.size>9*1024*1024){toast('Video too large, keep clips under 9 MB');return;}var rd=new FileReader();rd.onload=function(){var finish=function(dataurl){api('/api/cad/action',{kind:'catt',callId:ECUR.id,ak:ak,mime:f.type,data:dataurl}).then(function(j){if(j.ok){ST=j.state;SEL=(ST.calls||[]).filter(function(y){return y.id===ECUR.id;})[0];ECUR=SEL;buildEAtts();render();toast('Added to '+ECUR.id);}else toast(j.error||'Could not upload');});};if(ak==='photo'){var img=new Image();img.onload=function(){var mx=1280,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);finish(cv.toDataURL('image/jpeg',0.72));};img.onerror=function(){finish(String(rd.result));};img.src=rd.result;}else finish(String(rd.result));};rd.readAsDataURL(f);}
+$('ephotoBtn').onclick=function(){$('ephoto').click();};
+$('evideoBtn').onclick=function(){$('evideo').click();};
+$('ephoto').addEventListener('change',function(e){sendEFile(e.target.files[0],'photo');e.target.value='';});
+$('evideo').addEventListener('change',function(e){sendEFile(e.target.files[0],'video');e.target.value='';});
 
 /* drawer / sheet */
 function openD(o){$('drawer').classList.toggle('on',o);$('scrim1').classList.toggle('on',o);}

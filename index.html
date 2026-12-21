@@ -1139,7 +1139,64 @@ var addr='';var am=/\b(\d{1,5}[A-Za-z]?\s+[A-Za-z][A-Za-z0-9.'\- ]{2,40}?(?:stre
 if(am&&am[1].length<60){addr=am[1].replace(/\s+/g,' ').trim();n=n.replace(am[1],' ').replace(/\s{2,}/g,' ').trim();}
 out.push({num:num,type:impGuessType(n),prio:impGuessPrio(n),addr:addr,notes:n.slice(0,600),dt:o.dt});}
 return out;}
-async function impPdfInflate(raw,mode){var bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)&0xff;var st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(mode));var ab=await new Response(st).arrayBuffer();var u8=new Uint8Array(ab),s='';for(var j=0;j<u8.length;j+=32768)s+=String.fromCharCode.apply(null,u8.subarray(j,Math.min(j+32768,u8.length)));return s;}
+function impInflate(src,raw){var p=0,len=src.length,out=[],MAXBITS=15;
+var bitbuf=0,bitcnt=0;
+function bits(need){var val=bitbuf;while(bitcnt<need){if(p>=len)return -1;val|=(src[p++]&255)<<bitcnt;bitcnt+=8;}bitbuf=val>>>need;bitcnt-=need;return val&((1<<need)-1);}
+function decode(h){var code=0,first=0,index=0,cnt,i;for(i=1;i<=MAXBITS;i++){var b=bits(1);if(b<0)return -10;code|=b;cnt=h.c[i];if(code-cnt<first)return h.s[index+(code-first)];index+=cnt;first+=cnt;first<<=1;code<<=1;}return -10;}
+function construct(lengths,n){var counts=[],len,sym,left,offs=[],syms=[];
+for(len=0;len<=MAXBITS;len++)counts[len]=0;
+for(sym=0;sym<n;sym++)counts[lengths[sym]]++;
+counts[0]=0;left=1;
+for(len=1;len<=MAXBITS;len++){left<<=1;left-=counts[len];if(left<0)return null;}
+offs[1]=0;for(len=1;len<MAXBITS;len++)offs[len+1]=offs[len]+counts[len];
+for(sym=0;sym<n;sym++)if(lengths[sym]!==0)syms[offs[lengths[sym]]++]=sym;
+return {c:counts,s:syms};}
+function stored(){bitbuf=0;bitcnt=0;if(p+4>len)return -1;var n=src[p]|(src[p+1]<<8);if(src[p+2]!==((~n)&255)||src[p+3]!==((~n>>>8)&255))return -2;p+=4;if(n&&p+n>len)return -3;while(n--){out.push(src[p++]);}return 0;}
+var LEXT=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DEXT=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+var LENS=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],DISTS=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+function copy(dist){var w=out.length-dist;if(w<0)return -4;out.push(out[w]);return 0;}
+function codes(lencode,distcode){var symbol;
+for(;;){symbol=decode(lencode);if(symbol<0)return symbol;
+if(symbol<256){out.push(symbol);}
+else if(symbol>256){symbol-=257;if(symbol>=29)return -10;var l=LENS[symbol]+bits(LEXT[symbol]);if(l<0)return -5;
+var dsym=decode(distcode);if(dsym<0)return dsym;var d=DISTS[dsym]+bits(DEXT[dsym]);if(d<0)return -6;
+while(l--){if(copy(d))return -4;}}
+else return symbol;}}
+var fll=[],i;for(i=0;i<288;i++)fll.push(i<144?8:(i<256?9:(i<280?7:8)));
+var lencode_fixed=construct(fll,288),fdist=[];for(i=0;i<30;i++)fdist.push(5);
+var distcode_fixed=construct(fdist,30);
+if(!raw){if(p+2>len)return null;p+=2;if(src[1]&0x20){if(p+4>len)return null;p+=4;}}
+var last=0;
+do{last=bits(1);var type=bits(2);if(last<0||type<0)return null;
+if(type===0){if(stored())return null;}
+else if(type===1){if(codes(lencode_fixed,distcode_fixed)!==256)return null;}
+else if(type===2){var nlen=bits(5)+257,ndist=bits(5)+1,ncode=bits(4)+4,ORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],arr=[],idx;
+if(ncode>19)return null;
+for(i=0;i<ncode;i++)arr[ORDER[i]]=bits(3);
+for(i=0;i<19;i++)arr[i]=arr[i]||0;
+var clarr=[];for(i=0;i<19;i++)clarr.push(arr[i]);
+var codelen=construct(clarr,19);if(!codelen)return null;
+var lens=[],sym;
+while(lens.length<nlen+ndist){sym=decode(codelen);if(sym<0)return null;
+if(sym<16){lens.push(sym);continue;}
+var rep=0,val=0;
+if(sym===16){if(!lens.length)return null;val=lens[lens.length-1];rep=3+bits(2);}
+else if(sym===17){val=0;rep=3+bits(3);}
+else{val=0;rep=11+bits(7);}
+if(rep<0)break;
+while(rep--&&lens.length<nlen+ndist)lens.push(val);}
+if(lens.length!==nlen+ndist)return null;
+var lc=lens.slice(0,nlen),dc=lens.slice(nlen);
+var le=construct(lc,nlen),de=construct(dc,ndist);
+if(!le||!de)return null;
+if(codes(le,de)!==256)return null;}
+else return null;
+}while(last===0);
+var res='';for(i=0;i<out.length;i++)res+=String.fromCharCode(out[i]);
+return res;}
+async function impPdfInflate(raw,mode){var bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)&0xff;
+try{var st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(mode));var ab=await new Response(st).arrayBuffer();var u8=new Uint8Array(ab),s2="";for(var j=0;j<u8.length;j+=32768)s2+=String.fromCharCode.apply(null,u8.subarray(j,Math.min(j+32768,u8.length)));if(s2)return s2;}catch(e){}
+var r2=impInflate(bytes,mode==="deflate-raw");return r2===null?"":r2;}
 function impPdfUnesc(s){return s.replace(/\\([0-7]{1,3}|.)/g,function(m,c){if(/^[0-7]+$/.test(c))return String.fromCharCode(parseInt(c,8));var map={n:'\n',r:'\r',t:'\t',b:'\b',f:'\f'};return map[c]!==undefined?map[c]:c;});}
 function impPdfStream(body){var re=/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|([-.\d]+)\s+([-.\d]+)\s+Td\b|\bTD\b|\bT\*\b|\bET\b|\bTj\b|\bTJ\b/g;var buf='',lines='',m;
 while((m=re.exec(body))){var tok=m[0];

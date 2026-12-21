@@ -609,8 +609,9 @@ body[data-role="respond"] #rview{display:flex}
 <div id="imodal">
   <div class="mcard">
     <div class="mtop"><h3>Import calls</h3></div>
-    <div class="gnote" style="margin-bottom:8px">Upload a CSV or JSON file exported from another system. Understood columns: incident #, type, priority, address, caller first/last, phone, email, notes/details, lat, lng.</div>
-    <input type="file" id="impFile" accept=".csv,.json,.txt" style="width:100%">
+    <div class="gnote" style="margin-bottom:8px">Upload a CSV, JSON, TXT or PDF file exported from another system. Understood columns: incident #, type, priority, address, caller first/last, phone, email, notes/details, lat, lng. PDFs are read line by line: each call needs its own line starting with a date, like 12/20/26 2:03 PM.</div>
+    <input type="file" id="impFile" accept=".csv,.json,.txt,.pdf" style="width:100%">
+    <label style="display:flex;align-items:center;gap:7px;margin-top:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="impArch" style="accent-color:#b6ff2e"> Import as archived (closed) calls</label>
     <div class="gerr" id="impErr"></div>
     <div id="impPrev" style="font-size:12.5px;color:var(--mut);margin-top:8px"></div>
     <div class="mrow"><button class="mbtn" id="impCancel">Close</button><button class="mbtn mgo" id="impGo" disabled>Import calls</button></div>
@@ -1106,17 +1107,67 @@ var IMPD=[];
 function csvParse(t){var rows=[],row=[],f='',q=false;for(var i=0;i<t.length;i++){var ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}else if(ch==='"')q=true;else if(ch===','){row.push(f);f='';}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f='';}else if(ch!=='\r')f+=ch;}if(f!==''||row.length){row.push(f);rows.push(row);}return rows;}
 var IMPAL={num:['num','incident','incident #','incident#','incident number','case','case number'],type:['type','calltype','call type','nature','complaint'],prio:['prio','priority'],addr:['addr','address','location'],notes:['notes','details','comments','synopsis'],cf:['cf','first','firstname','first name','caller first'],cl:['cl','last','lastname','last name','caller last'],cp:['cp','phone','phone number','telephone','cell'],ce:['ce','email','e-mail'],lat:['lat','latitude'],lng:['lng','lon','long','longitude']};
 function impMapRow(hd,row){var o={};for(var i=0;i<hd.length;i++){var h=String(hd[i]||'').trim().toLowerCase();var key='';for(var k in IMPAL){if(IMPAL[k].indexOf(h)>=0){key=k;break;}}if(key)o[key]=String(row[i]==null?'':row[i]).trim();}return o;}
-$('impBtn').onclick=function(){IMPD=[];$('impFile').value='';$('impErr').textContent='';$('impPrev').textContent='';$('impGo').disabled=true;$('imodal').classList.add('on');};
+$('impBtn').onclick=function(){IMPD=[];$('impFile').value='';$('impErr').textContent='';$('impPrev').textContent='';$('impGo').disabled=true;$('impArch').checked=false;$('imodal').classList.add('on');};
 $('impCancel').onclick=function(){$('imodal').classList.remove('on');};
 $('imodal').onclick=function(e){if(e.target===this)$('imodal').classList.remove('on');};
-$('impFile').onchange=function(){var f=this.files&&this.files[0];$('impErr').textContent='';$('impPrev').textContent='';$('impGo').disabled=true;IMPD=[];if(!f)return;var r=new FileReader();r.onload=function(){try{var t=String(r.result||'');var items=[];if(t.indexOf('[')===0){var j=JSON.parse(t);items=(Array.isArray(j)?j:(j.calls||j.data||[]));items=items.map(function(x){return {num:(x&&(x.num||x.incident))||'',type:(x&&(x.type||x.calltype||x.nature))||'',prio:(x&&(x.prio||x.priority))||'',addr:(x&&(x.addr||x.address||x.location))||'',notes:(x&&(x.notes||x.details||x.comments))||'',cf:(x&&(x.cf||x.first||x.firstname))||'',cl:(x&&(x.cl||x.last||x.lastname))||'',cp:(x&&(x.cp||x.phone))||'',ce:(x&&(x.ce||x.email))||'',lat:(x&&(x.lat||x.latitude))||'',lng:(x&&x.lng)||((x&&(x.lng||x.longitude))||'')};});}else{var rows=csvParse(t);if(rows.length<2)throw new Error('empty');var hd=rows[0];items=rows.slice(1).map(function(row){return impMapRow(hd,row);}).filter(function(o){return o.type||o.addr||o.num||o.notes;});}
+$('impFile').onchange=function(){var f=this.files&&this.files[0];$('impErr').textContent='';$('impPrev').textContent='';$('impGo').disabled=true;IMPD=[];if(!f)return;if((f.type==='application/pdf')||/\.pdf$/i.test(f.name||'')){impPdf(f);return;}var r=new FileReader();r.onload=function(){try{var t=String(r.result||'');var items=[];if(t.indexOf('[')===0){var j=JSON.parse(t);items=(Array.isArray(j)?j:(j.calls||j.data||[]));items=items.map(function(x){return {num:(x&&(x.num||x.incident))||'',type:(x&&(x.type||x.calltype||x.nature))||'',prio:(x&&(x.prio||x.priority))||'',addr:(x&&(x.addr||x.address||x.location))||'',notes:(x&&(x.notes||x.details||x.comments))||'',cf:(x&&(x.cf||x.first||x.firstname))||'',cl:(x&&(x.cl||x.last||x.lastname))||'',cp:(x&&(x.cp||x.phone))||'',ce:(x&&(x.ce||x.email))||'',lat:(x&&(x.lat||x.latitude))||'',lng:(x&&x.lng)||((x&&(x.lng||x.longitude))||'')};});}else{var rows=csvParse(t);if(rows.length<2)throw new Error('empty');var hd=rows[0];items=rows.slice(1).map(function(row){return impMapRow(hd,row);}).filter(function(o){return o.type||o.addr||o.num||o.notes;});}
 IMPD=items.filter(function(o){return o&&typeof o==='object';}).slice(0,100);
 if(!IMPD.length){$('impErr').textContent='No calls found in the file';return;}
 $('impPrev').textContent=IMPD.length+' call'+(IMPD.length===1?'':'s')+' found. First: '+((IMPD[0].type||'call')+(IMPD[0].addr?(' at '+IMPD[0].addr):''));
 $('impGo').disabled=false;
-}catch(e){$('impErr').textContent='Could not read the file. Use a CSV with a header row or a JSON array.';}};r.readAsText(f);};
-$('impGo').onclick=function(){if(!IMPD.length)return;$('impGo').disabled=true;$('impErr').textContent='';api('/api/cad/action',{kind:'callimport',calls:IMPD}).then(function(j){if(j.ok){ST=j.state;render();$('imodal').classList.remove('on');toast(j.added+' call'+(j.added===1?'':'s')+' imported');}else{$('impGo').disabled=false;$('impErr').textContent=j.error||'Import failed';}});};
+}catch(e){$('impErr').textContent='Could not read the file. Use a CSV with a header row, a JSON array, or a PDF with one call per dated line.';}};r.readAsText(f);};
+$('impGo').onclick=function(){if(!IMPD.length)return;$('impGo').disabled=true;$('impErr').textContent='';api('/api/cad/action',{kind:'callimport',calls:IMPD,arch:$('impArch').checked}).then(function(j){if(j.ok){ST=j.state;render();$('imodal').classList.remove('on');toast(j.added+' call'+(j.added===1?'':'s')+' imported');}else{$('impGo').disabled=false;$('impErr').textContent=j.error||'Import failed';}});};
 
+
+/* pdf import: text is pulled out of the pdf right in the browser, then dated lines become calls */
+var IMPTYPE_KW=[['crash',['crash','collision','accident','mva','hit and run','reckless','rollover']],['fire',['fire','smoke','structure','burning']],['medical',['overdose','seizure','injur','ambulance','ems','cpr','unconscious','not breathing','cardiac','bleeding','medical','medic']],['police',['welfare','suspicious','burglar','theft','stolen','assault','disturbance','domestic','shots','weapon','robbery','vandal','trespass','missing','harass','fight','noise','prowler']],['roadside',['flat tire','out of gas','jump start','locked keys','dead battery','stalled','roadside']],['towing',['tow','impound','abandoned vehicle']],['security',['alarm','patrol','guard','security']],['pi',['investigat']],['service',['service call','assist','escort','unlock']]];
+function impGuessType(t){var l=' '+String(t).toLowerCase()+' ';for(var i=0;i<IMPTYPE_KW.length;i++){var ks=IMPTYPE_KW[i][1];for(var j=0;j<ks.length;j++){if(l.indexOf(ks[j])>=0)return IMPTYPE_KW[i][0];}}return 'other';}
+function impGuessPrio(t){var l=String(t).toLowerCase();if(/fatal|shots fired|stab|shoot|weapon|not breathing|cardiac arrest|structure fire|amber alert/.test(l))return '1';if(/injur|crash|collision|overdose|burglar|assault|missing|domestic/.test(l))return '2';return '3';}
+function impParseDT(dstr,tstr){var p=String(dstr).split(/[-/.]/),y,mo,d;if(!p||p.length<3)return 0;if(p[0].length===4){y=+p[0];mo=+p[1]-1;d=+p[2];}else{mo=+p[0]-1;d=+p[1];y=+p[2];if(y<100)y+=(y>70?1900:2000);}
+if(!(mo>=0&&mo<=11&&d>=1&&d<=31&&y>1990&&y<2100))return 0;var h=0,mi=0;if(tstr){var tm=/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?/i.exec(String(tstr));if(tm){h=+tm[1];mi=+tm[2];if(tm[4]){var pm=/p/i.test(tm[4]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0;}}}
+var t=new Date(y,mo,d,h,mi,0).getTime();return isFinite(t)?t:0;}
+var IMPDTRE=/^(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})(?:[ T]+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?))?[-\u2013\u2014,:| ]*/i;
+function impLineCalls(t){var lines=String(t).split(/\r?\n/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(function(x){return x&&x.length>2;});var items=[],cur=null;
+for(var i=0;i<lines.length;i++){var ln=lines[i];var m=IMPDTRE.exec(ln);
+if(m&&m[1]){if(cur&&cur.n)items.push(cur);cur={dt:impParseDT(m[1],m[2]),n:ln.slice(m[0].length).trim()};}
+else if(cur){cur.n=(cur.n?cur.n+' ':'')+ln;}else{cur={dt:0,n:ln};}}
+if(cur&&cur.n)items.push(cur);
+var out=[];
+for(var k=0;k<items.length;k++){var o=items[k],n=o.n;if(!n||n.length<5)continue;if(/^(page \d|incident log|call log|dispatch log|cad log)/i.test(n)&&n.length<45)continue;
+var num='';var nm=/\b(?:inc(?:ident)?|case)\s*#?\s*([0-9]{3,12})\b/i.exec(n);if(nm){num=nm[1];n=n.replace(nm[0],' ').replace(/\s{2,}/g,' ').trim();}
+var addr='';var am=/\b(\d{1,5}[A-Za-z]?\s+[A-Za-z][A-Za-z0-9.'\- ]{2,40}?(?:street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|highway|hwy|way|circle|cir|court|ct|place|pl|trail|trl|parkway|pkwy))\b(?=[,.\s]|$)/i.exec(n);
+if(am&&am[1].length<60){addr=am[1].replace(/\s+/g,' ').trim();n=n.replace(am[1],' ').replace(/\s{2,}/g,' ').trim();}
+out.push({num:num,type:impGuessType(n),prio:impGuessPrio(n),addr:addr,notes:n.slice(0,600),dt:o.dt});}
+return out;}
+async function impPdfInflate(raw,mode){var bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)&0xff;var st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(mode));var ab=await new Response(st).arrayBuffer();var u8=new Uint8Array(ab),s='';for(var j=0;j<u8.length;j+=32768)s+=String.fromCharCode.apply(null,u8.subarray(j,Math.min(j+32768,u8.length)));return s;}
+function impPdfUnesc(s){return s.replace(/\\([0-7]{1,3}|.)/g,function(m,c){if(/^[0-7]+$/.test(c))return String.fromCharCode(parseInt(c,8));var map={n:'\n',r:'\r',t:'\t',b:'\b',f:'\f'};return map[c]!==undefined?map[c]:c;});}
+function impPdfStream(body){var re=/\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]*>|([-.\d]+)\s+([-.\d]+)\s+Td\b|\bTD\b|\bT\*\b|\bET\b|\bTj\b|\bTJ\b/g;var buf='',lines='',m;
+while((m=re.exec(body))){var tok=m[0];
+if(tok[0]==='(')buf+=impPdfUnesc(tok.slice(1,-1));
+else if(tok[0]==='<'){var hx=tok.slice(1,-1).replace(/\s+/g,'');if(hx.length%2)hx+='0';for(var i=0;i<hx.length;i+=2){var cd=parseInt(hx.substr(i,2),16);if(cd>=32||cd===10||cd===13)buf+=String.fromCharCode(cd);}}
+else if(m[1]!==undefined&&m[2]!==undefined){var dy=parseFloat(m[2]);if(Math.abs(dy)>0.01){if(buf){lines+=buf.replace(/[ \t]+$/,'')+'\n';buf='';}}else{if(buf&&!/[ \n]$/.test(buf))buf+=' ';}}
+else if(tok==='TD'||tok==='T*'||tok==='ET'){if(buf){lines+=buf.replace(/[ \t]+$/,'')+'\n';buf='';}}}
+if(buf)lines+=buf.replace(/[ \t]+$/,'')+'\n';
+return lines;}
+async function impPdfText(f){var buf=await f.arrayBuffer();var u8=new Uint8Array(buf),s='';for(var j=0;j<u8.length;j+=32768)s+=String.fromCharCode.apply(null,u8.subarray(j,Math.min(j+32768,u8.length)));
+if(s.indexOf('%PDF')<0)throw new Error('notpdf');
+var out=[],idx=0;
+while(true){var a=s.indexOf('stream',idx);if(a<0)break;var b2=s.indexOf('endstream',a+6);if(b2<0)break;idx=b2+9;
+var start=a+6;if(s[start]==='\r')start++;if(s[start]==='\n')start++;
+var raw=s.slice(start,b2);if(!raw)continue;var body='';
+try{body=await impPdfInflate(raw,'deflate');}catch(e){try{body=await impPdfInflate(raw,'deflate-raw');}catch(e2){body='';}}
+if(!body)continue;
+if(body.indexOf('Tj')<0&&body.indexOf('TJ')<0)continue;
+var t=impPdfStream(body);if(t.replace(/\s/g,''))out.push(t);}
+var all=out.join('\n');
+if(!all.replace(/\s/g,''))throw new Error('notext');
+return all;}
+async function impPdf(f){try{var txt=await impPdfText(f);var items=impLineCalls(txt);
+if(!items.length){$('impErr').textContent='No calls found in the PDF. Each call needs its own line starting with a date, like 12/20/26 2:03 PM.';return;}
+if(items.length>100)items=items.slice(0,100);
+IMPD=items;
+var f0=IMPD[0];$('impPrev').textContent=IMPD.length+' call'+(IMPD.length===1?'':'s')+' found in the PDF. First: '+((f0.type||'call')+(f0.addr?(' at '+f0.addr):(f0.notes?' - '+f0.notes.slice(0,60):'')));
+$('impGo').disabled=false;}catch(e){$('impErr').textContent=(e&&e.message==='notext')?'Could not find readable text in that PDF (it may be a scanned image).':'Could not read the PDF. Try a text-based PDF, CSV or JSON.';}}
 
 /* dispatcher attachments + edit-modal media */
 function openDispAtt(cid,aid){api('/api/cad/att',{callId:cid,attId:aid}).then(function(j){if(!j.ok){toast(j.error||'Could not load');return;}var a=j.att||{};var v=$('attov'),b=$('attbox');if(a.k==='video')b.innerHTML='<video controls src="data:'+(a.mime||'video/mp4')+';base64,'+a.data+'" style="max-width:100%;max-height:80vh;border-radius:12px"></video>';else b.innerHTML='<img alt="call photo" src="data:'+(a.mime||'image/jpeg')+';base64,'+a.data+'" style="max-width:100%;max-height:80vh;border-radius:12px">';v.style.display='flex';});}

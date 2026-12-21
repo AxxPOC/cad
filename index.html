@@ -1347,7 +1347,7 @@ var SNDUN=false;function sndUn(){if(!SNDUN){SNDUN=true;['sndA','sndU','sndR','sn
 document.addEventListener('click',sndUn,true);document.addEventListener('touchstart',sndUn,true);document.addEventListener('pointerdown',sndUn,true);document.addEventListener('keydown',sndUn,true);
 function callFp(c){return [((c.notesLog||[]).length),((c.atts||[]).length),(c.notes||''),((c.assigned||[]).join(',')),(c.status||'')].join('|');}
 var RECF={subject:[['n','NAME (FIRST + LAST)'],['inv','INVOLVEMENT'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
-var RECLBL={subject:'People',vehicle:'Vehicles',address:'Addresses',business:'Businesses'};
+var RECLBL={subject:'People',vehicle:'Vehicles',address:'Addresses',business:'Businesses'};var RECSING={subject:'person',vehicle:'vehicle',address:'address',business:'business'};
 function curCV(){return (ST&&ST.calls||[]).filter(function(x){return x.id===CVID;})[0]||null;}
 function openCallScreen(id){CVID=id;CVTAB='subject';document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='subject');});renderSearchFields();$('cview').hidden=false;renderCallScreen();loadCallRecs(id);var c0=curCV();CVFP=c0?callFp(c0):'';CVFA=c0?((c0.assigned||[]).join(',')):'';CVRECN=-1;}
 function closeCallScreen(){CVID=null;$('cview').hidden=true;}
@@ -1594,7 +1594,7 @@ function recFileHtml(t,e,prev){
   else h+='<div class="rm">No calls yet.</div>';
   h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">LINKED RECORDS</div><div id="rfLinks" class="mut" style="font-size:12.5px">Loading…</div>';
   var kinds=t==='business'?['subject','vehicle','address','business']:t==='address'?['subject','vehicle','business']:t==='vehicle'?['subject','vehicle','business']:['subject','vehicle','address','business'];
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+(canEd?kinds.map(function(k){return '<button class="abtn" data-rflink="'+k+'" style="font-size:11.5px;padding:5px 9px">+ Link '+esc(RECLBL[k].replace(/s$/,'').toLowerCase())+'</button>';}).join(''):'')+'</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+(canEd?kinds.map(function(k){return '<button class="abtn" data-rflink="'+k+'" style="font-size:11.5px;padding:5px 9px">+ Link '+esc(RECSING[k])+'</button>';}).join(''):'')+'</div>';
   if(prev.length)h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">EARLIER SAVES ('+prev.length+')</div>'+prev.map(function(p){return '<div class="rm">'+esc((p.ag||'')+(p.at?' · '+ago(p.at)+' ago':'')+(p.call?' · call '+p.call:''))+'</div>';}).join('');
   h+='<div id="rfEditWrap" hidden style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"></div>';
   return h;
@@ -1605,7 +1605,7 @@ function recFileLinks(){
     if(!j.ok||!$('rfLinks')||RF.key!==undefined&&!$('rfLinks'))return;
     var L=(j.links||[]);
     var h=L.map(function(l){var o=l.other||{};var e2=o.entry||{};
-      return '<button class="abtn" data-rfgoto="'+esc(o.key||'')+'" data-rfgid="'+esc(o.eid||'')+'" style="display:block;width:100%;text-align:left;margin:4px 0">'+(l.label?'<span style="color:var(--acc);font-weight:700">'+esc(l.label)+' · </span>':'')+esc(RECLBL[o.t||''].replace(/s$/,''))+': '+esc(recTitle(o.t,e2))+'</button>';}).join('');
+      return '<button class="abtn" data-rfgoto="'+esc(o.key||'')+'" data-rfgid="'+esc(o.eid||'')+'" style="display:block;width:100%;text-align:left;margin:4px 0">'+(l.label?'<span style="color:var(--acc);font-weight:700">'+esc(l.label)+' · </span>':'')+esc(RECSING[o.t||''])+': '+esc(recTitle(o.t,e2))+'</button>';}).join('');
     wrap.innerHTML=h||'<span class="rm">Nothing linked yet.</span>';
     wrap.querySelectorAll('[data-rfgoto]').forEach(function(b){b.onclick=function(){recFileOpen(b.getAttribute('data-rfgoto'),b.getAttribute('data-rfgid'));};});
   });
@@ -1641,7 +1641,7 @@ function recEditForm(t,e){
 var RFP={kind:'',pick:null};
 function recLinkPicker(k){
   var w=$('rfEditWrap');if(!w)return;w.hidden=false;RFP.kind=k;RFP.pick=null;
-  w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">LINK A '+esc(RECLBL[k].replace(/s$/,'').toUpperCase())+' TO THIS FILE</div>'
+  w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">LINK A '+esc(RECSING[k].toUpperCase())+' TO THIS FILE</div>'
    +'<div style="display:flex;gap:6px"><input id="rfp-q" placeholder="'+(k==='subject'?'Full name (as on ID)…':k==='vehicle'?'Plate, VIN, make or model…':'Address…')+'" style="flex:1" autocomplete="off"><button class="abtn grn" id="rfp-go">Search</button></div>'
    +'<div id="rfp-out" style="margin-top:8px"></div>'
    +'<div style="margin-top:8px"><label style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700">LABEL (OPTIONAL, e.g. owner, lives at, seen with)</label><input id="rfp-lbl" style="width:100%" autocomplete="off"></div>'

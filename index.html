@@ -1166,12 +1166,14 @@ break;}}
 var all=out.join('\n');
 if(!all.replace(/\s/g,''))throw new Error('notext');
 return all;}
-async function impPdf(f){try{var txt=await impPdfText(f);var items=impLineCalls(txt);
+async function impPdf(f){var txt,items;
+try{txt=await impPdfText(f);}catch(e){$('impErr').textContent=(e&&e.message==='notext')?'Could not find readable text in that PDF (it may be a scanned image).':'PDF read fail: '+((e&&e.stack)?e.stack.split('\n').slice(0,3).join(' | '):e);return;}
+try{items=impLineCalls(txt);}catch(e){$('impErr').textContent='PDF parse fail: '+((e&&e.stack)?e.stack.split('\n').slice(0,3).join(' | '):e);return;}
 if(!items.length){$('impErr').textContent='No calls found in the PDF. Each call needs its own line starting with a date, like 12/20/26 2:03 PM.';return;}
 if(items.length>100)items=items.slice(0,100);
 IMPD=items;
 var f0=IMPD[0];$('impPrev').textContent=IMPD.length+' call'+(IMPD.length===1?'':'s')+' found in the PDF. First: '+((f0.type||'call')+(f0.addr?(' at '+f0.addr):(f0.notes?' - '+f0.notes.slice(0,60):'')));
-$('impGo').disabled=false;}catch(e){$('impErr').textContent=(e&&e.message==='notext')?'Could not find readable text in that PDF (it may be a scanned image).':'Could not read the PDF ('+((e&&e.message)||e)+'). Try a text-based PDF, CSV or JSON.';}}
+$('impGo').disabled=false;}
 
 /* dispatcher attachments + edit-modal media */
 function openDispAtt(cid,aid){api('/api/cad/att',{callId:cid,attId:aid}).then(function(j){if(!j.ok){toast(j.error||'Could not load');return;}var a=j.att||{};var v=$('attov'),b=$('attbox');if(a.k==='video')b.innerHTML='<video controls src="data:'+(a.mime||'video/mp4')+';base64,'+a.data+'" style="max-width:100%;max-height:80vh;border-radius:12px"></video>';else b.innerHTML='<img alt="call photo" src="data:'+(a.mime||'image/jpeg')+';base64,'+a.data+'" style="max-width:100%;max-height:80vh;border-radius:12px">';v.style.display='flex';});}

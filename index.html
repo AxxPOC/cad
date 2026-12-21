@@ -680,6 +680,7 @@ function enter(){
   if((r.indexOf('responder')>=0))startRgps();
   var agn=(ME.agencyName||'').trim();if(agn)$('agn').textContent=agn;
   $('agline').textContent='Agency: '+($('agn').textContent||ME.agency||'axx');
+  window.ISADM=r.indexOf('admin')>=0;$('addunit').hidden=!ISADM;$('pnewbtn').hidden=!ISADM;
   $('adminBox').hidden=r.indexOf('admin')<0;
   if(r.indexOf('admin')>=0)loadUsers();
   postToken();
@@ -726,7 +727,7 @@ function renderUnits(){
   $('upills').innerHTML='<span class="pill"><b>'+av+'</b> available</span><span class="pill"><b>'+en+'</b> en route</span><span class="pill"><b>'+os+'</b> on scene</span><span class="pill"><b>'+un+'</b> unavailable</span>';
   $('units').innerHTML=us.map(function(u){
     var ppl=(u.p||[]).map(function(pid){return ((ST.personnel||[]).filter(function(x){return x.id===pid;})[0])||{n:pid};});var sub=(u.type||'unit')+(ppl.length?' \u00b7 '+ppl.map(function(x){return x.n;}).join(' + '):(u.email?' \u00b7 linked':' \u00b7 no personnel'))+(u.seen?' \u00b7 seen '+ago(u.seen)+' ago':'');
-    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'');+(ppl.length?ppl.map(function(pp){return '<span class="uchip" style="border-color:rgba(74,163,255,.35);background:rgba(74,163,255,.10);color:#4aa3ff"><b>'+esc(pp.n)+'</b><span class="x" data-pu="'+esc(u.id)+'" data-pp="'+esc(pp.id||'')+'">\u2715</span></span>';}).join(''):'')
+    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'')+(ISADM?(ppl.length?ppl.map(function(pp){return '<span class="uchip" style="border-color:rgba(74,163,255,.35);background:rgba(74,163,255,.10);color:#4aa3ff"><b>'+esc(pp.n)+'</b><span class="x" data-pu="'+esc(u.id)+'" data-pp="'+esc(pp.id||'')+'">\u2715</span></span>';}).join(''):''):'' )
     return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(UICON[u.type]||'🚨')+'</div><div><div class="unm">'+esc(ulab(u))+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
   }).join('')||'<div class="empty">No units yet. Add one to assign it to calls.</div>';
 }
@@ -751,7 +752,7 @@ function openUmenu(u,row){
   h+='<div class="mt">ASSIGN TO CALL</div>';
   if(!opens.length)h+='<div class="mi mut" style="font-size:12.5px">No open calls</div>';
   opens.forEach(function(c){h+='<div class="mi" data-as="'+esc(c.id)+'">'+esc(c.id)+' · '+esc(tname(c.type))+' · P'+pr(c)+'</div>';});
-  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div>'+(u.dest?'<div class="mi" data-cd="1">Clear destination</div>':'')+'<div class="mi" data-ap="1">Assign personnel</div><div class="mi" data-ed="1">Edit unit</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>';
+  h+='<div class="mt">MORE</div><div class="mi" data-rm="1">Remove from this call</div>'+(u.dest?'<div class="mi" data-cd="1">Clear destination</div>':'')+(ISADM?'<div class="mi" data-ap="1">Assign personnel</div><div class="mi" data-ed="1">Edit unit</div><div class="mi" data-del="1" style="color:var(--red)">Delete unit</div>':'');
   m.innerHTML=h;document.body.appendChild(m);
   var r=row.getBoundingClientRect();m.style.visibility='hidden';var mh=m.offsetHeight||300;var tp=Math.min(r.top-10,window.innerHeight-mh-12);if(tp<60)tp=60;m.style.top=tp+'px';m.style.left=Math.min(window.innerWidth-244,Math.max(4,r.left))+'px';m.style.visibility='';
   m.onclick=function(e){
@@ -869,10 +870,11 @@ function openPmenu(p,row){
   closeMenus();
   var m=document.createElement('div');m.className='umenu';m.id='umenu';
   var h='<div class="mt">'+esc(p.n).toUpperCase()+'</div>';
-  h+='<div class="mi" data-pe="1">Edit</div>';
-  h+=p.lu?'<div class="mi mut" style="font-size:12.5px">Signs in as '+esc(p.e)+'</div>':'<div class="mi" data-pl="1">Create login</div>';
-  if(p.u){var un=(ST.units||[]).filter(function(x){return x.id===p.u;})[0];h+='<div class="mi" data-pun="1">Remove from '+(un?esc(un.name):'unit')+'</div>';}
-  h+='<div class="mi" data-pd="1" style="color:var(--red)">Delete person</div><div class="mi" data-px="1" style="color:var(--mut)">Cancel</div>';
+  if(ISADM)h+='<div class="mi" data-pe="1">Edit</div>';
+  if(ISADM)h+=p.lu?'<div class="mi mut" style="font-size:12.5px">Signs in as '+esc(p.e)+'</div>':'<div class="mi" data-pl="1">Create login</div>';
+  if(ISADM&&p.u){var un=(ST.units||[]).filter(function(x){return x.id===p.u;})[0];h+='<div class="mi" data-pun="1">Remove from '+(un?esc(un.name):'unit')+'</div>';}
+  if(ISADM)h+='<div class="mi" data-pd="1" style="color:var(--red)">Delete person</div>';
+  h+='<div class="mi" data-px="1" style="color:var(--mut)">Cancel</div>';
   m.innerHTML=h;document.body.appendChild(m);
   var r=row.getBoundingClientRect();m.style.visibility='hidden';var mh=m.offsetHeight||300;var tp=Math.min(r.top-10,window.innerHeight-mh-12);if(tp<60)tp=60;m.style.top=tp+'px';m.style.left=Math.min(window.innerWidth-244,Math.max(4,r.left))+'px';m.style.visibility='';
   m.onclick=function(e){

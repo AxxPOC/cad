@@ -52,6 +52,23 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 #archwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
 body[data-v="archive"] #right>*:not(#archwrap){display:none!important}
 body[data-v="archive"] #archwrap{display:flex}
+#chatwrap{display:none;flex:1;min-height:0}
+body[data-v="chat"] #chatwrap{display:flex;flex-direction:column}
+body[data-v="chat"] #right>*:not(#chatwrap){display:none!important}
+#chatbody{flex:1;display:flex;flex-direction:column;min-height:0}
+#chatlist{flex:1;overflow:auto;padding:8px 12px}
+.chatitem{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.chatitem .cm{font-size:12.5px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatnew{color:var(--acc);font-weight:800;font-size:10.5px;padding:2px 7px;border:1px solid var(--acc);border-radius:999px}
+#chatthread{flex:1;display:none;flex-direction:column;min-height:0}
+.chatback{background:none;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:14px}
+#chatmsgs{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.cm1{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;max-width:80%;font-size:13.5px;word-wrap:break-word}
+.cm2{align-self:flex-end;background:rgba(182,255,46,.12);border-radius:10px;padding:7px 10px;max-width:80%;font-size:13.5px;word-wrap:break-word}
+#chatsend{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+#chatsend input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:9px 10px;font-size:13.5px}
+#chatsend button{background:var(--acc);color:#060606;border:none;border-radius:9px;padding:9px 14px;font-weight:800;cursor:pointer}
+.cbadge{background:var(--red);color:#fff;border-radius:999px;font-size:10px;font-weight:800;padding:1px 6px;margin-left:4px}
 .phead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;position:sticky;top:0;background:var(--panel);z-index:2}
 .phead h3{font-size:13px;letter-spacing:.8px;color:var(--mut);font-weight:700}
 .phead .cnt{margin-left:auto;font-size:11px;color:var(--mut)}
@@ -341,6 +358,7 @@ body[data-role="respond"] #rview{display:flex}
   <button data-v="map">Map</button>
   <button data-v="units">Units</button>
   <button data-v="personnel">People</button>
+  <button data-v="chat">Chat <span id="chatbadge" class="cbadge" hidden></span></button>
   <button data-v="archive">Archive</button>
 </nav>
 
@@ -354,6 +372,17 @@ body[data-role="respond"] #rview{display:flex}
   <section class="pane" id="mid"><iframe id="pmap" title="PXTH dispatch map" allow="geolocation"></iframe><button class="popbtn" data-pop="map" id="popmap" style="position:absolute;top:10px;left:10px;z-index:5;width:auto;padding:0 10px;font-size:13px;font-weight:700">&#10697; Map</button></section>
   <section class="pane" id="right">
     <div id="archwrap"><div class="phead"><h3>CALL ARCHIVE</h3><div class="cnt" id="acnt"></div></div><div style="padding:0 12px 8px"><input id="archq" placeholder="Search closed calls: id, address, name, notes, incident #" style="width:100%"></div><div id="archlist"></div></div>
+    <div id="chatwrap">
+      <div class="phead"><h3>VISITOR CHAT</h3><div class="cnt" id="chatcnt"></div></div>
+      <div id="chatbody">
+        <div id="chatlist"></div>
+        <div id="chatthread" style="display:none">
+          <div class="phead" style="border-bottom:1px solid var(--line)"><button id="chatback" class="chatback" type="button">&larr;</button><h3 id="chatwho" style="font-size:14px">Chat</h3><div class="cnt" id="chatcid"></div></div>
+          <div id="chatmsgs"></div>
+          <div id="chatsend"><input id="chatreply" placeholder="Reply to visitor..." maxlength="500"><button id="chatsendbtn" type="button">Send</button></div>
+        </div>
+      </div>
+    </div>
     <div class="phead">
       <h3>ACTIVE CALLS</h3>
       <select id="sortSel" title="Sort calls">
@@ -1259,7 +1288,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');if(v==='personnel')renderPeople();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');if(v==='personnel')renderPeople();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -1655,6 +1684,43 @@ function recSmForm(t,e){
 function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){toast('Photo too large');return;}var rd=new FileReader();rd.onload=function(){var fin=function(dataurl){api('/api/cad/action',{kind:'recph',rkey:RF.key,eid:RF.eid,mime:'image/jpeg',data:dataurl}).then(function(j){if(j.ok){toast('Photo saved');recFileLoad();if(CVID)loadCallRecs(CVID);}else toast(j.error||'Could not save photo');});};var img=new Image();img.onload=function(){var mx=1280,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);fin(cv.toDataURL('image/jpeg',0.72));};img.onerror=function(){fin(String(rd.result));};img.src=rd.result;};rd.readAsDataURL(f);}
 /* ===== CAD messaging ===== */
 var MSGDATA=null,MSGSEEN=null,MSGUSERS=null,MSGOPEN=false,MSGPEER='';
+var CHAT={t:[],open:'',seen:null};
+function chatTick(){if(!ME)return;fetch(API+'/api/chat/recent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json()}).then(function(j){
+  if(!j||!j.ok)return;
+  if(CHAT.seen===null){CHAT.seen={};j.messages.forEach(function(m){CHAT.seen[m.id]=1});}
+  var fresh=j.messages.filter(function(m){return m.from==='visitor'&&!CHAT.seen[m.id]});
+  if(fresh.length){fresh.forEach(function(m){CHAT.seen[m.id]=1});playSnd('sndM');}
+  var b=$('chatbadge'),u=j.unread||0;if(b){b.hidden=!u;b.textContent=u>9?'9+':String(u);}
+  CHAT.t=j.messages;chatRenderList();chatThreadRefresh();
+}).catch(function(){});}
+function chatGroups(){var by={};CHAT.t.forEach(function(m){(by[m.cid]=by[m.cid]||[]).push(m)});return by;}
+function chatRenderList(){var L=$('chatlist');if(!L)return;
+  var by=chatGroups(),h='',n=0;
+  Object.keys(by).forEach(function(cid){var a=by[cid],last=a[a.length-1];n++;
+    var nm='';a.forEach(function(m){if(!nm&&m.from==='visitor'&&m.name)nm=m.name;});
+    var un=a.some(function(m){return m.from==='visitor'&&m.status==='new'});
+    h+='<div class="chatitem" data-cid="'+esc(cid)+'"><div class="r1"><b>'+esc(nm||('Visitor '+cid.slice(-4).toUpperCase()))+'</b><span class="cid">'+esc(cid)+'</span>'+(un?'<span class="chatnew">NEW</span>':'')+'</div><div class="cm">'+esc(last.text)+'</div></div>';
+  });
+  L.innerHTML=h||'<div class="empty">No visitor chats yet. Visitor messages from axxpoc.com show up here.</div>';
+  var c=$('chatcnt');if(c)c.textContent=n+' thread'+(n===1?'':'s');
+}
+function chatThreadRefresh(){if(!CHAT.open)return;var by=chatGroups(),a=by[CHAT.open];if(a)chatRenderMsgs(a);}
+function chatRenderMsgs(a){var M=$('chatmsgs');if(!M)return;M.innerHTML='';
+  a.forEach(function(m){var d=document.createElement('div');d.className='cm'+(m.from==='visitor'?'1':'2');d.textContent=m.text;M.appendChild(d);});
+  M.scrollTop=M.scrollHeight;}
+function chatOpen(cid){CHAT.open=cid;$('chatlist').style.display='none';$('chatthread').style.display='flex';
+  var nm='';CHAT.t.forEach(function(m){if(!nm&&m.from==='visitor'&&m.name)nm=m.name;});
+  $('chatwho').textContent=nm||('Visitor '+cid.slice(-4).toUpperCase());$('chatcid').textContent=cid;
+  chatThreadRefresh();
+  fetch(API+'/api/chat/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(){chatTick();}).catch(function(){});}
+function chatBack(){$('chatthread').style.display='none';$('chatlist').style.display='';CHAT.open='';chatRenderList();}
+$('chatlist').onclick=function(e){var c=e.target.closest('.chatitem');if(c)chatOpen(c.getAttribute('data-cid'));};
+$('chatback').onclick=chatBack;
+function chatSend(){var t=$('chatreply').value.trim();if(!t||!CHAT.open)return;$('chatreply').value='';
+  api('/api/chat/reply',{cid:CHAT.open,text:t}).then(function(j){if(j&&j.ok){chatTick();chatThreadRefresh();}else{toast((j&&j.error)||'Reply failed');}}).catch(function(){toast('Reply failed');});}
+$('chatsendbtn').onclick=chatSend;
+$('chatreply').addEventListener('keydown',function(e){if(e.key==='Enter')chatSend();});
+setInterval(chatTick,10000);
 function msgPoll(){if(!ME)return;api('/api/cad/action',{kind:'msgsin'}).then(function(j){if(!j.ok)return;MSGDATA=j;var ib=(j.inbox||[]);if(MSGSEEN===null){MSGSEEN={};ib.forEach(function(m){MSGSEEN[m.id]=1;});}var fresh=ib.filter(function(m){return !MSGSEEN[m.id];});if(fresh.length){fresh.forEach(function(m){MSGSEEN[m.id]=1;});if(!MSGOPEN)playSnd('sndM');}var b=$('msgBadge'),n=j.unread||0;if(b){b.textContent=n>9?'9+':String(n);b.hidden=!n;}if(MSGOPEN)msgRender();});}
 function msgThreads(){var me=(ME&&ME.e)||'';var map={},order=[];(MSGDATA.inbox||[]).concat(MSGDATA.sent||[]).forEach(function(m){var p=m.from===me?m.to:m.from;if(!p)return;if(!map[p]){map[p]={peer:p,last:m,un:0,n:0};order.push(p);}map[p].n++;if(m.at>(map[p].last.at||0))map[p].last=m;if(m.from!==me&&!m.rd)map[p].un++;});order.sort(function(a,b){return (map[b].last.at||0)-(map[a].last.at||0);});return order.map(function(p){return map[p];});}
 function msgName(p){var nm=p;if(MSGUSERS){var u=MSGUSERS.filter(function(x){return x.e===p;})[0];if(u&&u.n)nm=u.n+(u.ag?' · '+u.ag:'');}return nm;}

@@ -552,7 +552,7 @@ body[data-role="respond"] #rview{display:flex}
       <button class="abtn" data-rk="any">Everything</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:6px">
-      <input id="rmq" autocomplete="off" placeholder="Search a person by name…" style="flex:1">
+      <input id="rmq" autocomplete="off" placeholder="Full name (as on ID)…" style="flex:1">
       <button class="abtn grn" id="rmgo">Search</button>
     </div>
     <div class="gerr" id="rmerr"></div>
@@ -1193,7 +1193,7 @@ $('cvx').onclick=closeCallScreen;
 $('cvTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;CVTAB=t.getAttribute('data-t');document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderCallScreen();};
 $('svTabs').onclick=function(e){var t=e.target.closest('button');if(!t)return;SVTAB=t.getAttribute('data-t');document.querySelectorAll('#svTabs button').forEach(function(b){b.classList.toggle('on',b===t);});renderSearchFields();};
 function renderSearchFields(){
-  var f=SVTAB==='subject'?[['sn','NAME'],['sdob','DATE OF BIRTH'],['sdl','DRIVER LICENSE #'],['sst','STATE']]:SVTAB==='vehicle'?[['vp','LICENSE PLATE'],['vvin','VIN'],['vmk','MAKE'],['vmd','MODEL'],['sst','STATE']]:[['sa','ADDRESS / CROSS STREETS'],['sst','STATE']];
+  var f=SVTAB==='subject'?[['sn','FULL NAME (AS ON ID)'],['sdob','DATE OF BIRTH'],['sdl','DRIVER LICENSE #'],['sst','STATE']]:SVTAB==='vehicle'?[['vp','LICENSE PLATE'],['vvin','VIN'],['vmk','MAKE'],['vmd','MODEL'],['sst','STATE']]:[['sa','ADDRESS / CROSS STREETS'],['sst','STATE']];
   $('svFields').innerHTML=f.map(function(x){return '<div class="full"><label>'+x[1]+'</label><input id="sv-'+x[0]+'"></div>';}).join('');
 }
 function recLine(e,rkey){
@@ -1268,7 +1268,7 @@ $('svGo').onclick=function(){
   });
 };
 /* ===== call screen: add person/vehicle/address + record links ===== */
-var NAF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['inv','INVOLVEMENT','sel'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','DESCRIPTION / NOTES'],['lk','LINKED ADDRESS','lk:address']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['lk','LINKED PERSON (OWNER)','lk:subject']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
+var NAF={subject:[['fn','FULL NAME (AS ON ID)'],['inv','INVOLVEMENT','sel'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','DESCRIPTION / NOTES'],['lk','LINKED ADDRESS','lk:address']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['lk','LINKED PERSON (OWNER)','lk:subject']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
 var NALKIND=null,NALKKEY='';
 function naOpen(k){
   NALKIND=k;NALKKEY='';
@@ -1300,7 +1300,7 @@ function naOpen(k){
   $('na-go').onclick=function(){
     var g=function(i){var el=document.getElementById('na-'+i);return el?el.value.trim():'';};
     var b={kind:'recsave',rkind:NALKIND,callId:CVID},err='';
-    if(NALKIND==='subject'){b.fn=g('fn');b.mn=g('mn');b.ln=g('ln');if(!b.fn&&!b.ln)err='First or last name is required';b.inv=g('inv');b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');b.adrn=g('lk');b.adk=NALKKEY;}
+    if(NALKIND==='subject'){b.n=g('fn');var p=g('fn').split(/\s+/).filter(Boolean);b.fn=p[0]||'';b.mn=p.length>2?p.slice(1,p.length-1).join(' '):'';b.ln=p.length>1?p[p.length-1]:'';if(!b.fn)err='Full name is required';b.inv=g('inv');b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');b.adrn=g('lk');b.adk=NALKKEY;}
     else if(NALKIND==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.yr=g('yr');b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.dm=g('dm');b.note=g('note');b.ownn=g('lk');b.ownk=NALKKEY;}
     else if(NALKIND==='business'){b.n=g('n');if(!b.n)err='Business name is required';b.t=g('t');b.tel=g('tel');b.em=g('em');b.web=g('web');b.addr=g('addr');b.ownn=g('ownn');b.note=g('note');b.adrn=g('lk');b.adk=NALKKEY;}
     else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.st=g('st');b.note=g('note');}
@@ -1312,7 +1312,7 @@ function naOpen(k){
 $('svAddBtns').onclick=function(e){var t=e.target.closest('button');if(!t)return;naOpen(t.getAttribute('data-k'));};
 /* ===== shared records popup (header, works on every page) ===== */
 var RMTAB='subject';
-var RMF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
+var RMF={subject:[['fn','FULL NAME (AS ON ID)'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
 function rmSetTab(k){RMTAB=k;
   document.querySelectorAll('#recm [data-rk]').forEach(function(b){b.style.borderColor=(k===b.getAttribute('data-rk'))?'var(--acc)':'var(--line)';});
   $('rmq').placeholder=k==='subject'?'Search a person by name…':k==='vehicle'?'Search by plate or VIN…':k==='business'?'Search a business name…':k==='any'?'Search anything: name, plate, address, case #, notes…':'Search an address…';
@@ -1365,7 +1365,7 @@ function rmForm(k){
   $('rmf-go').onclick=function(){
     var g=function(i){var el=document.getElementById('rmf-'+i);return el?el.value.trim():'';};
     var b={kind:'recsave',rkind:k},err='';
-    if(k==='subject'){b.fn=g('fn');b.mn=g('mn');b.ln=g('ln');if(!b.fn&&!b.ln)err='First or last name is required';b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');}
+    if(k==='subject'){b.n=g('fn');var p=g('fn').split(/\s+/).filter(Boolean);b.fn=p[0]||'';b.mn=p.length>2?p.slice(1,p.length-1).join(' '):'';b.ln=p.length>1?p[p.length-1]:'';if(!b.fn)err='Full name is required';b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');}
     else if(k==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.yr=g('yr');b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.dm=g('dm');b.note=g('note');}
     else if(k==='business'){b.n=g('n');if(b.n.length<2)err='Business name is required';b.t=g('t');b.tel=g('tel');b.em=g('em');b.web=g('web');b.addr=g('addr');b.ownn=g('ownn');b.st=g('st');b.note=g('note');}
     else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.st=g('st');b.note=g('note');}
@@ -1458,14 +1458,14 @@ function recFileWire(t,e){
 }
 function recEditForm(t,e){
   var w=$('rfEditWrap');if(!w)return;w.hidden=false;
-  var F={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES'],['adrn','ADDRESS (TEXT)']],
+  var F={subject:[['fn','FULL NAME (AS ON ID)'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES'],['adrn','ADDRESS (TEXT)']],
          vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['ownn','OWNER (NAME)']],
          address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]}[t];
-  w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">EDIT FILE</div><div class="fgrid">'+F.map(function(f){return '<div class="'+(['fn','addr','plate','vin','dm'].indexOf(f[0])>=0?'full':'half')+'"><label>'+esc(f[1])+'</label><input id="rfe-'+f[0]+'" value="'+esc(e[f[0]]||'')+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rfe-err"></div><div class="mrow"><button class="mbtn mgo" id="rfe-save">Save changes</button> <button class="abtn" id="rfe-x">Cancel</button></div>';
+  w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">EDIT FILE</div><div class="fgrid">'+F.map(function(f){var v=(t==='subject'&&f[0]==='fn')?[(e.fn||''),(e.mn||''),(e.ln||'')].join(' ').trim():(e[f[0]]||'');return '<div class="'+(['fn','addr','plate','vin','dm'].indexOf(f[0])>=0?'full':'half')+'"><label>'+esc(f[1])+'</label><input id="rfe-'+f[0]+'" value="'+esc(v)+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rfe-err"></div><div class="mrow"><button class="mbtn mgo" id="rfe-save">Save changes</button> <button class="abtn" id="rfe-x">Cancel</button></div>';
   $('rfe-save').onclick=function(){
     var b={kind:'recupd',rkind:t,rkey:RF.key,eid:RF.eid},err='';
     F.forEach(function(f){b[f[0]]=$('rfe-'+f[0]).value.trim();});
-    if(t==='subject'){if(!b.fn&&!b.ln&&!b.mn)err='First or last name is required';}
+    if(t==='subject'){b.n=b.fn;var p=b.fn.split(/\s+/).filter(Boolean);b.fn=p[0]||'';b.mn=p.length>2?p.slice(1,p.length-1).join(' '):'';b.ln=p.length>1?p[p.length-1]:'';if(!b.fn)err='Full name is required';}
     else if(t==='vehicle'){if(!b.plate&&!b.vin)err='Enter a plate or a VIN';}
     else if(t==='business'){if(!b.n)err='Business name is required';}
     else{if(b.addr.length<5)err='Address is required';}

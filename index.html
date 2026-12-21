@@ -111,8 +111,8 @@ body[data-v="archive"] #archwrap{display:flex}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
-#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on,#imodal.on{display:flex}
+#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal,#msgm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on,#imodal.on,#msgm.on{display:flex}
 #emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
 #umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:16px;outline:none}
@@ -332,6 +332,7 @@ body[data-role="respond"] #rview{display:flex}
   <div id="brand"><b>RSPN</b><small id="agn">Axx Public Operations Center</small></div>
   <div id="clock">--:--:--</div>
   <button class="icobtn" id="recbtn" aria-label="Shared records" title="Shared records"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.35-4.35"/></svg></button>
+  <button class="icobtn" id="msgbtn" aria-label="Messages" title="Messages" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="msgBadge" hidden style="position:absolute;top:1px;right:1px;background:#ff4d4d;color:#fff;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
   <button id="acctbtn"><span class="av" id="av">A</span><span class="lbl">Account</span></button>
 </header>
 
@@ -547,6 +548,8 @@ body[data-role="respond"] #rview{display:flex}
       <button class="abtn" data-rk="subject">Person</button>
       <button class="abtn" data-rk="vehicle">Vehicle</button>
       <button class="abtn" data-rk="address">Address</button>
+      <button class="abtn" data-rk="business">Business</button>
+      <button class="abtn" data-rk="any">Everything</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:6px">
       <input id="rmq" autocomplete="off" placeholder="Search a person by name…" style="flex:1">
@@ -558,6 +561,7 @@ body[data-role="respond"] #rview{display:flex}
       <button class="abtn" data-radd="subject">+ Add person</button>
       <button class="abtn" data-radd="vehicle">+ Add vehicle</button>
       <button class="abtn" data-radd="address">+ Add address</button>
+      <button class="abtn" data-radd="business">+ Add business</button>
     </div>
     <div id="rmform" hidden style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"></div>
     <div class="mrow" style="margin-top:10px"><button class="mbtn" id="rmClose">Close window</button></div>
@@ -615,10 +619,23 @@ body[data-role="respond"] #rview{display:flex}
 
 <div id="pickov" style="display:none;position:fixed;inset:0;background:#060606;z-index:300;flex-direction:column"><div style="height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b style="color:#b6ff2e;letter-spacing:.5px;font-size:14px">RSPN</b><span style="font-size:11.5px;color:#93a184;text-transform:uppercase;letter-spacing:.8px">Pick call location</span><span style="font-size:11.5px;color:#93a184;margin-left:auto">tap or press-and-hold the spot</span><button id="pickDone" style="background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Done</button></div><iframe id="pickfr" style="flex:1;border:0;width:100%" allow="geolocation"></iframe></div>
 <div id="attov" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:20px"><button id="attX" style="position:absolute;top:14px;right:14px;background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:10px 16px;font-weight:700">Close</button><div id="attbox" style="max-width:min(92vw,720px);max-height:82vh"></div></div>
+<div id="msgm">
+  <div class="mcard" style="max-height:84vh;display:flex;flex-direction:column">
+    <div class="mtop"><h3>MESSAGES</h3></div>
+    <div id="msgList" style="overflow:auto;flex:1;min-height:120px"></div>
+    <div id="msgThread" hidden style="overflow:auto;flex:1;min-height:120px"></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><input id="msgTo" autocomplete="off" placeholder="To: name or email" style="width:44%"><input id="msgTxt" placeholder="Type a message…" style="flex:1"><button class="abtn grn" id="msgSendBtn">Send</button></div>
+    <div id="msgPick" style="display:none;max-height:130px;overflow:auto"></div>
+    <div class="gerr" id="msgErr"></div>
+    <div class="mrow" style="margin-top:10px"><button class="mbtn" id="msgClose">Close window</button></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
   <audio id="sndA" src="sounds/assigned.mp3" preload="auto"></audio>
   <audio id="sndU" src="sounds/updated.mp3" preload="auto"></audio>
+  <audio id="sndM" src="sounds/msg.mp3" preload="auto"></audio>
 <script>
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 try{var H=location.hash||'';if(H.indexOf('#tok=')===0){var hp=decodeURIComponent(H.slice(5)).split('|');localStorage.setItem('cad_tok',hp[0]||'');localStorage.setItem('cad_me',JSON.stringify({name:hp[1]||'',email:hp[2]||'',roles:(hp[3]||'').split(',').filter(Boolean),agency:hp[4]||'',agencyName:hp[4]||''}));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
@@ -675,7 +692,7 @@ function postToken(){var f=$('pmap');if(!f)return;if(!f.getAttribute('src')){set
 function ensureMap(){var f=$('pmap');if(!f.getAttribute('src')){f.src=MAPURL;f.onload=function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:duname()},'*');}catch(e){}};setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'token',token:TOK,uname:duname()},'*');}catch(e){}},1500);setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},2400);return true;}return false;}
 
 /* state */
-function load(){api('/api/cad/state').then(function(j){
+function load(){msgPoll();api('/api/cad/state').then(function(j){
   if(!j.ok){if(j._s===401)signOut();return;}
   ME=Object.assign({},j.me||{},ME?{name:ME.name,email:ME.email}:{});
   if(j.me&&j.me.name){ME.name=j.me.name;ME.roles=j.me.roles;ME.agency=j.me.agency;$('agn').textContent=$('agn').textContent||j.me.agency;}
@@ -1158,11 +1175,11 @@ $('nuAdd').onclick=function(){
 var CVID=null,CVTAB='subject',SVTAB='subject',CVRECS=[],GEOSENT={};
 var CVFP='',CVFA='',CVRECN=-1,SNDSELF={};
 var SNDPEND=null;function playSnd(id){try{var a=document.getElementById(id);if(!a)return;a.currentTime=0;a.volume=1;var p=a.play();if(p&&p.then)p.then(function(){SNDPEND=null;}).catch(function(){SNDPEND=id;});}catch(e){}}
-var SNDUN=false;function sndUn(){if(!SNDUN){SNDUN=true;['sndA','sndU'].forEach(function(i){var a=document.getElementById(i);if(!a)return;try{a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;}).catch(function(){a.muted=false;});}catch(e){a.muted=false;}});}if(SNDPEND){var id2=SNDPEND;SNDPEND=null;setTimeout(function(){playSnd(id2);},60);}}
+var SNDUN=false;function sndUn(){if(!SNDUN){SNDUN=true;['sndA','sndU','sndM'].forEach(function(i){var a=document.getElementById(i);if(!a)return;try{a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;}).catch(function(){a.muted=false;});}catch(e){a.muted=false;}});}if(SNDPEND){var id2=SNDPEND;SNDPEND=null;setTimeout(function(){playSnd(id2);},60);}}
 document.addEventListener('click',sndUn,true);document.addEventListener('touchstart',sndUn,true);document.addEventListener('pointerdown',sndUn,true);document.addEventListener('keydown',sndUn,true);
 function callFp(c){return [((c.notesLog||[]).length),((c.atts||[]).length),(c.notes||''),((c.assigned||[]).join(',')),(c.status||'')].join('|');}
-var RECF={subject:[['n','NAME (FIRST + LAST)'],['inv','INVOLVEMENT'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
-var RECLBL={subject:'People',vehicle:'Vehicles',address:'Addresses'};
+var RECF={subject:[['n','NAME (FIRST + LAST)'],['inv','INVOLVEMENT'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
+var RECLBL={subject:'People',vehicle:'Vehicles',address:'Addresses',business:'Businesses'};
 function curCV(){return (ST&&ST.calls||[]).filter(function(x){return x.id===CVID;})[0]||null;}
 function openCallScreen(id){CVID=id;CVTAB='subject';document.querySelectorAll('#cvTabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')==='subject');});renderSearchFields();$('cview').hidden=false;renderCallScreen();loadCallRecs(id);var c0=curCV();CVFP=c0?callFp(c0):'';CVFA=c0?((c0.assigned||[]).join(',')):'';CVRECN=-1;}
 function closeCallScreen(){CVID=null;$('cview').hidden=true;}
@@ -1178,6 +1195,7 @@ function recLine(e,rkey){
   var v=[];
   if(e.k==='subject'){v.push(['Name',e.n]);if(e.inv)v.push(['Involvement',e.inv]);if(e.dob)v.push(['DOB',e.dob]);if(e.dl)v.push(['DL #',e.dl]);if(e.st)v.push(['State',e.st]);if(e.desc)v.push(['Notes',e.desc]);if(e.adrn)v.push(['Linked address',e.adrn]);}
   else if(e.k==='vehicle'){if(e.plate)v.push(['Plate',e.plate]);if(e.vin)v.push(['VIN',e.vin]);if(e.mk)v.push(['Make',e.mk]);if(e.md)v.push(['Model',e.md]);if(e.cl)v.push(['Color',e.cl]);if(e.st)v.push(['State',e.st]);if(e.note)v.push(['Notes',e.note]);if(e.ownn)v.push(['Linked person',e.ownn]);}
+  else if(e.k==='business'){v.push(['Business',e.n]);if(e.t)v.push(['Type',e.t]);if(e.tel)v.push(['Phone',e.tel]);if(e.web)v.push(['Website',e.web]);if(e.addr)v.push(['Address',e.addr]);if(e.ownn)v.push(['Owner',e.ownn]);if(e.note)v.push(['Notes',e.note]);}
   else{v.push(['Address',e.addr]);if(e.st)v.push(['State',e.st]);if(e.note)v.push(['Notes',e.note]);}
   var m=(e.ag?esc(e.ag):'')+(e.call?' · on call '+esc(e.call):'')+(e.at?' · '+ago(e.at)+' ago':'');
   return '<div class="recent" data-rfopen="1" data-rfkey="'+esc(rkey||'')+'" data-rfeid="'+esc(e.id)+'" style="cursor:pointer">'+v.map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('')+'<div class="rm">'+m+'</div><div class="rm" style="color:var(--acc)">Open file</div></div>';
@@ -1245,7 +1263,7 @@ $('svGo').onclick=function(){
   });
 };
 /* ===== call screen: add person/vehicle/address + record links ===== */
-var NAF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['inv','INVOLVEMENT','sel'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','DESCRIPTION / NOTES'],['lk','LINKED ADDRESS','lk:address']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['lk','LINKED PERSON (OWNER)','lk:subject']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
+var NAF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['inv','INVOLVEMENT','sel'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','DESCRIPTION / NOTES'],['lk','LINKED ADDRESS','lk:address']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['lk','LINKED PERSON (OWNER)','lk:subject']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
 var NALKIND=null,NALKKEY='';
 function naOpen(k){
   NALKIND=k;NALKKEY='';
@@ -1257,7 +1275,7 @@ function naOpen(k){
     else ctl='<input id="na-'+f[0]+'">';
     return '<div class="full"><label>'+f[1]+'</label>'+ctl+'</div>';
   }).join('');
-  $('svAddForm').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">ADD '+(k==='subject'?'PERSON':k==='vehicle'?'VEHICLE':'ADDRESS')+' TO SHARED RECORDS + THIS CALL</div><div class="fgrid">'+fs+'</div><div class="gerr" id="na-err"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="na-go">Save &amp; add to call</button> <button class="abtn" id="na-x">Cancel</button></div>';
+  $('svAddForm').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">ADD '+(k==='subject'?'PERSON':k==='vehicle'?'VEHICLE':k==='business'?'BUSINESS':'ADDRESS')+' TO SHARED RECORDS + THIS CALL</div><div class="fgrid">'+fs+'</div><div class="gerr" id="na-err"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="na-go">Save &amp; add to call</button> <button class="abtn" id="na-x">Cancel</button></div>';
   $('svAddForm').hidden=false;
   if(SVTAB===k){var map={sn:'na-n',sdob:'na-dob',sdl:'na-dl',vp:'na-plate',vvin:'na-vin',sa:'na-addr',sst:'na-st'};for(var sk in map){var a1=document.getElementById(sk),a2=document.getElementById(map[sk]);if(a1&&a2&&!a2.value)a2.value=a1.value;}}
   var lkel=document.getElementById('na-lk');
@@ -1266,7 +1284,7 @@ function naOpen(k){
     var q=lkel.value.trim(),out=document.getElementById('na-lkOut');if(!out)return;
     var min=(NALKIND==='subject')?5:2;
     if(q.length<min){out.innerHTML='';return;}
-    var tq={kind:'recsearch',rkind:(NALKIND==='subject'?'address':'subject')};if(NALKIND==='subject')tq.addr=q;else tq.n=q;
+    var isA=(NALKIND==='subject'||NALKIND==='business');var tq={kind:'recsearch',rkind:isA?'address':'subject'};if(isA)tq.addr=q;else tq.n=q;
     api('/api/cad/action',tq).then(function(j){
       if(!j.ok||NALKIND===null)return;
       var o='';(j.hits||[]).slice(0,5).forEach(function(r){(r.entries||[]).slice(0,2).forEach(function(e){var lbl=e.k==='address'?e.addr:e.n;if(!lbl)return;o+='<button class="abtn" data-lkk="'+esc(r.key)+'" data-lkn="'+esc(lbl)+'" style="margin:3px 6px 0 0;font-size:11.5px;padding:5px 9px">'+esc(lbl)+'</button>';});});
@@ -1279,6 +1297,7 @@ function naOpen(k){
     var b={kind:'recsave',rkind:NALKIND,callId:CVID},err='';
     if(NALKIND==='subject'){b.fn=g('fn');b.mn=g('mn');b.ln=g('ln');if(!b.fn&&!b.ln)err='First or last name is required';b.inv=g('inv');b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');b.adrn=g('lk');b.adk=NALKKEY;}
     else if(NALKIND==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.yr=g('yr');b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.dm=g('dm');b.note=g('note');b.ownn=g('lk');b.ownk=NALKKEY;}
+    else if(NALKIND==='business'){b.n=g('n');if(!b.n)err='Business name is required';b.t=g('t');b.tel=g('tel');b.em=g('em');b.web=g('web');b.addr=g('addr');b.ownn=g('ownn');b.note=g('note');b.adrn=g('lk');b.adk=NALKKEY;}
     else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.st=g('st');b.note=g('note');}
     $('na-err').textContent=err;if(err)return;
     api('/api/cad/action',b).then(function(j){if(j.ok){toast('Saved to shared records and added to '+CVID);$('svAddForm').hidden=true;$('svAddForm').innerHTML='';loadCallRecs(CVID);}else $('na-err').textContent=j.error||'Could not save';});
@@ -1288,10 +1307,10 @@ function naOpen(k){
 $('svAddBtns').onclick=function(e){var t=e.target.closest('button');if(!t)return;naOpen(t.getAttribute('data-k'));};
 /* ===== shared records popup (header, works on every page) ===== */
 var RMTAB='subject';
-var RMF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]};
+var RMF={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
 function rmSetTab(k){RMTAB=k;
   document.querySelectorAll('#recm [data-rk]').forEach(function(b){b.style.borderColor=(k===b.getAttribute('data-rk'))?'var(--acc)':'var(--line)';});
-  $('rmq').placeholder=k==='subject'?'Search a person by name…':k==='vehicle'?'Search by plate or VIN…':'Search an address…';
+  $('rmq').placeholder=k==='subject'?'Search a person by name…':k==='vehicle'?'Search by plate or VIN…':k==='business'?'Search a business name…':k==='any'?'Search anything: name, plate, address, case #, notes…':'Search an address…';
   $('rmout').innerHTML='';$('rmerr').textContent='';
 }
 $('recbtn').onclick=rmOpen;
@@ -1303,10 +1322,13 @@ document.querySelectorAll('#recm [data-rk]').forEach(function(b){b.onclick=funct
 $('rmgo').onclick=function(){
   var q=$('rmq').value.trim();
   if(!q){$('rmerr').textContent='Enter something to search';return;}
-  var b={kind:'recsearch',rkind:RMTAB};
+  var b;
+  if(RMTAB==='any'){if(q.length<2){$('rmerr').textContent='Type at least 2 characters';return;}b={kind:'recany',q:q};}
+  else{b={kind:'recsearch',rkind:RMTAB};
   if(RMTAB==='subject'){b.n=q;}
   else if(RMTAB==='vehicle'){b.plate=q;b.vin=q;b.mk=q;b.md=q;}
-  else{b.addr=q;}
+  else if(RMTAB==='business'){b.n=q;}
+  else{b.addr=q;}}
   $('rmerr').textContent='';$('rmout').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
   api('/api/cad/action',b).then(function(j){
     if(!j.ok){$('rmerr').textContent=j.error||'Search failed';$('rmout').innerHTML='';return;}
@@ -1322,7 +1344,7 @@ $('rmq').onkeydown=function(e){if(e.key==='Enter'){$('rmgo').onclick();}};
 document.querySelectorAll('#recm [data-radd]').forEach(function(b){b.onclick=function(){rmForm(b.getAttribute('data-radd'));};});
 function rmForm(k){
   var f=RMF[k];
-  $('rmform').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">ADD '+(k==='subject'?'PERSON':k==='vehicle'?'VEHICLE':'ADDRESS')+' TO SHARED RECORDS</div><div class="fgrid">'+f.map(function(x){return '<div class="'+((x[0]==='fn'||x[0]==='ln'||x[0]==='addr'||x[0]==='plate'||x[0]==='vin'||x[0]==='dm')?'full':'half')+'"><label>'+esc(x[1])+'</label><input id="rmf-'+esc(x[0])+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rmf-err"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="rmf-go">Save to shared records</button> <button class="abtn" id="rmf-x">Cancel</button></div>';
+  $('rmform').innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">ADD '+(k==='subject'?'PERSON':k==='vehicle'?'VEHICLE':k==='business'?'BUSINESS':'ADDRESS')+' TO SHARED RECORDS</div><div class="fgrid">'+f.map(function(x){return '<div class="'+((x[0]==='fn'||x[0]==='ln'||x[0]==='addr'||x[0]==='plate'||x[0]==='vin'||x[0]==='dm')?'full':'half')+'"><label>'+esc(x[1])+'</label><input id="rmf-'+esc(x[0])+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rmf-err"></div><div class="mrow" style="margin-top:8px"><button class="mbtn mgo" id="rmf-go">Save to shared records</button> <button class="abtn" id="rmf-x">Cancel</button></div>';
   $('rmform').hidden=false;
   $('rmf-go').onclick=function(){
     var g=function(i){var el=document.getElementById('rmf-'+i);return el?el.value.trim():'';};
@@ -1337,7 +1359,7 @@ function rmForm(k){
 }
 /* ===== record files (person / vehicle / address) ===== */
 var RF={key:'',eid:'',t:'',e:null},RFSTACK=[];
-function recTitle(t,e){return t==='subject'?(e.n||'person'):(t==='vehicle')?(e.plate||e.vin||'vehicle'):(e.addr||'address');}
+function recTitle(t,e){return t==='subject'?(e.n||'person'):(t==='vehicle')?(e.plate||e.vin||'vehicle'):(t==='business')?(e.n||'business'):(e.addr||'address');}
 function recCallsOf(e){var out=[],seen={};((e.calls||[]).concat(e.call?[e.call]:[])).forEach(function(x){if(x&&!seen[x]){seen[x]=1;out.push(x);}});return out;}
 function recFileOpen(k,eid){if(!k)return;if(RF.key)RFSTACK.push({key:RF.key,eid:RF.eid});else RFSTACK=[];RF.key=k;RF.eid=eid||'';$('recf').classList.add('on');recFileLoad();}
 function recFileClose(){$('recf').classList.remove('on');RF={key:'',eid:'',t:'',e:null};RFSTACK=[];}
@@ -1353,7 +1375,7 @@ function recFileLoad(){
     $('rfBack').hidden=!RFSTACK.length;
     if(!e){$('rfTitle').textContent='RECORD FILE';$('rfBody').innerHTML='<div class="empty" style="padding:14px">This file has no entries.</div>';return;}
     RF.t=j.t;RF.eid=e.id;RF.e=e;
-    $('rfTitle').textContent=(j.t==='subject'?'PERSON FILE':j.t==='vehicle'?'VEHICLE FILE':'ADDRESS FILE');
+    $('rfTitle').textContent=(j.t==='subject'?'PERSON FILE':j.t==='vehicle'?'VEHICLE FILE':j.t==='business'?'BUSINESS FILE':'ADDRESS FILE');
     $('rfBody').innerHTML=recFileHtml(j.t,e,es.filter(function(x){return x.id!==e.id;}));
     recFileWire(j.t,e);recPhotoFill();recFileLinks();
   });
@@ -1371,16 +1393,27 @@ function recFileHtml(t,e,prev){
   var rows=[];
   if(t==='subject'){rows.push(['Full name',e.n],['First name',e.fn],['Middle name',e.mn],['Last name',e.ln],['Involvement',e.inv],['DOB',e.dob],['DL #',e.dl],['State',e.st],['Height',e.ht],['Sex',e.sx],['Eyes',e.ey],['Hair',e.hr],['Markings',e.dm],['Notes',e.desc],['Address on file',e.adrn]);}
   else if(t==='vehicle'){rows.push(['Plate',e.plate],['VIN',e.vin],['Year',e.yr],['Make',e.mk],['Model',e.md],['Color',e.cl],['State',e.st],['Characteristics',e.dm],['Notes',e.note],['Owner (name)',e.ownn]);}
+  else if(t==='business'){rows.push(['Type',e.t],['Phone',e.tel],['Email',e.em],['Website',e.web],['Address',e.addr],['Owner',e.ownn],['State',e.st],['Notes',e.note]);}
   else{rows.push(['Address',e.addr],['State',e.st],['Notes',e.note]);}
   h+=rows.filter(function(p){return p[1];}).map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('');
   var meta=(e.ag?esc(e.ag):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.up?' · edited '+ago(e.up)+' ago':'');
   if(meta)h+='<div class="rm">'+esc(meta)+'</div>';
+  h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">PUBLIC RECORDS</div>';
+  if(e.pubn)h+='<div style="white-space:pre-wrap;word-break:break-word;font-size:12.5px;background:#0c0f08;border:1px solid var(--line);border-radius:12px;padding:12px 14px">'+esc(e.pubn)+'</div>'+(e.publ?'<div style="margin-top:6px"><a href="'+esc(e.publ)+'" target="_blank" rel="noopener" style="color:var(--acc);font-size:12.5px">Source link</a></div>':'');
+  else h+='<div class="rm">None saved yet. Paste a lookup from the county, state or federal sources here.</div>';
+  if(canEd)h+='<button class="abtn" id="rfPubBtn" style="margin-top:6px;font-size:11.5px;padding:5px 9px">'+(e.pubn?'Edit public records':'+ Paste public records')+'</button>';
+  if(t==='subject'||t==='business'){
+    h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">SOCIAL / WEB LINKS</div>';
+    if((e.sm||[]).length)h+=e.sm.map(function(l2){return '<div style="margin:3px 0"><a href="'+esc(l2.u)+'" target="_blank" rel="noopener" style="color:var(--acc);font-size:12.5px;word-break:break-all">'+esc(l2.k||l2.u)+'</a></div>';}).join('');
+    else h+='<div class="rm">None yet.</div>';
+    if(canEd)h+='<button class="abtn" id="rfSmBtn" style="margin-top:6px;font-size:11.5px;padding:5px 9px">'+((e.sm||[]).length?'Edit links':'+ Add social link')+'</button>';
+  }
   var cl=recCallsOf(e);
-  h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">CALLS THIS '+(t==='subject'?'PERSON IS ON':t==='vehicle'?'VEHICLE IS ON':'ADDRESS HAS HAD')+' ('+cl.length+')</div>';
+  h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">CALLS THIS '+(t==='subject'?'PERSON IS ON':t==='vehicle'?'VEHICLE IS ON':t==='business'?'BUSINESS IS ON':'ADDRESS HAS HAD')+' ('+cl.length+')</div>';
   if(cl.length){h+=cl.map(function(cid){var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];var lbl=cid+(c?' · '+(c.notes||c.addr||''):'');return c?'<button class="abtn" data-rfcall="'+esc(cid)+'" style="margin:3px 6px 3px 0">'+esc(lbl.slice(0,60))+'</button>':'<div class="rv"><span class="rt">Call</span> '+esc(cid)+' <span class="mut">(closed)</span></div>';}).join('');}
   else h+='<div class="rm">No calls yet.</div>';
   h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">LINKED RECORDS</div><div id="rfLinks" class="mut" style="font-size:12.5px">Loading…</div>';
-  var kinds=t==='address'?['subject','vehicle']:t==='vehicle'?['subject','vehicle']:['subject','vehicle','address'];
+  var kinds=t==='business'?['subject','vehicle','address','business']:t==='address'?['subject','vehicle','business']:t==='vehicle'?['subject','vehicle','business']:['subject','vehicle','address','business'];
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+(canEd?kinds.map(function(k){return '<button class="abtn" data-rflink="'+k+'" style="font-size:11.5px;padding:5px 9px">+ Link '+esc(RECLBL[k].replace(/s$/,'').toLowerCase())+'</button>';}).join(''):'')+'</div>';
   if(prev.length)h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">EARLIER SAVES ('+prev.length+')</div>'+prev.map(function(p){return '<div class="rm">'+esc((p.ag||'')+(p.at?' · '+ago(p.at)+' ago':'')+(p.call?' · call '+p.call:''))+'</div>';}).join('');
   h+='<div id="rfEditWrap" hidden style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"></div>';
@@ -1404,18 +1437,20 @@ function recFileWire(t,e){
   if(pin)pin.onchange=function(){if(pin.files&&pin.files[0])recPhotoSend(pin.files[0]);};
   document.querySelectorAll('[data-rfcall]').forEach(function(b){b.onclick=function(){var cid=b.getAttribute('data-rfcall');var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];if(c){recFileClose();if(CVID&&CVID!==cid)closeCallScreen();openCallScreen(cid);}else toast('That call is not on the board anymore');};});
   document.querySelectorAll('[data-rflink]').forEach(function(b){b.onclick=function(){recLinkPicker(b.getAttribute('data-rflink'));};});
+  var pb=$('rfPubBtn');if(pb)pb.onclick=function(){recPubForm(t,e);};var sb=$('rfSmBtn');if(sb)sb.onclick=function(){recSmForm(t,e);};
 }
 function recEditForm(t,e){
   var w=$('rfEditWrap');if(!w)return;w.hidden=false;
   var F={subject:[['fn','FIRST NAME'],['mn','MIDDLE NAME'],['ln','LAST NAME'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES'],['adrn','ADDRESS (TEXT)']],
          vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES'],['ownn','OWNER (NAME)']],
-         address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']]}[t];
+         address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]}[t];
   w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">EDIT FILE</div><div class="fgrid">'+F.map(function(f){return '<div class="'+(['fn','addr','plate','vin','dm'].indexOf(f[0])>=0?'full':'half')+'"><label>'+esc(f[1])+'</label><input id="rfe-'+f[0]+'" value="'+esc(e[f[0]]||'')+'" autocomplete="off"></div>';}).join('')+'</div><div class="gerr" id="rfe-err"></div><div class="mrow"><button class="mbtn mgo" id="rfe-save">Save changes</button> <button class="abtn" id="rfe-x">Cancel</button></div>';
   $('rfe-save').onclick=function(){
     var b={kind:'recupd',rkind:t,rkey:RF.key,eid:RF.eid},err='';
     F.forEach(function(f){b[f[0]]=$('rfe-'+f[0]).value.trim();});
     if(t==='subject'){if(!b.fn&&!b.ln&&!b.mn)err='First or last name is required';}
     else if(t==='vehicle'){if(!b.plate&&!b.vin)err='Enter a plate or a VIN';}
+    else if(t==='business'){if(!b.n)err='Business name is required';}
     else{if(b.addr.length<5)err='Address is required';}
     if(err){$('rfe-err').textContent=err;return;}
     api('/api/cad/action',b).then(function(j){if(j.ok){toast('File updated');w.hidden=true;w.innerHTML='';recFileLoad();if(CVID)loadCallRecs(CVID);}else $('rfe-err').textContent=j.error||'Could not save';});
@@ -1433,7 +1468,7 @@ function recLinkPicker(k){
   $('rfp-go').onclick=function(){
     var q=$('rfp-q').value.trim();if(!q){$('rfp-err').textContent='Enter something to search';return;}
     var b={kind:'recsearch',rkind:k};
-    if(k==='subject')b.n=q;else if(k==='vehicle'){b.plate=q;b.vin=q;b.mk=q;b.md=q;}else b.addr=q;
+    if(k==='subject')b.n=q;else if(k==='vehicle'){b.plate=q;b.vin=q;b.mk=q;b.md=q;}else if(k==='business')b.n=q;else b.addr=q;
     $('rfp-out').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
     api('/api/cad/action',b).then(function(j){
       if(!j.ok){$('rfp-err').textContent=j.error||'Search failed';$('rfp-out').innerHTML='';return;}
@@ -1452,7 +1487,74 @@ function recLinkPicker(k){
   };
   $('rfp-x').onclick=function(){$('rfEditWrap').hidden=true;$('rfEditWrap').innerHTML='';};
 }
+function recPubForm(t,e){
+  var w=$('rfEditWrap');if(!w)return;w.hidden=false;
+  w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">PUBLIC RECORDS</div>'
+   +'<label style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700">PASTED TEXT (shows on the file and becomes searchable)</label>'
+   +'<textarea id="rfp-n" rows="8" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:13px;margin-top:4px"></textarea>'
+   +'<label style="display:block;margin-top:8px;font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700">SOURCE LINK (OPTIONAL)</label>'
+   +'<input id="rfp-l" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:13px">'
+   +'<div class="gerr" id="rfp-err"></div><div class="mrow"><button class="mbtn mgo" id="rfp-save">Save</button> <button class="abtn" id="rfp-x">Cancel</button></div>';
+  $('rfp-n').value=e.pubn||'';$('rfp-l').value=e.publ||'';
+  $('rfp-save').onclick=function(){api('/api/cad/action',{kind:'recupd',rkind:t,rkey:RF.key,eid:RF.eid,pubn:$('rfp-n').value,publ:$('rfp-l').value.trim()}).then(function(j){if(j.ok){toast('Public records saved');w.hidden=true;w.innerHTML='';recFileLoad();}else $('rfp-err').textContent=j.error||'Could not save';});};
+  $('rfp-x').onclick=function(){w.hidden=true;w.innerHTML='';};
+}
+function recSmForm(t,e){
+  var w=$('rfEditWrap');if(!w)return;w.hidden=false;
+  var rows=(e.sm||[]).slice();
+  function draw(){
+    w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">SOCIAL / WEB LINKS</div>'
+     +rows.map(function(r2,i2){return '<div style="display:flex;gap:6px;margin-bottom:6px"><input data-smk="'+i2+'" value="'+esc(r2.k||'')+'" placeholder="platform" style="width:34%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:8px 10px;font-size:12.5px"><input data-smu="'+i2+'" value="'+esc(r2.u||'')+'" placeholder="full url" style="flex:1;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:8px 10px;font-size:12.5px"><button class="abtn" data-smx="'+i2+'" style="padding:8px 10px">X</button></div>';}).join('')
+     +'<button class="abtn" id="rfp-add" style="font-size:11.5px;padding:5px 9px">+ Add a row</button>'
+     +'<div class="gerr" id="rfp-err"></div><div class="mrow"><button class="mbtn mgo" id="rfp-save">Save links</button> <button class="abtn" id="rfp-x">Cancel</button></div>';
+    w.querySelectorAll('[data-smx]').forEach(function(x2){x2.onclick=function(){rows.splice(parseInt(x2.getAttribute('data-smx'),10),1);draw();};});
+    $('rfp-add').onclick=function(){rows.push({k:'',u:''});draw();};
+    $('rfp-save').onclick=function(){
+      var out=[];w.querySelectorAll('[data-smu]').forEach(function(u2){var u3=u2.value.trim();if(!u3)return;var kf=w.querySelector('[data-smk="'+u2.getAttribute('data-smu')+'"]');out.push({k:(kf&&kf.value.trim())||'',u:u3});});
+      api('/api/cad/action',{kind:'recupd',rkind:t,rkey:RF.key,eid:RF.eid,sm:out}).then(function(j){if(j.ok){toast('Links saved');w.hidden=true;w.innerHTML='';recFileLoad();}else $('rfp-err').textContent=j.error||'Could not save';});
+    };
+    $('rfp-x').onclick=function(){w.hidden=true;w.innerHTML='';};
+  }
+  draw();
+}
 function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){toast('Photo too large');return;}var rd=new FileReader();rd.onload=function(){var fin=function(dataurl){api('/api/cad/action',{kind:'recph',rkey:RF.key,eid:RF.eid,mime:'image/jpeg',data:dataurl}).then(function(j){if(j.ok){toast('Photo saved');recFileLoad();if(CVID)loadCallRecs(CVID);}else toast(j.error||'Could not save photo');});};var img=new Image();img.onload=function(){var mx=1280,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);fin(cv.toDataURL('image/jpeg',0.72));};img.onerror=function(){fin(String(rd.result));};img.src=rd.result;};rd.readAsDataURL(f);}
+/* ===== CAD messaging ===== */
+var MSGDATA=null,MSGSEEN=null,MSGUSERS=null,MSGOPEN=false,MSGPEER='';
+function msgPoll(){if(!ME)return;api('/api/cad/action',{kind:'msgsin'}).then(function(j){if(!j.ok)return;MSGDATA=j;var ib=(j.inbox||[]);if(MSGSEEN===null){MSGSEEN={};ib.forEach(function(m){MSGSEEN[m.id]=1;});}var fresh=ib.filter(function(m){return !MSGSEEN[m.id];});if(fresh.length){fresh.forEach(function(m){MSGSEEN[m.id]=1;});if(!MSGOPEN)playSnd('sndM');}var b=$('msgBadge'),n=j.unread||0;if(b){b.textContent=n>9?'9+':String(n);b.hidden=!n;}if(MSGOPEN)msgRender();});}
+function msgThreads(){var me=(ME&&ME.e)||'';var map={},order=[];(MSGDATA.inbox||[]).concat(MSGDATA.sent||[]).forEach(function(m){var p=m.from===me?m.to:m.from;if(!p)return;if(!map[p]){map[p]={peer:p,last:m,un:0,n:0};order.push(p);}map[p].n++;if(m.at>(map[p].last.at||0))map[p].last=m;if(m.from!==me&&!m.rd)map[p].un++;});order.sort(function(a,b){return (map[b].last.at||0)-(map[a].last.at||0);});return order.map(function(p){return map[p];});}
+function msgName(p){var nm=p;if(MSGUSERS){var u=MSGUSERS.filter(function(x){return x.e===p;})[0];if(u&&u.n)nm=u.n+(u.ag?' · '+u.ag:'');}return nm;}
+function msgRender(){
+  var me=(ME&&ME.e)||'';var L=$('msgList'),T=$('msgThread');
+  if(MSGPEER){
+    L.hidden=true;T.hidden=false;var all=(MSGDATA.inbox||[]).concat(MSGDATA.sent||[]).filter(function(m){return m.from===MSGPEER||m.to===MSGPEER;});all.sort(function(a,b){return a.at-b.at;});
+    T.innerHTML=all.map(function(m){var mine=m.from===me;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:5px 0"><div style="max-width:78%;background:'+(mine?'rgba(182,255,46,.14)':'#0c0f08')+';border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:13.5px;word-break:break-word">'+esc(m.t)+'<div class="rm" style="margin-top:3px">'+hhmm(m.at)+'</div></div></div>';}).join('')||'<div class="rm">No messages yet.</div>';
+    T.scrollTop=T.scrollHeight;
+    var unreadIds=all.filter(function(m){return m.from!==me&&!m.rd;}).map(function(m){return m.id;});
+    if(unreadIds.length)api('/api/cad/action',{kind:'msgsread',ids:unreadIds}).then(function(j2){if(j2.ok&&MSGDATA){(MSGDATA.inbox||[]).forEach(function(m){if(unreadIds.indexOf(m.id)>=0)m.rd=true;});var b2=$('msgBadge'),n2=(MSGDATA.inbox||[]).filter(function(m){return !m.rd;}).length;if(b2){b2.textContent=n2>9?'9+':String(n2);b2.hidden=!n2;}}});
+    $('msgTo').value=MSGPEER;$('msgTo').readOnly=true;$('msgTxt').placeholder='Reply to this thread…';
+    return;
+  }
+  T.hidden=true;L.hidden=false;var th=msgThreads();
+  L.innerHTML=th.map(function(t2){return '<div data-msgpeer="'+esc(t2.peer)+'" style="cursor:pointer;padding:10px 2px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px">'+esc(msgName(t2.peer))+'</b>'+(t2.un?'<span style="background:#ff4d4d;color:#fff;border-radius:999px;font-size:10px;padding:1px 7px;font-weight:800">'+t2.un+'</span>':'')+'</div><div class="rm" style="margin-top:3px">'+esc((t2.last.t||'').slice(0,80))+' · '+ago(t2.last.at)+' ago</div></div>';}).join('')||'<div class="empty" style="padding:14px">No messages yet. Type a name or email below to start one.</div>';
+  L.querySelectorAll('[data-msgpeer]').forEach(function(x){x.onclick=function(){MSGPEER=x.getAttribute('data-msgpeer');msgRender();};});
+  $('msgTo').value='';$('msgTo').readOnly=false;$('msgTxt').placeholder='Type a message…';
+}
+function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPEER='';$('msgErr').textContent='';
+  if(!MSGUSERS){api('/api/cad/action',{kind:'msgusers'}).then(function(j){if(j.ok)MSGUSERS=j.users||[];});}
+  if(MSGDATA)msgRender();else msgPoll();
+}
+function msgClose(){$('msgm').classList.remove('on');MSGOPEN=false;MSGPEER='';}
+$('msgbtn').onclick=msgOpen;$('msgm').onclick=function(e){if(e.target===this)msgClose();};$('msgClose').onclick=msgClose;
+$('msgTo').addEventListener('input',function(){var q=$('msgTo').value.trim().toLowerCase();var out=$('msgPick');if(!MSGUSERS||!q||MSGPEER){out.style.display='none';return;}
+  var hits=MSGUSERS.filter(function(u){return ((u.e+' '+u.n+' '+u.ag).toLowerCase().indexOf(q)>=0);}).slice(0,6);
+  out.innerHTML=hits.map(function(u){return '<button class="abtn" data-msgpick="'+esc(u.e)+'" style="display:block;width:100%;text-align:left;margin:3px 0;font-size:12px">'+esc(u.n||u.e)+(u.ag?' · '+esc(u.ag):'')+'</button>';}).join('');
+  out.style.display=hits.length?'block':'none';
+  out.querySelectorAll('[data-msgpick]').forEach(function(x2){x2.onclick=function(){$('msgTo').value=x2.getAttribute('data-msgpick');out.style.display='none';$('msgTxt').focus();};});
+});
+function msgSendGo(){var to=$('msgTo').value.trim(),t=$('msgTxt').value.trim();if(!to){$('msgErr').textContent='Enter who this goes to';return;}if(!t){$('msgErr').textContent='Type a message';return;}
+  api('/api/cad/action',{kind:'msgsend',to:to,t:t}).then(function(j){if(j.ok){$('msgTxt').value='';$('msgErr').textContent='';msgPoll();}else $('msgErr').textContent=j.error||'Could not send';});}
+$('msgSendBtn').onclick=msgSendGo;$('msgTxt').onkeydown=function(e){if(e.key==='Enter')msgSendGo();};
+
 /* ===== auto on-scene geofence (200 feet) ===== */
 function distMeters(la1,lo1,la2,lo2){var R=6371000,rad=Math.PI/180,dLa=(la2-la1)*rad,dLo=(lo2-lo1)*rad,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));}
 function maybeGeoScene(lat,lng){

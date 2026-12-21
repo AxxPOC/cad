@@ -1338,7 +1338,17 @@ $('rmgo').onclick=function(){
   api('/api/cad/action',b).then(function(j){
     if(!j.ok){$('rmerr').textContent=j.error||'Search failed';$('rmout').innerHTML='';return;}
     var h=(j.hits||[]);var spf='';if(RMTAB==='subject'){var sl=q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');if(sl)spf='<div style="margin-top:10px;font-size:11px;color:var(--mut)">PUBLIC SOURCES · <a href="https://www.searchpeoplefree.com/find/'+sl+'" target="_blank" rel="noopener" style="color:#8ab4ff">SearchPeopleFree: open results ↗</a></div>';}
-    if(!h.length){$('rmout').innerHTML='<div class="mut" style="padding:10px 2px">No records found. Use + Add below to save it to shared records.</div>'+spf;return;}
+    if(!h.length){
+      if(RMTAB!=='subject'||!sl){$('rmout').innerHTML='<div class="mut" style="padding:10px 2px">No records found. Use + Add below to save it to shared records.</div>'+spf;return;}
+      $('rmout').innerHTML='<div class="mut" style="padding:10px 2px">No local records. Checking SearchPeopleFree…</div>';
+      api('/api/cad/action',{kind:'recext',n:q}).then(function(sj){
+        if(!sj.ok||(sj.results||[]).length===0){var ms2=(sj&&sj.ok&&sj.blocked===false)?'nothing on SearchPeopleFree':'public sources are unreachable right now';$('rmout').innerHTML='<div class="mut" style="padding:10px 2px">No local records, and '+ms2+'. Use + Add below to save it to shared records.</div>'+spf;return;}
+        var htm2='<div style="font-size:10.5px;color:var(--mut);font-weight:800;letter-spacing:.5px;margin:2px 0 8px">SEARCHPEOPLEFREE · '+sj.results.length+' RESULT'+(sj.results.length===1?'':'S')+'</div>'+sj.results.map(function(r,i){var nm=r.n||r.title,ci=r.city||'';return '<div style="margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)"><div style="font-weight:800;font-size:13.5px">'+esc(nm)+(ci?' <span style="color:var(--mut);font-weight:400;font-size:12px">· '+esc(ci)+'</span>':'')+'</div><div style="font-size:11px;color:var(--mut);margin-top:3px">from SearchPeopleFree · <a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="color:#8ab4ff">view on site ↗</a></div><button class="abtn" data-rmimp="'+i+'" style="margin-top:8px">Import to shared records</button></div>';}).join('');
+        $('rmout').innerHTML=htm2;
+        document.querySelectorAll('#rmout [data-rmimp]').forEach(function(bb){var r2=sj.results[Number(bb.getAttribute('data-rmimp'))];bb.onclick=function(){api('/api/cad/action',{kind:'recimp',t:r2.title,u:r2.url}).then(function(j2){if(j2.ok){toast('Imported to shared records');bb.disabled=true;bb.textContent='Imported';setTimeout(function(){$('rmgo').onclick();},400);}else toast(j2.error||'Import failed');});};});
+      });
+      return;
+    }
     $('rmout').innerHTML=h.map(function(r){
       return '<div style="margin-bottom:12px"><div style="font-size:10.5px;color:var(--mut);font-weight:800;letter-spacing:.5px;margin-bottom:6px">'+RECLBL[r.t].toUpperCase()+' · '+r.entries.length+' ENTR'+(r.entries.length===1?'Y':'IES')+'</div>'+r.entries.map(function(e){return recLine(e,r.key);}).join('')+(CVID?'<button class="abtn grn" data-rmatt="'+esc(r.key)+'" data-rmeid="'+esc((r.entries[0]||{}).id||'')+'" style="margin-top:6px">Add to call</button>':'')+'</div>';
     }).join('');if(spf)document.getElementById('rmout').insertAdjacentHTML('beforeend',spf);

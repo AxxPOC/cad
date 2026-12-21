@@ -624,7 +624,7 @@ body[data-role="respond"] #rview{display:flex}
     <div class="mtop"><h3>MESSAGES</h3></div>
     <div id="msgList" style="overflow:auto;flex:1;min-height:120px"></div>
     <div id="msgThread" hidden style="overflow:auto;flex:1;min-height:120px"></div>
-    <div style="display:flex;gap:6px;margin-top:8px"><input id="msgTo" autocomplete="off" placeholder="To: name or email" style="width:44%"><input id="msgTxt" placeholder="Type a message…" style="flex:1"><button class="abtn grn" id="msgSendBtn">Send</button></div>
+    <div id="msgComposeRow" style="display:flex;gap:6px;margin-top:8px"><input id="msgTo" autocomplete="off" placeholder="To: name or email" style="width:44%"><input id="msgTxt" placeholder="Type a message…" style="flex:1"><button class="abtn grn" id="msgSendBtn">Send</button></div>
     <div id="msgPick" style="display:none;max-height:130px;overflow:auto"></div>
     <div class="gerr" id="msgErr"></div>
     <div class="mrow" style="margin-top:10px"><button class="mbtn" id="msgClose">Close window</button></div>
@@ -1542,18 +1542,19 @@ function msgRender(){
   L.querySelectorAll('[data-msgpeer]').forEach(function(x){x.onclick=function(){MSGPEER=x.getAttribute('data-msgpeer');msgRender();};});
   $('msgTo').readOnly=false;$('msgTxt').placeholder='Type a message…';
 }
-function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPEER='';$('msgErr').textContent='';
+function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPEER='';$('msgErr').textContent='';$('msgComposeRow').hidden=!isDispatcher();
   if(!MSGUSERS){api('/api/cad/action',{kind:'msgusers'}).then(function(j){if(j.ok)MSGUSERS=j.users||[];});}
   if(MSGDATA)msgRender();else msgPoll();
 }
 function msgClose(){$('msgm').classList.remove('on');MSGOPEN=false;MSGPEER='';}
 $('msgbtn').onclick=msgOpen;$('msgm').onclick=function(e){if(e.target===this)msgClose();};$('msgClose').onclick=msgClose;
-$('msgTo').addEventListener('input',function(){$('msgErr').textContent='';var q=$('msgTo').value.trim().toLowerCase();var out=$('msgPick');if(!MSGUSERS||!q||MSGPEER){out.style.display='none';return;}
+$('msgTo').addEventListener('input',function(){$('msgErr').textContent='';msgFilterTo();});
+function msgFilterTo(){var q=$('msgTo').value.trim().toLowerCase();var out=$('msgPick');if(!MSGUSERS){out.style.display='none';api('/api/cad/action',{kind:'msgusers'}).then(function(j){if(j.ok){MSGUSERS=j.users||[];if($('msgTo').value.trim())msgFilterTo();}});return;}if(!q||MSGPEER){out.style.display='none';return;}
   var hits=MSGUSERS.filter(function(u){return ((u.e+' '+u.n+' '+u.ag).toLowerCase().indexOf(q)>=0);}).slice(0,6);
   out.innerHTML=hits.map(function(u){return '<button class="abtn" data-msgpick="'+esc(u.e)+'" style="display:block;width:100%;text-align:left;margin:3px 0;font-size:12px">'+esc(u.n||u.e)+(u.ag?' · '+esc(u.ag):'')+'</button>';}).join('');
   out.style.display=hits.length?'block':'none';
   out.querySelectorAll('[data-msgpick]').forEach(function(x2){x2.onclick=function(){$('msgTo').value=x2.getAttribute('data-msgpick');out.style.display='none';$('msgTxt').focus();};});
-});
+}
 function msgSendGo(){var to=$('msgTo').value.trim(),t=$('msgTxt').value.trim();if(!to){$('msgErr').textContent='Enter who this goes to';return;}if(!t){$('msgErr').textContent='Type a message';return;}
   api('/api/cad/action',{kind:'msgsend',to:to,t:t}).then(function(j){if(j.ok){$('msgTxt').value='';$('msgTo').value='';$('msgErr').textContent='';msgPoll();}else $('msgErr').textContent=j.error||'Could not send';});}
 $('msgSendBtn').onclick=msgSendGo;$('msgTxt').onkeydown=function(e){if(e.key==='Enter')msgSendGo();};

@@ -1701,7 +1701,7 @@ function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){t
 /* ===== CAD messaging ===== */
 var MSGDATA=null,MSGSEEN=null,MSGUSERS=null,MSGOPEN=false,MSGPEER='';
 var CHAT={t:[],open:'',seen:null};
-function chatTick(){if(!ME||(ME.roles||[]).indexOf('dispatch')===-1)return;fetch(API+'/api/chat/recent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json()}).then(function(j){
+function chatTick(){if(!ME||ME.agency!=='axx-public-operations-center')return;fetch(API+'/api/chat/recent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json()}).then(function(j){
   if(!j||!j.ok)return;
   if(CHAT.seen===null){CHAT.seen={};j.messages.forEach(function(m){CHAT.seen[m.id]=1});}
   var fresh=j.messages.filter(function(m){return m.from==='visitor'&&!CHAT.seen[m.id]});
@@ -1740,7 +1740,7 @@ setInterval(chatTick,10000);
 /* desktop: the mobile tab bar is hidden on wide screens, so the visitor chat view is reachable from the header too */
 function chatTabGo(){var cur=document.body.getAttribute('data-v');var nx=cur==='chat'?'calls':'chat';document.body.setAttribute('data-v',nx);$('chatTabBtn').classList.toggle('on',nx==='chat');if(nx==='chat')chatTick();}
 $('chatTabBtn').onclick=chatTabGo;
-function chatAgencyGate(){var ok=!!(ME&&(ME.roles||[]).indexOf('dispatch')!==-1);
+function chatAgencyGate(){var ok=!!(ME&&ME.agency==='axx-public-operations-center');
   var t=$('chatTabBtn');if(t)t.style.display=ok?'':'none';
   var tab=document.querySelector('#mtabs button[data-v="chat"]');if(tab)tab.style.display=ok?'':'none';
   if(!ok&&document.body.getAttribute('data-v')==='chat')document.body.setAttribute('data-v','calls');

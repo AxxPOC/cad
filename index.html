@@ -1604,10 +1604,12 @@ function recFileLinks(){
   api('/api/cad/action',{kind:'recassocs',rkey:RF.key}).then(function(j){
     if(!j.ok||!$('rfLinks')||RF.key!==undefined&&!$('rfLinks'))return;
     var L=(j.links||[]);
+    var canUn=ME&&(ME.roles||[]).indexOf('admin')>=0;
     var h=L.map(function(l){var o=l.other||{};var e2=o.entry||{};
-      return '<button class="abtn" data-rfgoto="'+esc(o.key||'')+'" data-rfgid="'+esc(o.eid||'')+'" style="display:block;width:100%;text-align:left;margin:4px 0">'+(l.label?'<span style="color:var(--acc);font-weight:700">'+esc(l.label)+' · </span>':'')+esc(RECSING[o.t||''])+': '+esc(recTitle(o.t,e2))+'</button>';}).join('');
+      return '<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><button class="abtn" data-rfgoto="'+esc(o.key||'')+'" data-rfgid="'+esc(o.eid||'')+'" style="flex:1;text-align:left">'+(l.label?'<span style="color:var(--acc);font-weight:700">'+esc(l.label)+' · </span>':'')+esc(RECSING[o.t||''])+': '+esc(recTitle(o.t,e2))+'</button>'+(canUn?'<button class="abtn" data-rfunlink="'+esc(l.id||'')+'" title="Remove this link" style="padding:5px 8px">&times;</button>':'')+'</div>';}).join('');
     wrap.innerHTML=h||'<span class="rm">Nothing linked yet.</span>';
     wrap.querySelectorAll('[data-rfgoto]').forEach(function(b){b.onclick=function(){recFileOpen(b.getAttribute('data-rfgoto'),b.getAttribute('data-rfgid'));};});
+    wrap.querySelectorAll('[data-rfunlink]').forEach(function(b){b.onclick=function(){var lid=b.getAttribute('data-rfunlink');if(!lid)return;api('/api/cad/action',{kind:'recunlink',lid:lid}).then(function(r){if(r.ok){toast('Link removed');recFileLinks();}else toast(r.error||'Could not remove link');});};});
   });
 }
 function recFileWire(t,e){

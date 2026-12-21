@@ -640,6 +640,8 @@ body[data-role="respond"] #rview{display:flex}
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 try{var H=location.hash||'';if(H.indexOf('#tok=')===0){var hp=decodeURIComponent(H.slice(5)).split('|');localStorage.setItem('cad_tok',hp[0]||'');localStorage.setItem('cad_me',JSON.stringify({name:hp[1]||'',email:hp[2]||'',roles:(hp[3]||'').split(',').filter(Boolean),agency:hp[4]||'',agencyName:hp[4]||''}));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 var TOK=localStorage.getItem('cad_tok')||'';
+var SSE=null,SSEV=0;
+function startStream(){try{if(SSE){SSE.close();}}catch(e){}SSE=null;if(!TOK)return;try{SSE=new EventSource(API+'/api/cad/stream?token='+encodeURIComponent(TOK));SSE.onmessage=function(ev){try{var d=JSON.parse(ev.data||'{}');if(d.ts&&d.ts!==SSEV){SSEV=d.ts;load();}}catch(e){}};}catch(e){}}
 var ME=null,ST=null,SEL=null,SORT=localStorage.getItem('cad_sort')||'prio';
 var TVAL='roadside',PSEL='3',LASTCALLS={},POLLT=null,REVT=null,REVN=null,NCLAT=null,NCLNG=null,PICKLBL='',POPS={};
 var PUB=[],LASTBLIPS={},BSEEN=false;
@@ -658,7 +660,7 @@ function tname(t){for(var i=0;i<TYPES.length;i++)if(TYPES[i][0]===t)return TYPES
 function api(path,body){return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:TOK},body||{}))}).then(function(r){return r.json().then(function(j){j._s=r.status;if(j&&j.ok&&path!=='/api/cad/state'&&path!=='/api/cad/rev'&&path!=='/api/cad/pos')kickAll();return j;});});}
 function revTick(){if(document.hidden)return;fetch(API+'/api/cad/rev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json();}).then(function(j){if(!j||!j.ok)return;var rv=parseInt(j.rev,10)||0;if(REVN==null){REVN=rv;return;}if(rv!==REVN){REVN=rv;load();}}).catch(function(){});}
 function kickAll(){try{document.querySelectorAll('iframe').forEach(function(f){try{f.contentWindow.postMessage({axxcad:'kick'},'*');}catch(e){}});}catch(e){}try{Object.keys(POPS).forEach(function(k){try{POPS[k].postMessage({axxcad:'kick'},'*');}catch(e){}});}catch(e){}}
-function signOut(){TOK='';ME=null;ST=null;localStorage.removeItem('cad_tok');localStorage.removeItem('cad_me');location.reload();}
+function signOut(){try{if(SSE){SSE.close();}}catch(e){}TOK='';ME=null;ST=null;localStorage.removeItem('cad_tok');localStorage.removeItem('cad_me');location.reload();}
 function ago(ms){var s=Math.floor((Date.now()-ms)/1000);if(s<60)return s+'s';var m=Math.floor(s/60);if(m<60)return m+'m';var h=Math.floor(m/60);if(h<24)return h+'h';return Math.floor(h/24)+'d';}
 
 /* gate */
@@ -683,6 +685,7 @@ function enter(){
   window.ISADM=r.indexOf('admin')>=0;$('addunit').hidden=!ISADM;$('pnewbtn').hidden=!ISADM;
   $('adminBox').hidden=r.indexOf('admin')<0;
   if(r.indexOf('admin')>=0)loadUsers();
+  startStream();
   postToken();
   if(window.innerWidth>900)ensureMap();
   if(!POLLT){load();POLLT=setInterval(load,5000);REVT=setInterval(revTick,2500);}

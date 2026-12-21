@@ -1100,7 +1100,7 @@ function recLine(e,rkey){
   if(e.k==='subject'){v.push(['Name',e.n]);if(e.inv)v.push(['Involvement',e.inv]);if(e.dob)v.push(['DOB',e.dob]);if(e.dl)v.push(['DL #',e.dl]);if(e.st)v.push(['State',e.st]);if(e.desc)v.push(['Notes',e.desc]);if(e.adrn)v.push(['Linked address',e.adrn]);}
   else if(e.k==='vehicle'){if(e.plate)v.push(['Plate',e.plate]);if(e.vin)v.push(['VIN',e.vin]);if(e.mk)v.push(['Make',e.mk]);if(e.md)v.push(['Model',e.md]);if(e.cl)v.push(['Color',e.cl]);if(e.st)v.push(['State',e.st]);if(e.note)v.push(['Notes',e.note]);if(e.ownn)v.push(['Linked person',e.ownn]);}
   else{v.push(['Address',e.addr]);if(e.st)v.push(['State',e.st]);if(e.note)v.push(['Notes',e.note]);}
-  var m=(e.by?'saved by '+esc(e.by):'')+(e.call?' · on call '+esc(e.call):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.ag?' · '+esc(e.ag):'');
+  var m=(e.ag?esc(e.ag):'')+(e.call?' · on call '+esc(e.call):'')+(e.at?' · '+ago(e.at)+' ago':'');
   return '<div class="recent" data-rfopen="1" data-rfkey="'+esc(rkey||'')+'" data-rfeid="'+esc(e.id)+'" style="cursor:pointer">'+v.map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('')+'<div class="rm">'+m+'</div><div class="rm" style="color:var(--acc)">Open file</div></div>';
 }
 function renderCallScreen(){
@@ -1294,7 +1294,7 @@ function recFileHtml(t,e,prev){
   else if(t==='vehicle'){rows.push(['Plate',e.plate],['VIN',e.vin],['Year',e.yr],['Make',e.mk],['Model',e.md],['Color',e.cl],['State',e.st],['Characteristics',e.dm],['Notes',e.note],['Owner (name)',e.ownn]);}
   else{rows.push(['Address',e.addr],['State',e.st],['Notes',e.note]);}
   h+=rows.filter(function(p){return p[1];}).map(function(p){return '<div class="rv"><span class="rt">'+esc(p[0])+'</span> '+esc(p[1])+'</div>';}).join('');
-  var meta=(e.by?'saved by '+esc(e.by):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.up?' · edited by '+esc(e.upby||'')+' '+ago(e.up)+' ago':'');
+  var meta=(e.ag?esc(e.ag):'')+(e.at?' · '+ago(e.at)+' ago':'')+(e.up?' · edited '+ago(e.up)+' ago':'');
   if(meta)h+='<div class="rm">'+esc(meta)+'</div>';
   var cl=recCallsOf(e);
   h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">CALLS THIS '+(t==='subject'?'PERSON IS ON':t==='vehicle'?'VEHICLE IS ON':'ADDRESS HAS HAD')+' ('+cl.length+')</div>';
@@ -1303,7 +1303,7 @@ function recFileHtml(t,e,prev){
   h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">LINKED RECORDS</div><div id="rfLinks" class="mut" style="font-size:12.5px">Loading…</div>';
   var kinds=t==='address'?['subject','vehicle']:t==='vehicle'?['subject','vehicle']:['subject','vehicle','address'];
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+(canEd?kinds.map(function(k){return '<button class="abtn" data-rflink="'+k+'" style="font-size:11.5px;padding:5px 9px">+ Link '+esc(RECLBL[k].replace(/s$/,'').toLowerCase())+'</button>';}).join(''):'')+'</div>';
-  if(prev.length)h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">EARLIER SAVES ('+prev.length+')</div>'+prev.map(function(p){return '<div class="rm">'+esc((p.by||'')+(p.at?' · '+ago(p.at)+' ago':'')+(p.call?' · call '+p.call:''))+'</div>';}).join('');
+  if(prev.length)h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">EARLIER SAVES ('+prev.length+')</div>'+prev.map(function(p){return '<div class="rm">'+esc((p.ag||'')+(p.at?' · '+ago(p.at)+' ago':'')+(p.call?' · call '+p.call:''))+'</div>';}).join('');
   h+='<div id="rfEditWrap" hidden style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px"></div>';
   return h;
 }

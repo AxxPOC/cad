@@ -1334,11 +1334,11 @@ $('rmgo').onclick=function(){
   $('rmerr').textContent='';$('rmout').innerHTML='<div class="mut" style="font-size:12.5px">Searching…</div>';
   api('/api/cad/action',b).then(function(j){
     if(!j.ok){$('rmerr').textContent=j.error||'Search failed';$('rmout').innerHTML='';return;}
-    var h=(j.hits||[]);
-    if(!h.length){$('rmout').innerHTML='<div class="mut" style="padding:10px 2px">No records found. Use + Add below to save it to shared records.</div>';return;}
+    var h=(j.hits||[]);var spf='';if(RMTAB==='subject'){var sl=q.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');if(sl)spf='<div style="margin-top:10px;font-size:11px;color:var(--mut)">PUBLIC SOURCES · <a href="https://www.searchpeoplefree.com/find/'+sl+'" target="_blank" rel="noopener" style="color:#8ab4ff">SearchPeopleFree: open results ↗</a></div>';}
+    if(!h.length){$('rmout').innerHTML='<div class="mut" style="padding:10px 2px">No records found. Use + Add below to save it to shared records.</div>'+spf;return;}
     $('rmout').innerHTML=h.map(function(r){
       return '<div style="margin-bottom:12px"><div style="font-size:10.5px;color:var(--mut);font-weight:800;letter-spacing:.5px;margin-bottom:6px">'+RECLBL[r.t].toUpperCase()+' · '+r.entries.length+' ENTR'+(r.entries.length===1?'Y':'IES')+'</div>'+r.entries.map(function(e){return recLine(e,r.key);}).join('')+(CVID?'<button class="abtn grn" data-rmatt="'+esc(r.key)+'" data-rmeid="'+esc((r.entries[0]||{}).id||'')+'" style="margin-top:6px">Add to call</button>':'')+'</div>';
-    }).join('');
+    }).join('');if(spf)document.getElementById('rmout').insertAdjacentHTML('beforeend',spf);
     document.querySelectorAll('#rmout [data-rmatt]').forEach(function(bb){bb.onclick=function(){api('/api/cad/action',{kind:'recattach',rkey:bb.getAttribute('data-rmatt'),eid:bb.getAttribute('data-rmeid'),callId:CVID}).then(function(j2){if(j2.ok){toast('Added to '+CVID);bb.disabled=true;bb.textContent='Added';if(CVID)loadCallRecs(CVID);}else toast(j2.error||'Could not add');});};});
   });
 };

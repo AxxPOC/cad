@@ -1353,6 +1353,7 @@ function rmForm(k){
     var b={kind:'recsave',rkind:k},err='';
     if(k==='subject'){b.fn=g('fn');b.mn=g('mn');b.ln=g('ln');if(!b.fn&&!b.ln)err='First or last name is required';b.dob=g('dob');b.dl=g('dl');b.st=g('st');b.ht=g('ht');b.sx=g('sx');b.ey=g('ey');b.hr=g('hr');b.dm=g('dm');b.desc=g('desc');}
     else if(k==='vehicle'){b.plate=g('plate');b.vin=g('vin');if(!b.plate&&!b.vin)err='Enter a plate or a VIN';b.yr=g('yr');b.mk=g('mk');b.md=g('md');b.cl=g('cl');b.st=g('st');b.dm=g('dm');b.note=g('note');}
+    else if(k==='business'){b.n=g('n');if(b.n.length<2)err='Business name is required';b.t=g('t');b.tel=g('tel');b.em=g('em');b.web=g('web');b.addr=g('addr');b.ownn=g('ownn');b.st=g('st');b.note=g('note');}
     else{b.addr=g('addr');if(b.addr.length<5)err='Address is required';b.st=g('st');b.note=g('note');}
     if(err){$('rmf-err').textContent=err;return;}
     api('/api/cad/action',b).then(function(j){if(j.ok){toast('Saved to shared records');$('rmform').hidden=true;$('rmform').innerHTML='';}else $('rmf-err').textContent=j.error||'Could not save';});

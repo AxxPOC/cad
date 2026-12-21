@@ -56,6 +56,7 @@ body[data-v="archive"] #archwrap{display:flex}
 body[data-v="chat"] #chatwrap{display:flex;flex-direction:column}
 body[data-v="chat"] #right>*:not(#chatwrap){display:none!important}
 #chatbody{flex:1;display:flex;flex-direction:column;min-height:0}
+#chatTabBtn.on{background:#26301a;border-color:#8fce16}
 #chatlist{flex:1;overflow:auto;padding:8px 12px}
 .chatitem{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
 .chatitem .cm{font-size:12.5px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -361,6 +362,7 @@ body[data-role="respond"] #rview{display:flex}
   <div id="clock">--:--:--</div>
   <button class="icobtn" id="recbtn" aria-label="Shared records" title="Shared records"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.35-4.35"/></svg></button>
   <button class="icobtn" id="msgbtn" aria-label="Messages" title="Messages" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="msgBadge" hidden style="position:absolute;top:1px;right:1px;background:#ff4d4d;color:#fff;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
+  <button class="icobtn" id="chatTabBtn" aria-label="Visitor chats" title="Visitor chats" style="position:relative" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M8 10h8M8 14h5"/><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg><span id="chatbadge2" hidden style="position:absolute;top:1px;right:1px;background:#ff4d4d;color:#fff;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
   <button id="acctbtn"><span class="av" id="av">A</span><span class="lbl">Account</span></button>
 </header>
 
@@ -727,6 +729,7 @@ function enter(){
   window.ISADM=r.indexOf('admin')>=0;$('addunit').hidden=!ISADM;$('pnewbtn').hidden=!ISADM;
   $('adminBox').hidden=r.indexOf('admin')<0;
   if(r.indexOf('admin')>=0)loadUsers();
+  chatAgencyGate();
   startStream();
   postToken();
   if(window.innerWidth>900)ensureMap();
@@ -1697,12 +1700,12 @@ function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){t
 /* ===== CAD messaging ===== */
 var MSGDATA=null,MSGSEEN=null,MSGUSERS=null,MSGOPEN=false,MSGPEER='';
 var CHAT={t:[],open:'',seen:null};
-function chatTick(){if(!ME)return;fetch(API+'/api/chat/recent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json()}).then(function(j){
+function chatTick(){if(!ME||ME.agency!=='axx')return;fetch(API+'/api/chat/recent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json()}).then(function(j){
   if(!j||!j.ok)return;
   if(CHAT.seen===null){CHAT.seen={};j.messages.forEach(function(m){CHAT.seen[m.id]=1});}
   var fresh=j.messages.filter(function(m){return m.from==='visitor'&&!CHAT.seen[m.id]});
   if(fresh.length){fresh.forEach(function(m){CHAT.seen[m.id]=1});playSnd('sndM');}
-  var b=$('chatbadge'),u=j.unread||0;if(b){b.hidden=!u;b.textContent=u>9?'9+':String(u);}
+  var u=j.unread||0;document.querySelectorAll('#chatbadge,#chatbadge2').forEach(function(b){b.hidden=!u;b.textContent=u>9?'9+':String(u);});
   CHAT.t=j.messages;chatRenderList();chatThreadRefresh();
 }).catch(function(){});}
 function chatGroups(){var by={};CHAT.t.forEach(function(m){(by[m.cid]=by[m.cid]||[]).push(m)});return by;}
@@ -1733,6 +1736,14 @@ function chatSend(){var t=$('chatreply').value.trim();if(!t||!CHAT.open)return;$
 $('chatsendbtn').onclick=chatSend;
 $('chatreply').addEventListener('keydown',function(e){if(e.key==='Enter')chatSend();});
 setInterval(chatTick,10000);
+/* desktop: the mobile tab bar is hidden on wide screens, so the visitor chat view is reachable from the header too */
+function chatTabGo(){var cur=document.body.getAttribute('data-v');var nx=cur==='chat'?'calls':'chat';document.body.setAttribute('data-v',nx);$('chatTabBtn').classList.toggle('on',nx==='chat');if(nx==='chat')chatTick();}
+$('chatTabBtn').onclick=chatTabGo;
+function chatAgencyGate(){var ok=!!(ME&&ME.agency==='axx');
+  var t=$('chatTabBtn');if(t)t.style.display=ok?'':'none';
+  var tab=document.querySelector('#mtabs button[data-v="chat"]');if(tab)tab.style.display=ok?'':'none';
+  if(!ok&&document.body.getAttribute('data-v')==='chat')document.body.setAttribute('data-v','calls');
+}
 function msgPoll(){if(!ME)return;api('/api/cad/action',{kind:'msgsin'}).then(function(j){if(!j.ok)return;MSGDATA=j;var ib=(j.inbox||[]);if(MSGSEEN===null){MSGSEEN={};ib.forEach(function(m){MSGSEEN[m.id]=1;});}var fresh=ib.filter(function(m){return !MSGSEEN[m.id];});if(fresh.length){fresh.forEach(function(m){MSGSEEN[m.id]=1;});if(!MSGOPEN)playSnd('sndR');}var b=$('msgBadge'),n=j.unread||0;if(b){b.textContent=n>9?'9+':String(n);b.hidden=!n;}if(MSGOPEN)msgRender();});}
 function msgThreads(){var me=(ME&&ME.e)||'';var map={},order=[];(MSGDATA.inbox||[]).concat(MSGDATA.sent||[]).forEach(function(m){var p=m.from===me?m.to:m.from;if(!p)return;if(!map[p]){map[p]={peer:p,last:m,un:0,n:0};order.push(p);}map[p].n++;if(m.at>(map[p].last.at||0))map[p].last=m;if(m.from!==me&&!m.rd)map[p].un++;});order.sort(function(a,b){return (map[b].last.at||0)-(map[a].last.at||0);});return order.map(function(p){return map[p];});}
 function msgName(p){var nm=p;if(MSGUSERS){var u=MSGUSERS.filter(function(x){return x.e===p;})[0];if(u&&u.n)nm=u.n+(u.ag?' · '+u.ag:'');}return nm;}

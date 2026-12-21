@@ -1315,7 +1315,7 @@ var RMTAB='subject';
 var RMF={subject:[['fn','FULL NAME (AS ON ID)'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['ht','HEIGHT'],['sx','SEX'],['ey','EYE COLOR'],['hr','HAIR COLOR'],['dm','MARKINGS (TATTOOS, SCARS…)'],['desc','NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['yr','YEAR'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['dm','IDENTIFYING CHARACTERISTICS (DAMAGE, STICKERS…)'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
 function rmSetTab(k){RMTAB=k;
   document.querySelectorAll('#recm [data-rk]').forEach(function(b){b.style.borderColor=(k===b.getAttribute('data-rk'))?'var(--acc)':'var(--line)';});
-  $('rmq').placeholder=k==='subject'?'Search a person by name…':k==='vehicle'?'Search by plate or VIN…':k==='business'?'Search a business name…':k==='any'?'Search anything: name, plate, address, case #, notes…':'Search an address…';
+  $('rmq').placeholder=k==='subject'?'Full name (as on ID)…':k==='vehicle'?'Search by plate or VIN…':k==='business'?'Search a business name…':k==='any'?'Search anything: name, plate, address, case #, notes…':'Search an address…';
   $('rmout').innerHTML='';$('rmerr').textContent='';
 }
 $('recbtn').onclick=rmOpen;
@@ -1478,7 +1478,7 @@ var RFP={kind:'',pick:null};
 function recLinkPicker(k){
   var w=$('rfEditWrap');if(!w)return;w.hidden=false;RFP.kind=k;RFP.pick=null;
   w.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">LINK A '+esc(RECLBL[k].replace(/s$/,'').toUpperCase())+' TO THIS FILE</div>'
-   +'<div style="display:flex;gap:6px"><input id="rfp-q" placeholder="'+(k==='subject'?'Search a name…':k==='vehicle'?'Plate, VIN, make or model…':'Address…')+'" style="flex:1" autocomplete="off"><button class="abtn grn" id="rfp-go">Search</button></div>'
+   +'<div style="display:flex;gap:6px"><input id="rfp-q" placeholder="'+(k==='subject'?'Full name (as on ID)…':k==='vehicle'?'Plate, VIN, make or model…':'Address…')+'" style="flex:1" autocomplete="off"><button class="abtn grn" id="rfp-go">Search</button></div>'
    +'<div id="rfp-out" style="margin-top:8px"></div>'
    +'<div style="margin-top:8px"><label style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700">LABEL (OPTIONAL, e.g. owner, lives at, seen with)</label><input id="rfp-lbl" style="width:100%" autocomplete="off"></div>'
    +'<div class="gerr" id="rfp-err"></div><div class="mrow"><button class="mbtn mgo" id="rfp-save">Save link</button> <button class="abtn" id="rfp-x">Cancel</button></div>';

@@ -1590,7 +1590,7 @@ function recFileHtml(t,e,prev){
   }
   var cl=recCallsOf(e);
   h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">CALLS THIS '+(t==='subject'?'PERSON IS ON':t==='vehicle'?'VEHICLE IS ON':t==='business'?'BUSINESS IS ON':'ADDRESS HAS HAD')+' ('+cl.length+')</div>';
-  if(cl.length){h+=cl.map(function(cid){var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];var lbl=cid+(c?' · '+(c.notes||c.addr||''):'');return c?'<button class="abtn" data-rfcall="'+esc(cid)+'" style="margin:3px 6px 3px 0">'+esc(lbl.slice(0,60))+'</button>':'<div class="rv"><span class="rt">Call</span> '+esc(cid)+' <span class="mut">(closed)</span></div>';}).join('');}
+  if(cl.length){h+=cl.map(function(cid){var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];var lbl=cid+(c?' · '+(c.notes||c.addr||''):'');return c?'<button class="abtn" data-rfcall="'+esc(cid)+'" style="margin:3px 6px 3px 0">'+esc(lbl.slice(0,60))+'</button>':'<button class="abtn" data-rfclosed="'+esc(cid)+'" style="margin:3px 6px 3px 0">'+esc(cid)+' <span class="mut">(closed)</span></button>';}).join('');}
   else h+='<div class="rm">No calls yet.</div>';
   h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">LINKED RECORDS</div><div id="rfLinks" class="mut" style="font-size:12.5px">Loading…</div>';
   var kinds=t==='business'?['subject','vehicle','address','business']:t==='address'?['subject','vehicle','business']:t==='vehicle'?['subject','vehicle','business']:['subject','vehicle','address','business'];
@@ -1616,6 +1616,7 @@ function recFileWire(t,e){
   var pin=$('rfPhIn');
   if(pin)pin.onchange=function(){if(pin.files&&pin.files[0])recPhotoSend(pin.files[0]);};
   document.querySelectorAll('[data-rfcall]').forEach(function(b){b.onclick=function(){var cid=b.getAttribute('data-rfcall');var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];if(c){recFileClose();if(CVID&&CVID!==cid)closeCallScreen();openCallScreen(cid);}else toast('That call is not on the board anymore');};});
+  document.querySelectorAll('[data-rfclosed]').forEach(function(b){b.onclick=function(){var cid=b.getAttribute('data-rfclosed');var c=((ST&&ST.calls)||[]).filter(function(x){return x.id===cid;})[0];recFileClose();if(c){if(CVID&&CVID!==cid)closeCallScreen();openCallScreen(cid);}else{setView('archive');$('archq').value=cid;renderArch();}};});
   document.querySelectorAll('[data-rflink]').forEach(function(b){b.onclick=function(){recLinkPicker(b.getAttribute('data-rflink'));};});
   var pb=$('rfPubBtn');if(pb)pb.onclick=function(){recPubForm(t,e);};var sb=$('rfSmBtn');if(sb)sb.onclick=function(){recSmForm(t,e);};
 }

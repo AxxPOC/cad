@@ -1151,14 +1151,18 @@ if(buf)lines+=buf.replace(/[ \t]+$/,'')+'\n';
 return lines;}
 async function impPdfText(f){var buf=await f.arrayBuffer();var u8=new Uint8Array(buf),s='';for(var j=0;j<u8.length;j+=32768)s+=String.fromCharCode.apply(null,u8.subarray(j,Math.min(j+32768,u8.length)));
 if(s.indexOf('%PDF')<0)throw new Error('notpdf');
-var out=[],idx=0;
-while(true){var a=s.indexOf('stream',idx);if(a<0)break;var b2=s.indexOf('endstream',a+6);if(b2<0)break;idx=b2+9;
-var start=a+6;if(s[start]==='\r')start++;if(s[start]==='\n')start++;
-var raw=s.slice(start,b2);if(!raw)continue;var body='';
+var starts=[],ends=[],m1=/stream\r?\n/g,m2=/endstream/g;
+while((m1.exec(s)))starts.push(m1.index+m1[0].length);
+while((m2.exec(s)))ends.push(m2.index);
+var out=[],tried=0;
+for(var si=0;si<starts.length&&tried<400;si++){
+var start=starts[si];
+for(var ei=0;ei<ends.length;ei++){var end=ends[ei];if(end<=start)continue;var raw=s.slice(start,end);if(!raw||raw.length<4)continue;tried++;var body='';
 try{body=await impPdfInflate(raw,'deflate');}catch(e){try{body=await impPdfInflate(raw,'deflate-raw');}catch(e2){body='';}}
-if(!body)continue;
-if(body.indexOf('Tj')<0&&body.indexOf('TJ')<0)continue;
-var t=impPdfStream(body);if(t.replace(/\s/g,''))out.push(t);}
+if(!body&&raw.length<60000&&/Tj|TJ/.test(raw))body=raw;
+if(!body)break;
+if(body.indexOf('Tj')>=0||body.indexOf('TJ')>=0){var t=impPdfStream(body);if(t.replace(/\s/g,''))out.push(t);}
+break;}}
 var all=out.join('\n');
 if(!all.replace(/\s/g,''))throw new Error('notext');
 return all;}

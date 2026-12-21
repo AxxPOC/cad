@@ -1542,7 +1542,7 @@ function msgRender(){
   L.querySelectorAll('[data-msgpeer]').forEach(function(x){x.onclick=function(){MSGPEER=x.getAttribute('data-msgpeer');msgRender();};});
   $('msgTo').readOnly=false;$('msgTxt').placeholder='Type a message…';
 }
-function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPEER='';$('msgErr').textContent='';$('msgComposeRow').hidden=!isDispatcher();
+function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPEER='';$('msgErr').textContent='';$('msgComposeRow').style.display=isDispatcher()?'flex':'none';
   if(!MSGUSERS){api('/api/cad/action',{kind:'msgusers'}).then(function(j){if(j.ok)MSGUSERS=j.users||[];});}
   if(MSGDATA)msgRender();else msgPoll();
 }

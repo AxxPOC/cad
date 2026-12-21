@@ -1540,7 +1540,7 @@ function msgRender(){
   T.hidden=true;L.hidden=false;var th=msgThreads();
   L.innerHTML=th.map(function(t2){return '<div data-msgpeer="'+esc(t2.peer)+'" style="cursor:pointer;padding:10px 2px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px">'+esc(msgName(t2.peer))+'</b>'+(t2.un?'<span style="background:#ff4d4d;color:#fff;border-radius:999px;font-size:10px;padding:1px 7px;font-weight:800">'+t2.un+'</span>':'')+'</div><div class="rm" style="margin-top:3px">'+esc((t2.last.t||'').slice(0,80))+' · '+ago(t2.last.at)+' ago</div></div>';}).join('')||'<div class="empty" style="padding:14px">No messages yet. Type a name or email below to start one.</div>';
   L.querySelectorAll('[data-msgpeer]').forEach(function(x){x.onclick=function(){MSGPEER=x.getAttribute('data-msgpeer');msgRender();};});
-  $('msgTo').value='';$('msgTo').readOnly=false;$('msgTxt').placeholder='Type a message…';
+  $('msgTo').readOnly=false;$('msgTxt').placeholder='Type a message…';
 }
 function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPEER='';$('msgErr').textContent='';
   if(!MSGUSERS){api('/api/cad/action',{kind:'msgusers'}).then(function(j){if(j.ok)MSGUSERS=j.users||[];});}
@@ -1548,14 +1548,14 @@ function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPE
 }
 function msgClose(){$('msgm').classList.remove('on');MSGOPEN=false;MSGPEER='';}
 $('msgbtn').onclick=msgOpen;$('msgm').onclick=function(e){if(e.target===this)msgClose();};$('msgClose').onclick=msgClose;
-$('msgTo').addEventListener('input',function(){var q=$('msgTo').value.trim().toLowerCase();var out=$('msgPick');if(!MSGUSERS||!q||MSGPEER){out.style.display='none';return;}
+$('msgTo').addEventListener('input',function(){$('msgErr').textContent='';var q=$('msgTo').value.trim().toLowerCase();var out=$('msgPick');if(!MSGUSERS||!q||MSGPEER){out.style.display='none';return;}
   var hits=MSGUSERS.filter(function(u){return ((u.e+' '+u.n+' '+u.ag).toLowerCase().indexOf(q)>=0);}).slice(0,6);
   out.innerHTML=hits.map(function(u){return '<button class="abtn" data-msgpick="'+esc(u.e)+'" style="display:block;width:100%;text-align:left;margin:3px 0;font-size:12px">'+esc(u.n||u.e)+(u.ag?' · '+esc(u.ag):'')+'</button>';}).join('');
   out.style.display=hits.length?'block':'none';
   out.querySelectorAll('[data-msgpick]').forEach(function(x2){x2.onclick=function(){$('msgTo').value=x2.getAttribute('data-msgpick');out.style.display='none';$('msgTxt').focus();};});
 });
 function msgSendGo(){var to=$('msgTo').value.trim(),t=$('msgTxt').value.trim();if(!to){$('msgErr').textContent='Enter who this goes to';return;}if(!t){$('msgErr').textContent='Type a message';return;}
-  api('/api/cad/action',{kind:'msgsend',to:to,t:t}).then(function(j){if(j.ok){$('msgTxt').value='';$('msgErr').textContent='';msgPoll();}else $('msgErr').textContent=j.error||'Could not send';});}
+  api('/api/cad/action',{kind:'msgsend',to:to,t:t}).then(function(j){if(j.ok){$('msgTxt').value='';$('msgTo').value='';$('msgErr').textContent='';msgPoll();}else $('msgErr').textContent=j.error||'Could not send';});}
 $('msgSendBtn').onclick=msgSendGo;$('msgTxt').onkeydown=function(e){if(e.key==='Enter')msgSendGo();};
 
 /* ===== auto on-scene geofence (200 feet) ===== */

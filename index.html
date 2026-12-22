@@ -1370,6 +1370,18 @@ function recLine(e,rkey){
 }
 function renderCallScreen(){
   var c=curCV();
+  var asstHtml='';
+  if(c&&c.asst){
+    var SVCN={tow:'Tow',tire:'Tire change',jump:'Jump start',fuel:'Fuel delivery',lockout:'Lockout',other:'Assistance'}[c.asst.svc]||'Assistance';
+    var SVCP={tow:'$150 base',tire:'$75 base (spare required)',jump:'$75 base',fuel:'$75 base',lockout:'$75 base',other:'quote at dispatch'}[c.asst.svc]||'';
+    asstHtml='<div class="cvk" style="border:1px solid #e8890c;border-radius:10px"><h4>ASSISTANCE REQUEST \u00b7 PXTH MAP</h4>'
+      +'<div class="cvrow"><b>'+esc(SVCN)+'</b> \u2014 '+esc(SVCP)+'</div>'
+      +'<div class="cvrow">'+(c.asst.who==='other'?'Reported for someone else':'Reported by the driver')+(c.asst.cn?' \u00b7 '+esc(c.asst.cn):'')+'</div>'
+      +(c.asst.mk?'<div class="cvrow">Vehicle: '+esc(c.asst.mk)+(c.asst.cl?' '+esc(c.asst.cl):'')+(c.asst.pl?' \u00b7 plate '+esc(c.asst.pl):'')+'</div>':'')
+      +(c.asst.svc==='fuel'?'<div class="cvrow">Fuel: '+esc(c.asst.fuel||'unspecified')+(c.asst.gal?' \u00b7 ~'+c.asst.gal+' gal':'')+'</div>':'')
+      +(c.asst.note?'<div class="cvrow">'+esc(c.asst.note)+'</div>':'')
+      +'<div class="cvrow mut" style="font-size:11.5px">Base rates: tow $150 \u00b7 tire / jump / fuel / lockout $75 \u00b7 first 10 unloaded miles free, then $4+/mi \u00b7 fuel $16\u2013$20/gal</div></div>';
+  }
   if(!c){if(CVID)toast('Call not found');CVID=null;$('cview').hidden=true;return;}
   var nif=$('cvnin');var typing=nif&&document.activeElement===nif;
   if(typing)return;
@@ -1390,7 +1402,7 @@ function renderCallScreen(){
   var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-cvatt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');
   var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
   $('cvInfo').innerHTML=
-    '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+
+    '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+asstHtml+
     '<div class="cvk"><h4>CALLER</h4><div class="cvrow">'+(who?esc(who):'<span class="mut">none given</span>')+'</div>'+(c.cp?'<div class="cvrow">'+esc(c.cp)+'</div>':'')+(c.ce?'<div class="cvrow">'+esc(c.ce)+'</div>':'')+'</div>'+
     '<div class="cvk"><h4>DETAILS</h4><div class="cvrow">'+(c.notes?esc(c.notes):'<span class="mut">none</span>')+'</div></div>'+
     '<div class="cvk"><h4>UNITS ASSIGNED</h4><div class="cvrow" style="display:block">'+(units.length?units:'<span class="mut">none</span>')+'<button class="abtn abtn2" id="cvAssignBtn">+ Assign unit</button></div></div>'+

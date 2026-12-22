@@ -683,7 +683,7 @@ body[data-role="respond"] #rview{display:flex}
   <audio id="sndR" src="sounds/ring.m4a" preload="auto"></audio>
 <script>
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
-try{var H=location.hash||'';if(H.indexOf('#tok=')===0){var hp=decodeURIComponent(H.slice(5)).split('|');localStorage.setItem('cad_tok',hp[0]||'');localStorage.setItem('cad_me',JSON.stringify({name:hp[1]||'',email:hp[2]||'',roles:(hp[3]||'').split(',').filter(Boolean),agency:hp[4]||'',agencyName:hp[4]||''}));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
+try{var H=location.hash||'';if(H.indexOf('#tok=')===0){var hp=decodeURIComponent(H.slice(5)).split('|');localStorage.setItem('cad_tok',hp[0]||'');var hag=(hp[4]||'').split('&')[0];localStorage.setItem('cad_me',JSON.stringify({name:hp[1]||'',email:hp[2]||'',roles:(hp[3]||'').split(',').filter(Boolean),agency:hag,agencyName:hag}));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 var TOK=localStorage.getItem('cad_tok')||'';
 var SSE=null,SSEV=0;
 function startStream(){try{if(SSE){SSE.close();}}catch(e){}SSE=null;if(!TOK)return;try{SSE=new EventSource(API+'/api/cad/stream?token='+encodeURIComponent(TOK));SSE.onmessage=function(ev){try{var d=JSON.parse(ev.data||'{}');if(d.ts&&d.ts!==SSEV){SSEV=d.ts;load();}}catch(e){}};}catch(e){}}

@@ -1863,6 +1863,9 @@ function bcTick(u){
   else{all.forEach(function(c){if(BCSEEN[c.id])return;BCSEEN[c.id]=1;if(u&&u.st==='available'){BCSHOW[c.id]=1;playSnd('sndR');try{beep(true);}catch(e){}toast('New call broadcast: '+c.id);}});}
   Object.keys(BCSHOW).forEach(function(k){var c=(ST.calls||[]).filter(function(x){return x.id===k;})[0];if(!c||c.status!=='open'||(c.assigned||[]).length)delete BCSHOW[k];});
   var el=$('rbcast');if(!el)return;
+  var bcsig=Object.keys(BCSHOW).join(',');
+  if(el._bcsig===bcsig)return;
+  el._bcsig=bcsig;
   el.innerHTML=Object.keys(BCSHOW).map(function(k){var c=(ST.calls||[]).filter(function(x){return x.id===k;})[0];if(!c)return '';
     return '<div class="rbrow"><div class="rbh">NEW CALL - CLAIM IT</div><div class="rhead2"><span class="cid">'+esc(c.id)+'</span><span class="rprio">P'+esc(String(c.prio||'?'))+'</span><span style="font-size:11.5px;color:var(--mut)">'+esc(String(c.type||'').toUpperCase())+'</span></div>'+(c.addr?'<div class="raddr">'+esc(c.addr)+'</div>':'')+(c.notes?'<div class="rnotes">'+esc(c.notes)+'</div>':'')+'<div class="racts"><button class="rbtn2 go" data-bc-as="'+esc(c.id)+'">Claim</button><button class="rbtn2" data-bc-x="'+esc(c.id)+'">Dismiss</button></div></div>';
   }).join('');

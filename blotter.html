@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Call Blotter · Axx Public Operations Center</title>
+<style>
+:root{--bg:#060606;--panel:#0c0c0c;--card:#121212;--card2:#191919;--line:#262626;--acc:#b6ff2e;--soft:rgba(182,255,46,.10);--txt:#eaf2dc;--mut:#93a184;--red:#ff5a5a;--org:#ffb020;--blu:#4aa3ff;--gra:#8a93a6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(900px 320px at 50% -8%,rgba(182,255,46,.06),transparent),var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:22px 14px 40px}
+.top{display:flex;align-items:center;gap:11px}
+.dot{width:34px;height:34px;border-radius:10px;background:var(--acc);color:#060606;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.top h1{font-size:19px;letter-spacing:.4px}
+.top .sub{font-size:12px;color:var(--mut)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin:16px 0 10px;gap:8px;flex-wrap:wrap}
+.updated{font-size:12px;color:var(--mut)}
+.filters{display:flex;gap:6px}
+.chip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:#0b0b0b;color:var(--mut);font-weight:700;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--acc);color:#060606;border-color:var(--acc)}
+select{font:inherit;color:var(--txt);background:#0b0b0b;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12.5px;outline:none}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ctype{font-weight:800;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;padding:4px 10px;border-radius:8px;background:var(--soft);color:var(--acc)}
+.carea{flex:1;min-width:180px;font-size:14.5px}
+.ctime{font-size:12.5px;color:var(--mut);text-align:right;line-height:1.5}
+.ctime b{color:var(--txt);font-weight:600}
+.prio{font-weight:800;font-size:11px;padding:3px 8px;border-radius:7px;background:#0b0b0b;border:1px solid var(--line);color:var(--mut)}
+.prio.p1{color:var(--red);border-color:rgba(255,90,90,.45)}
+.prio.p2{color:var(--org);border-color:rgba(255,176,32,.45)}
+.prio.p3{color:var(--blu);border-color:rgba(74,163,255,.45)}
+.stat{font-weight:800;font-size:11px;letter-spacing:.5px;padding:4px 9px;border-radius:7px}
+.stat.open{color:var(--acc);background:var(--soft)}
+.stat.closed{color:var(--gra);background:#0b0b0b;border:1px solid var(--line)}
+.stat.open .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-right:5px;animation:pu 1.4s infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.25}}
+.count{font-size:12px;color:var(--mut);margin:0 0 10px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:34px 18px;text-align:center;color:var(--mut)}
+.foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
+.err{margin:14px 0;padding:12px 14px;border:1px solid rgba(255,90,90,.4);border-radius:12px;color:var(--red);font-size:13px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="dot">AX</div>
+    <div><h1>CALL BLOTTER</h1><div class="sub">Axx Public Operations Center &middot; El Paso County, Colorado</div></div>
+  </div>
+  <div class="meta">
+    <div class="updated" id="updated">&nbsp;</div>
+    <div class="filters">
+      <select id="typeSel"><option value="">All types</option></select>
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="open">Active</button>
+      <button class="chip" data-f="closed">Closed</button>
+    </div>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
+  <div class="foot">Listings show call type, general area, time, and status only. No names, addresses, or personal details. This blotter keeps a rolling year of calls and updates itself as dispatch works.</div>
+</div>
+<script>
+var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
+var DATA=[],F='all',FT='',LAST=0;
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtT(t){var d=new Date(t);var mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];var h=d.getHours(),m=('0'+d.getMinutes()).slice(-2),ap=h>=12?'PM':'AM';h=h%12||12;return mo+' '+d.getDate()+', '+h+':'+m+' '+ap;}
+function ago(t){var s=Math.max(1,Math.round((Date.now()-t)/1000));if(s<60)return s+'s ago';var m2=Math.round(s/60);if(m2<60)return m2+'m ago';var h=Math.round(m2/60);if(h<24)return h+'h ago';var d=Math.round(h/24);return d+'d ago';}
+function prio(p){return 'P'+(p||'3');}
+function render(){
+  var rows=DATA.filter(function(c){if(F!=='all'&&c.st!==F)return false;if(FT&&c.type!==FT)return false;return true;});
+  $('count').textContent=rows.length+(rows.length===1?' call':' calls')+(rows.length!==DATA.length?' (of '+DATA.length+')':'');
+  var el=$('list');
+  if(!rows.length){el.innerHTML='<div class="empty">No calls to show.</div>';return;}
+  el.innerHTML=rows.map(function(c){
+    return '<div class="row">'
+      +'<span class="ctype">'+esc(c.type)+'</span>'
+      +'<span class="prio p'+esc(c.prio)+'">'+prio(c.prio)+'</span>'
+      +'<span class="carea">'+esc(c.area)+'</span>'
+      +'<span class="ctime"><b>'+fmtT(c.t)+'</b><br>'+ago(c.t)+'</span>'
+      +'<span class="stat '+esc(c.st)+'">'+(c.st==='open'?'<span class="pulse"></span>':'')+(c.st==='open'?'ACTIVE':'CLOSED')+'</span>'
+      +'</div>';
+  }).join('');
+}
+function $(id){return document.getElementById(id)}
+function tickUpdated(){if(LAST)$('updated').textContent='Updated '+ago(LAST);}
+function load(){
+  fetch(API+'/api/cad/blotter',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(!j.ok)throw new Error(j.error||'bad response');
+    DATA=j.calls||[];LAST=j.ts||Date.now();
+    var types={};DATA.forEach(function(c){types[c.type]=1});
+    var sel=$('typeSel');var cur=sel.value;
+    sel.innerHTML='<option value="">All types</option>'+Object.keys(types).sort().map(function(t){return '<option value="'+esc(t)+'"'+(t===cur?' selected':'')+'>'+esc(t)+'</option>'}).join('');
+    $('err').style.display='none';
+    render();tickUpdated();
+  }).catch(function(e){
+    $('err').textContent='Could not load the blotter. Retrying shortly.';$('err').style.display='block';
+  });
+}
+document.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){F=b.getAttribute('data-f');document.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===b)});render();};});
+$('typeSel').onchange=function(){FT=this.value;render();};
+load();setInterval(load,60000);setInterval(tickUpdated,30000);
+</script>
+</body>
+</html>

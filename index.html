@@ -1992,8 +1992,17 @@ $('rphoto').addEventListener('change',function(e){sendFile(e.target.files[0],'ph
 $('rvideo').addEventListener('change',function(e){sendFile(e.target.files[0],'video');e.target.value='';});
 /* ===== SIGHT (ALPR scanner + camera) ===== */
 var SIGHTCALL=null,SIGHTSTREAM=null,SIGHTON=true,SIGHTBUSY=false,SIGHTT=null,SIGHTLAST={},SIGHTOCR=false,SIGHTGP=null,SIGHTGPW=null,SIGHTVIEWS=[],SIGHTBB=null;
-function sightOpen(callId){SIGHTCALL=callId||null;$('sightsub').textContent=SIGHTCALL?('plate scanner - '+SIGHTCALL):'plate scanner';$('sightov').classList.add('on');$('sightmsg').textContent='starting camera...';$('sightbox').style.display='none';sightEvReset();sightEvShow();sightGeo();sightLoad();try{$('sightbolomatch').style.display='none';}catch(e){}boloLoad();sightStart();}
+function sightOpen(callId){SIGHTCALL=callId||null;$('sightsub').textContent=SIGHTCALL?('plate scanner - '+SIGHTCALL):'plate scanner';$('sightov').classList.add('on');$('sightmsg').textContent='starting camera...';$('sightbox').style.display='none';sightEvReset();sightEvShow();sightGeo();sightLoad();try{$('sightbolomatch').style.display='none';}catch(e){}boloLoad();sightZoomReset();sightStart();}
 function sightClose(){$('sightov').classList.remove('on');if(SIGHTT){clearTimeout(SIGHTT);SIGHTT=null;}var bkeep=BCAMON&&BCAMSTREAM===SIGHTSTREAM;if(SIGHTSTREAM&&!bkeep){try{SIGHTSTREAM.getTracks().forEach(function(t){t.stop();});}catch(e){}SIGHTSTREAM=null;}if(BCAMON)toast('Body cam keeps recording - tap the red STOP bar to end it');}
+var SIGHTZ=1,SIGHTZP={x:0,y:0},SIGHTPINCH=null;
+function sightZoomApply(){var t='translate('+SIGHTZP.x+'px,'+SIGHTZP.y+'px) scale('+SIGHTZ+')';var v=$('sightvid');if(v)v.style.transform=t;var bx=$('sightbox');if(bx)bx.style.transform=t;}
+function sightZoomReset(){SIGHTZ=1;SIGHTZP={x:0,y:0};SIGHTPINCH=null;sightZoomApply();}
+(function(){var w=document.getElementById('sightvidwrap');if(!w)return;var st=function(e){if(e.touches.length===2){var a=e.touches[0],b=e.touches[1],r=w.getBoundingClientRect(),cw=w.clientWidth||1,ch=w.clientHeight||1;var mx=(a.clientX+b.clientX)/2-r.left,my=(a.clientY+b.clientY)/2-r.top;var d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;SIGHTPINCH={d0:d,z0:SIGHTZ,qx:((mx-SIGHTZP.x)-cw/2)/SIGHTZ,qy:((my-SIGHTZP.y)-ch/2)/SIGHTZ};}else if(e.touches.length>2){SIGHTPINCH=null;}};
+var mv=function(e){if(SIGHTPINCH&&e.touches.length===2){e.preventDefault();var a=e.touches[0],b=e.touches[1],r=w.getBoundingClientRect(),cw=w.clientWidth||1,ch=w.clientHeight||1;var d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;var z=Math.min(6,Math.max(1,SIGHTPINCH.z0*d/SIGHTPINCH.d0));var mx=(a.clientX+b.clientX)/2-r.left,my=(a.clientY+b.clientY)/2-r.top;SIGHTZ=z;SIGHTZP.x=(mx-cw/2)-SIGHTPINCH.qx*z;SIGHTZP.y=(my-ch/2)-SIGHTPINCH.qy*z;var limx=cw*(z-1)/2,limy=ch*(z-1)/2;SIGHTZP.x=Math.max(-limx,Math.min(limx,SIGHTZP.x));SIGHTZP.y=Math.max(-limy,Math.min(limy,SIGHTZP.y));sightZoomApply();}};
+w.addEventListener('touchstart',st,{passive:false});
+w.addEventListener('touchmove',mv,{passive:false});
+['touchend','touchcancel'].forEach(function(ev){w.addEventListener(ev,function(e){if(SIGHTPINCH&&e.touches.length<2)SIGHTPINCH=null;});});
+})();
 var BCAMON=false,BCAMREC=null,BCAMCH=[],BCAMST=null,BCAMSTREAM=null,BCAMTMR=null,BCAMSEC=null,BCAMT0=0,BCAMLOC=[];
 function bcamTone(){try{var a=new Audio('bodycam-tone.mp3');a.play().catch(function(){});a.addEventListener('ended',function(){setTimeout(function(){try{a.currentTime=0;a.play().catch(function(){});}catch(e){}},250);});}catch(e){}}
 function bcamFmt(ms){var s2=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s2/60);s2=s2%60;return m+':'+(s2<10?'0':'')+s2;}

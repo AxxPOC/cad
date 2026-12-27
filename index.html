@@ -71,14 +71,15 @@ body[data-v="chat"] #right>*:not(#chatwrap){display:none!important}
 #chatsend button{background:var(--acc);color:#060606;border:none;border-radius:9px;padding:9px 14px;font-weight:800;cursor:pointer}
 @media(max-width:960px){
 #main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
-#left,#mid,#right,#pview,#cview{min-width:0;width:auto}
+#left,#mid,#right,#pview,#cview,#agview{min-width:0;width:auto}
 body[data-v="calls"] #left,body[data-v="calls"] #mid{display:none!important}
 body[data-v="map"] #left,body[data-v="map"] #right{display:none!important}
 body[data-v="units"] #mid,body[data-v="units"] #right{display:none!important}
 body[data-v="personnel"] #left,body[data-v="personnel"] #mid,body[data-v="personnel"] #right{display:none!important}
+body[data-v="agencies"] #left,body[data-v="agencies"] #mid,body[data-v="agencies"] #right{display:none!important}
 body[data-v="archive"] #left,body[data-v="archive"] #mid{display:none!important}
 body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
-#pview,#cview{width:100%}
+#pview,#cview,#agview{width:100%}
 }
 .cbadge{background:var(--red);color:#fff;border-radius:999px;font-size:10px;font-weight:800;padding:1px 6px;margin-left:4px}
 .phead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;position:sticky;top:0;background:var(--panel);z-index:2}
@@ -135,7 +136,7 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 .addlink{font-size:12.5px;color:var(--acc);font-weight:600;padding:6px 2px}
 
 /* personnel */
-#pview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
+#pview,#agview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:9px;cursor:pointer}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
@@ -467,6 +468,11 @@ body[data-role="respond"] #rview{display:flex}
     <div id="plist"></div>
   </section>
 
+<section id="agview" hidden>
+  <div class="phead" style="padding:4px 2px 10px"><h3>AGENCIES</h3><span id="agcnt" style="font-size:11px;color:var(--mut);font-weight:700"></span><button class="abtn" id="agnewbtn" style="margin-left:auto">+ Add agency</button><button class="icobtn" id="agclose" style="width:32px;height:32px">&#10005;</button></div>
+  <div id="aglist"></div>
+  <div id="agform" hidden></div>
+</section>
 <section id="cview" hidden>
   <div class="cvh">
     <button class="icobtn" id="cvx" style="width:36px;height:36px">&#10005;</button>
@@ -556,6 +562,7 @@ body[data-role="respond"] #rview{display:flex}
   <button class="ditem donly" data-go="map"><span>&#128506;</span>Map</button>
   <button class="ditem donly" data-go="units"><span>&#128663;</span>Units</button>
   <button class="ditem donly" data-go="personnel"><span>&#128101;</span>Personnel</button>
+  <button class="ditem donly" data-go="agencies"><span>&#127970;</span>Agencies</button>
   <button class="ditem donly" data-go="archive"><span>&#128193;</span>Archive</button>
   <button class="ditem" id="drawersight"><span>&#128065;</span>SIGHT</button>
   <div class="dsep"></div>
@@ -1395,7 +1402,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');if(v==='personnel')renderPeople();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');if(v==='personnel')renderPeople();if(v==='agencies')loadAg();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -1480,7 +1487,7 @@ function renderCallScreen(){
   $('cvTitle').textContent=c.id+(c.num?' · INC #'+c.num:'');
   var prn=['','P1 CRITICAL','P2 HIGH','P3 STANDARD','P4 LOW'][pr(c)]||('P'+pr(c));
   $('cvSub').textContent=tname(c.type)+' · '+prn+' · opened '+(c.openedAt?new Date(c.openedAt).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');
-  $('cvBadges').innerHTML='<span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span>';
+  $('cvBadges').innerHTML='<span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span>'+(c.xto?'<span class="tchip" style="background:#4a3b12;color:#ffd24a">SENT TO '+esc(c.xto.agn).toUpperCase()+'</span>':'');
   $('cvActs').innerHTML='<button class="abtn" data-cvunall="1">Unassign all</button><button class="abtn" data-cvced="1">Edit call</button><button class="abtn" data-cvcsh="1">Share call</button><button class="abtn" data-cvsight="1">SIGHT</button>'+(!c.num?'<button class="abtn" data-cvcnm="1">Assign incident #</button>':'');
   $('cvActs').onclick=function(e){var t=e.target.closest('button');if(!t)return;
     if(t.getAttribute('data-cvunall')){(c.assigned||[]).forEach(function(uid){api('/api/cad/action',{kind:'unassign',callId:c.id,unitId:uid}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}});});}
@@ -1491,12 +1498,13 @@ function renderCallScreen(){
   var who=[c.cf,c.cl].filter(Boolean).join(' ');
   var units=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];var nm=u?(ulab(u)):uid;return '<div class="uarow"><span class="uanm">'+(u?(UICON[u.type]||'🚨')+' ':'')+'<b>'+esc(nm)+'</b></span><button class="abtn" data-cvx="'+esc(uid)+'">Unassign</button></div>';}).join('');
   var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-cvatt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':a.k==='audio'?'&#127911; voice':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');
+  var agblk=cvAgBlock(c);
   var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
   $('cvInfo').innerHTML=
     '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+asstHtml+
     '<div class="cvk"><h4>CALLER</h4><div class="cvrow">'+(who?esc(who):'<span class="mut">none given</span>')+'</div>'+(c.cp?'<div class="cvrow">'+esc(c.cp)+'</div>':'')+(c.ce?'<div class="cvrow">'+esc(c.ce)+'</div>':'')+'</div>'+
     '<div class="cvk"><h4>DETAILS</h4><div class="cvrow">'+(c.notes?esc(c.notes):'<span class="mut">none</span>')+'</div></div>'+
-    '<div class="cvk"><h4>UNITS ASSIGNED</h4><div class="cvrow" style="display:block">'+(units.length?units:'<span class="mut">none</span>')+'<button class="abtn abtn2" id="cvAssignBtn">+ Assign unit</button></div></div>'+
+    '<div class="cvk"><h4>UNITS ASSIGNED</h4><div class="cvrow" style="display:block">'+(units.length?units:'<span class="mut">none</span>')+'<button class="abtn abtn2" id="cvAssignBtn">+ Assign unit</button></div></div>'+agblk+
     (atts?'<div class="cvk"><h4>PHOTOS / VIDEOS</h4><div class="ratt">'+atts+'</div></div>':'')+((c.sights||[]).length?'<div class="cvk"><h4>ALPR SCANS</h4><div class="ratt">'+(c.sights||[]).map(function(s){return '<span class="achi" style="cursor:pointer" data-doss="'+esc(s.plate)+'">ALPR '+esc(s.plate)+(s.by?' - '+esc(s.by):'')+'</span>';}).join('')+'</div></div>':''+((c.sightev||[]).length?'<div class="cvk"><h4>SIGHT EVIDENCE</h4><div class="ratt">'+(c.sightev||[]).map(function(v){var bits=[];if(v.p)bits.push(v.p+(v.p>1?' photos':' photo'));if(v.idf)bits.push('ID');if(v.veh)bits.push('vehicle');if(v.nt)bits.push('notes');return '<span class="achi" style="cursor:default">SIGHT '+(bits.join(' + ')||'entry')+(v.by?' - '+esc(v.by):'')+'</span>';}).join('')+'</div></div>':''))+
     '<div class="cvk"><h4>CASE FILE</h4><div id="cvCase"><span class="mut" style="font-size:12.5px">loading</span></div></div>'+
     '<div class="cvk"><h4>CALL LOG</h4>'+(log?'<div class="clog">'+log+'</div>':'<div class="cvrow mut">No notes yet</div>')+'<div class="notein"><input id="cvnin" placeholder="Add note"><button class="abtn grn" data-cvnb="1">Add</button></div></div>';
@@ -1513,6 +1521,9 @@ function renderCallScreen(){
   if(nb)nb.onclick=function(){var v=$('cvnin').value.trim();if(!v)return;api('/api/cad/action',{kind:'note',callId:CVID,txt:v}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}});};
   document.querySelectorAll('#cvInfo [data-cvatt]').forEach(function(b){b.onclick=function(){openDispAtt(CVID,b.getAttribute('data-cvatt'));};});
   document.querySelectorAll('#cvInfo [data-doss]').forEach(function(b){b.onclick=function(){dossOpen(b.getAttribute('data-doss'));};});
+  var atg=document.getElementById('cvAgTag');if(atg)atg.onclick=function(){agTagForm(c);};
+  var axf=document.getElementById('cvAgXfer');if(axf)axf.onclick=function(){agXfer(c);};
+  document.querySelectorAll('#cvInfo [data-aguntag]').forEach(function(b){b.onclick=function(){if(!confirm('Remove this agency from the call?'))return;api('/api/cad/action',{kind:'cagentagdel',callId:c.id,tagId:b.getAttribute('data-aguntag')}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}else toast(j.error||'Could not remove');});};});
   document.querySelectorAll('#cvRecs [data-rdel]').forEach(function(b){b.onclick=function(){api('/api/cad/action',{kind:'recdel',rkind:b.getAttribute('data-rkind'),eid:b.getAttribute('data-rdel'),rkey:b.getAttribute('data-rk2')}).then(function(j){if(j.ok){toast('Record deleted');loadCallRecs(CVID);}else toast(j.error||'Could not delete');});};});
 }
 $('svGo').onclick=function(){
@@ -2102,6 +2113,101 @@ window.addEventListener('keydown',function(e){if(e.key==='Escape'){if(CVID){clos
 
 /* boot */
 if(TOK){ME=JSON.parse(localStorage.getItem('cad_me')||'null');if(ME)enter();else signOut();}
+
+/* ===== agencies ===== */
+var AGS=null;
+function agFind(id){return (AGS||[]).filter(function(a){return a.id===id;})[0];}
+function loadAg(cb){api('/api/cad/action',{kind:'agencylist'}).then(function(j){if(!j.ok){toast(j.error||'Could not load agencies');if(cb)cb();return;}AGS=j.agencies||[];if($('agview')&&!$('agview').hidden)renderAg();if(cb)cb();});}
+function agChip(a){return (a&&a.onCad)?'<span class="tchip" style="background:#243b0e;color:#b6ff2e;font-size:9.5px;letter-spacing:.5px">ON OUR CAD</span>':'<span class="tchip" style="background:#3a2a12;color:#f0b429;font-size:9.5px;letter-spacing:.5px">OUTSIDE CAD</span>';}
+function renderAg(){
+  var L=$('aglist');var h='';
+  (AGS||[]).forEach(function(a){
+    var nums=(a.nums||[]).map(function(x){return '<div class="cvrow">'+esc(x.n)+(x.w?' <span class="mut">('+esc(x.w)+')</span>':'')+'</div>';}).join('');
+    var adds=(a.addrs||[]).map(function(x){return '<div class="cvrow">'+esc(x.a)+(x.t?' <span class="mut">('+esc(x.t)+')</span>':'')+'</div>';}).join('');
+    var prs=(a.prs&&a.prs.length)?'<div class="cvrow mut" style="font-size:12px">Known personnel: '+a.prs.slice(0,6).map(function(p){return esc(p.n)+(p.bd?' #'+esc(p.bd):'');}).join(', ')+((a.prs.length>6)?' +'+(a.prs.length-6)+' more':'')+'</div>':'';
+    h+='<div class="pcard"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">'+esc(a.name)+'</b>'+agChip(a)+'<span style="margin-left:auto;display:flex;gap:6px"><button class="abtn" data-agedit="'+esc(a.id)+'">Edit</button>'+(a.ag?'':'<button class="abtn" data-agdel="'+esc(a.id)+'" style="border-color:#5a2020;color:#ff7b7b">Delete</button>')+'</span></div>'+(nums?'<div style="margin-top:5px">'+nums+'</div>':'')+adds+prs+(a.notes?'<div class="cvrow mut" style="margin-top:3px">'+esc(a.notes)+'</div>':'')+'</div>';
+  });
+  L.innerHTML=h||'<div class="empty" style="padding:14px">No agencies on file yet. Tap + Add agency to start your database.</div>';
+  $('agcnt').textContent=(AGS||[]).length+' on file';
+  L.querySelectorAll('[data-agedit]').forEach(function(b){b.onclick=function(){agForm(agFind(b.getAttribute('data-agedit')));};});
+  L.querySelectorAll('[data-agdel]').forEach(function(b){b.onclick=function(){var a=agFind(b.getAttribute('data-agdel'));if(!a)return;if(!confirm('Delete '+a.name+' from the agency database?'))return;api('/api/cad/action',{kind:'agencydel',agId:a.id}).then(function(j){if(j.ok){toast('Agency deleted');loadAg();}else toast(j.error||'Could not delete');});};});
+}
+function agRow(kind,ph1,ph2,v1,v2){var d=document.createElement('div');d.className='agrow';d.style.cssText='display:flex;gap:6px;margin-bottom:6px';d.innerHTML='<input data-'+kind+'1 value="'+esc(v1||'')+'" placeholder="'+esc(ph1)+'" style="flex:1;min-width:0"><input data-'+kind+'2 value="'+esc(v2||'')+'" placeholder="'+esc(ph2)+'" style="flex:2;min-width:0"><button class="abtn" data-rowx>&#10005;</button>';d.querySelector('[data-rowx]').onclick=function(){d.remove();};return d;}
+function agFill(kind,box,arr){(arr||[]).slice(0,4).forEach(function(x){if(kind==='num')box.appendChild(agRow('num','Phone number','Who it is for (desk, dispatch, duty officer...)',x.n,x.w));else box.appendChild(agRow('addr','Address','Title (HQ, precinct, station...)',x.t,x.a));});}
+function agForm(a){
+  var isNew=!a;a=a||{name:'',nums:[],addrs:[],prs:[],notes:''};
+  var f=$('agform');f.hidden=false;
+  f.innerHTML='<div class="pcard"><div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">'+(isNew?'ADD AGENCY':'EDIT AGENCY')+'</div><label style="font-size:11px;color:var(--mut);font-weight:700">AGENCY NAME</label><input id="agfname" value="'+esc(a.name)+'" style="width:100%;margin:4px 0 12px"><label style="font-size:11px;color:var(--mut);font-weight:700">CONTACT NUMBERS</label><div id="agNumBox"></div><button class="abtn abtn2" id="agNumAdd">+ add number</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">ADDRESSES</label><div id="agAddrBox"></div><button class="abtn abtn2" id="agAddrAdd">+ add address</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">KNOWN PERSONNEL (officers / dispatchers)</label><div id="agPrBox"></div><button class="abtn abtn2" id="agPrAdd">+ add person</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">NOTES</label><textarea id="agfnotes" rows="2" style="width:100%;margin:4px 0 12px">'+esc(a.notes||'')+'</textarea><div class="gerr" id="agferr"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mbtn mgo" id="agfsave">Save agency</button><button class="abtn" id="agfx">Cancel</button></div></div>';
+  var nb=$('agNumBox'),ab2=$('agAddrBox'),pb=$('agPrBox');
+  agFill('num',nb,a.nums);agFill('addr',ab2,a.addrs);
+  (a.prs||[]).slice(0,6).forEach(function(x){pb.appendChild(agRow('pr','Name','Badge #',x.n,x.bd));});
+  $('agNumAdd').onclick=function(){if(nb.children.length>=4){toast('Up to 4 numbers per form; save and edit to add more');return;}nb.appendChild(agRow('num','Phone number','Who it is for (desk, dispatch, duty officer...)'));};
+  $('agAddrAdd').onclick=function(){if(ab2.children.length>=4){toast('Up to 4 addresses per form; save and edit to add more');return;}ab2.appendChild(agRow('addr','Address','Title (HQ, precinct, station...)'));};
+  $('agPrAdd').onclick=function(){if(pb.children.length>=6){toast('Up to 6 personnel per form; save and edit to add more');return;}var d=pb.appendChild(agRow('pr','Name','Badge #'));d.querySelector('[data-pr1]').placeholder='Name';d.querySelector('[data-pr2]').placeholder='Badge #';};
+  $('agfx').onclick=function(){f.hidden=true;f.innerHTML='';};
+  $('agfsave').onclick=function(){
+    var nums=[],addrs=[],prs=[];
+    nb.querySelectorAll('.agrow').forEach(function(r){var n=r.querySelector('[data-num1]').value.trim(),w=r.querySelector('[data-num2]').value.trim();if(n)nums.push({n:n,w:w});});
+    ab2.querySelectorAll('.agrow').forEach(function(r){var t=r.querySelector('[data-addr1]').value.trim(),a2=r.querySelector('[data-addr2]').value.trim();if(a2)addrs.push({a:a2,t:t});});
+    pb.querySelectorAll('.agrow').forEach(function(r){var n=r.querySelector('[data-pr1]').value.trim(),bd=r.querySelector('[data-pr2]').value.trim();if(n)prs.push({n:n,bd:bd});});
+    var nm=$('agfname').value.trim();
+    if(nm.length<2){$('agferr').textContent='Agency name is required';return;}
+    var body={kind:isNew?'agencyadd':'agencyupd',name:nm,nums:nums,addrs:addrs,prs:prs,notes:$('agfnotes').value.trim()};
+    if(!isNew)body.agId=a.id;
+    api('/api/cad/action',body).then(function(j){if(j.ok){toast(isNew?'Agency saved to the database':'Agency updated');$('agform').hidden=true;f.innerHTML='';loadAg();}else $('agferr').textContent=j.error||'Could not save';});
+  };
+}
+function cvAgBlock(c){
+  var rows=(c.agtags||[]).map(function(t){
+    var off='';(t.off||[]).forEach(function(o){off+='<div class="cvrow" style="font-size:12.5px">'+esc(o.n)+(o.bd?' · badge '+esc(o.bd):'')+(o.v?' · '+esc(o.v):'')+(o.r?' · '+esc(o.r):'')+'</div>';});
+    return '<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(t.agn)+'</b>'+agChip({onCad:t.onc})+'<button class="abtn" data-aguntag="'+esc(t.id)+'" style="margin-left:auto">Remove</button></div>'+(t.cfs?'<div class="cvrow">CFS #'+esc(t.cfs)+'</div>':'')+(t.inc?'<div class="cvrow">INC #'+esc(t.inc)+'</div>':'')+off+'</div>';
+  }).join('');
+  return '<div class="cvk"><h4>RESPONDING AGENCIES</h4><div class="cvrow" style="display:block">'+(rows||'<span class="mut">No other agencies tagged yet</span>')+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="abtn" id="cvAgTag">+ Tag agency</button><button class="abtn" id="cvAgXfer">Transfer call</button></div><div id="cvAgForm"></div></div></div>';
+}
+function agTagForm(c){
+  var f=$('cvAgForm');
+  var go=function(){
+    var opts='<option value="">Choose an agency...</option>'+(AGS||[]).map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+(a.onCad?' (on our CAD)':'')+'</option>';}).join('')+'<option value="__new">+ New agency...</option>';
+    f.innerHTML='<div class="pcard" style="margin-top:10px"><div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">TAG AN AGENCY ON THIS CALL</div><select id="tagAg" style="width:100%">'+opts+'</select><div id="tagNew" hidden style="margin:8px 0"><input id="tagNewName" placeholder="Agency name" style="width:100%;margin-bottom:6px"><input id="tagNewPhone" placeholder="Contact number" style="width:100%;margin-bottom:6px"><input id="tagNewWho" placeholder="Who that number is for" style="width:100%"></div><div style="display:flex;gap:8px;margin:8px 0"><input id="tagCfs" placeholder="CFS # (call for service)" style="flex:1;min-width:0"><input id="tagInc" placeholder="Incident #" style="flex:1;min-width:0"></div><div style="font-size:11px;color:var(--mut);font-weight:700;letter-spacing:.8px;margin:8px 0 6px">OFFICERS / DISPATCHERS INVOLVED</div><div id="tagOffs"></div><button class="abtn abtn2" id="tagOffAdd">+ add officer</button><div class="gerr" id="tagErr" style="margin-top:8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="mbtn mgo" id="tagGo">Tag agency</button><button class="abtn" id="tagX">Cancel</button></div></div>';
+    var box=$('tagOffs');
+    var addOff=function(p){var d=document.createElement('div');d.className='agrow';d.style.cssText='display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap';d.innerHTML='<input data-ofn placeholder="Name" value="'+esc((p&&p.n)||'')+'" style="flex:2 1 120px;min-width:100px"><input data-ofbd placeholder="Badge #" value="'+esc((p&&p.bd)||'')+'" style="flex:1 1 70px;min-width:70px"><input data-ofv placeholder="Vehicle" value="'+esc((p&&p.v)||'')+'" style="flex:1 1 90px;min-width:90px"><input data-ofr placeholder="Role" value="'+esc((p&&p.r)||'')+'" style="flex:1 1 80px;min-width:80px"><button class="abtn" data-ofx>&#10005;</button>';box.appendChild(d);d.querySelector('[data-ofx]').onclick=function(){d.remove();};};
+    $('tagOffAdd').onclick=function(){addOff();};
+    var sel=$('tagAg');
+    var chips=function(){var kc=document.getElementById('tagKnown');if(kc)kc.remove();var a=agFind(sel.value);if(!a||!(a.prs||[]).length)return;var k=document.createElement('div');k.id='tagKnown';k.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';k.innerHTML='<span class="mut" style="font-size:11px;align-self:center">Known:</span>'+a.prs.slice(0,8).map(function(p,i){return '<button class="achi" data-kp="'+i+'">'+esc(p.n)+(p.bd?' · '+esc(p.bd):'')+'</button>';}).join('');k.querySelectorAll('[data-kp]').forEach(function(b){b.onclick=function(){addOff(a.prs[+b.getAttribute('data-kp')]);};});document.getElementById('tagOffAdd').before(k);};
+    sel.onchange=function(){$('tagNew').hidden=(sel.value!=='__new');chips();};
+    $('tagX').onclick=function(){f.innerHTML='';};
+    $('tagGo').onclick=function(){
+      var v=sel.value;
+      if(!v){$('tagErr').textContent='Pick an agency';return;}
+      var offs=[];document.querySelectorAll('#tagOffs .agrow').forEach(function(r){var n=r.querySelector('[data-ofn]').value.trim();if(!n)return;offs.push({n:n,bd:r.querySelector('[data-ofbd]').value.trim(),v:r.querySelector('[data-ofv]').value.trim(),r:r.querySelector('[data-ofr]').value.trim()});});
+      var cfs=$('tagCfs').value.trim(),inc=$('tagInc').value.trim();
+      if(!cfs&&!inc&&!offs.length){$('tagErr').textContent='Add a CFS #, an incident #, or at least one officer';return;}
+      var dotag=function(agId){api('/api/cad/action',{kind:'cagentag',callId:c.id,agId:agId,cfs:cfs,inc:inc,off:offs}).then(function(j){if(j.ok){ST=j.state;f.innerHTML='';renderCallScreen();toast('Agency tagged on the call');}else $('tagErr').textContent=j.error||'Could not tag';});};
+      if(v==='__new'){
+        var nn=$('tagNewName').value.trim();if(nn.length<2){$('tagErr').textContent='Agency name is required';return;}
+        var nums=[];var ph=$('tagNewPhone').value.trim();if(ph)nums.push({n:ph,w:$('tagNewWho').value.trim()});
+        api('/api/cad/action',{kind:'agencyadd',name:nn,nums:nums,addrs:[]}).then(function(j){
+          if(!j.ok){$('tagErr').textContent=j.error||'Could not save the agency';return;}
+          AGS=null;loadAg(function(){var nr=agFind(j.agency.id)||j.agency;dotag(nr.id);});
+        });
+      } else dotag(v);
+    };
+  };
+  if(AGS)go();else loadAg(go);
+}
+function agXfer(c){
+  var f=$('cvAgForm');
+  var go=function(){
+    var cads=(AGS||[]).filter(function(a){return a.onCad&&a.ag&&a.ag!==(ME&&ME.agency);});
+    if(!cads.length){f.innerHTML='<div class="pcard" style="margin-top:10px"><div class="cvrow">No other agency is on the CAD yet. Agencies that sign up on the CAD appear in the database automatically, and you can add details to any of them from the Agencies tab.</div><button class="abtn" id="xferX" style="margin-top:8px">Close</button></div>';$('xferX').onclick=function(){f.innerHTML='';};return;}
+    f.innerHTML='<div class="pcard" style="margin-top:10px"><div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">TRANSFER THIS CALL TO AN AGENCY ON OUR CAD</div>'+cads.map(function(a){return '<button class="ditem" data-xfer="'+esc(a.ag)+'" style="width:100%;text-align:left">'+esc(a.name)+'</button>';}).join('')+'<button class="abtn" id="xferX" style="margin-top:8px">Cancel</button></div>';
+    $('xferX').onclick=function(){f.innerHTML='';};
+    f.querySelectorAll('[data-xfer]').forEach(function(b){b.onclick=function(){var a=cads.filter(function(x){return x.ag===b.getAttribute('data-xfer');})[0];if(!a)return;if(!confirm('Transfer this call to '+a.name+'? A copy lands in their active calls and your copy stays on the board marked sent.'))return;api('/api/cad/action',{kind:'calltransfer',callId:c.id,toAg:a.ag}).then(function(j){if(j.ok){ST=j.state;f.innerHTML='';renderCallScreen();toast('Transferred to '+a.name+' (their call '+j.theirs+')');}else toast(j.error||'Could not transfer');});};});
+  };
+  if(AGS)go();else loadAg(go);
+}
+$('agnewbtn').onclick=function(){agForm(null);};
+$('agclose').onclick=function(){setView('calls');};
 </script>
 <div id="dossierov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:420;flex-direction:column">
 <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b id="dossTitle" style="color:#b6ff2e;letter-spacing:1.5px;font-size:16px"></b><span id="dossSub" style="font-size:11.5px;color:#8b949b"></span><button id="dossX" style="margin-left:auto;background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Close</button></div>

@@ -1139,7 +1139,8 @@ function renderArch(){
     if(c.stn)h+='<div class="cmeta">Station: '+esc(c.stn)+'</div>';
     var who=[c.cf,c.cl].filter(Boolean).join(' ');if(who)h+='<div class="cmeta">'+esc(who)+'</div>';
     if(c.notes)h+='<div class="cnotes">'+esc(c.notes)+'</div>';
-    h+='<div class="cacts"><button class="abtn" data-cscr="1">Open call screen</button><button class="abtn grn" data-rop="1">Reopen</button></div>';
+    var canDel=String((ME&&ME.email)||'').toLowerCase()==='ytwolf32@gmail.com'&&ME.agency==='axx-public-operations-center';
+    h+='<div class="cacts"><button class="abtn" data-cscr="1">Open call screen</button><button class="abtn grn" data-rop="1">Reopen</button>'+(canDel?'<button class="abtn rd" data-adel="1">Delete forever</button>':'')+'</div>';
     return h+'</div>';
   }).join('')||'<div class="empty">No closed calls'+(q?' match your search':' yet')+'.</div>';
 }
@@ -1147,6 +1148,7 @@ $('archq').addEventListener('input',renderArch);
 $('archlist').onclick=function(e){
   var row=e.target.closest('.crow');if(!row)return;
   var c=(ST.calls||[]).filter(function(x){return x.id===row.getAttribute('data-c');})[0];if(!c)return;
+  if(e.target.closest('[data-adel]')){if(!confirm('Delete '+c.id+' permanently? Its call log, photos, voice notes, statements, plate scans and case file are erased for good, and this cannot be undone.'))return;api('/api/cad/action',{kind:'calldelete',callId:c.id}).then(function(j){if(j.ok){ST=j.state;if(CVID===c.id)closeCallScreen();toast(c.id+' deleted permanently');render();}else toast(j.error||'Could not delete');});return;}
   if(e.target.closest('[data-rop]')){api('/api/cad/action',{kind:'reopen',callId:c.id}).then(function(j){if(j.ok){ST=j.state;toast(c.id+' reopened');render();}else toast(j.error||'Could not reopen');});return;}
   openCallScreen(c.id);
 };

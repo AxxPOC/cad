@@ -140,8 +140,8 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal,#msgm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
-#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on,#imodal.on,#msgm.on{display:flex}
+#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal,#msgm,#prmodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on,#imodal.on,#msgm.on,#prmodal.on{display:flex}
 #emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
 #umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:16px;outline:none}
@@ -669,6 +669,14 @@ body[data-role="respond"] #rview{display:flex}
 
 <div id="pickov" style="display:none;position:fixed;inset:0;background:#060606;z-index:300;flex-direction:column"><div style="height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b style="color:#b6ff2e;letter-spacing:.5px;font-size:14px">RSPN</b><span style="font-size:11.5px;color:#93a184;text-transform:uppercase;letter-spacing:.8px">Pick call location</span><span style="font-size:11.5px;color:#93a184;margin-left:auto">tap or press-and-hold the spot</span><button id="pickDone" style="background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Done</button></div><iframe id="pickfr" style="flex:1;border:0;width:100%" allow="geolocation"></iframe></div>
 <div id="attov" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.88);align-items:center;justify-content:center;padding:20px"><button id="attX" style="position:absolute;top:14px;right:14px;background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:10px 16px;font-weight:700">Close</button><div id="attbox" style="max-width:min(92vw,720px);max-height:82vh"></div></div>
+<div id="prmodal">
+  <div class="mcard">
+    <div class="mtop"><h3>Delivery proof</h3></div>
+    <div id="prbody" style="font-size:13px;line-height:1.75;color:var(--mut)"></div>
+    <div class="mrow"><button class="mbtn" id="prClose">Close</button></div>
+  </div>
+</div>
+
 <div id="msgm">
   <div class="mcard" style="max-height:84vh;display:flex;flex-direction:column">
     <div class="mtop"><h3>MESSAGES</h3></div>
@@ -782,15 +790,31 @@ function renderUnits(){
   $('upills').innerHTML='<span class="pill"><b>'+av+'</b> available</span><span class="pill"><b>'+en+'</b> en route</span><span class="pill"><b>'+os+'</b> on scene</span><span class="pill"><b>'+un+'</b> unavailable</span>';
   $('units').innerHTML=us.map(function(u){
     var ppl=(u.p||[]).map(function(pid){return ((ST.personnel||[]).filter(function(x){return x.id===pid;})[0])||{n:pid};});var sub=(u.type||'unit')+(ppl.length?' \u00b7 '+ppl.map(function(x){return x.n;}).join(' + '):(u.email?' \u00b7 linked':' \u00b7 no personnel'))+(u.seen?' \u00b7 seen '+ago(u.seen)+' ago':'');
-    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'')+(ISADM?(ppl.length?ppl.map(function(pp){return '<span class="uchip" style="border-color:rgba(74,163,255,.35);background:rgba(74,163,255,.10);color:#4aa3ff"><b>'+esc(pp.n)+'</b><span class="x" data-pu="'+esc(u.id)+'" data-pp="'+esc(pp.id||'')+'">\u2715</span></span>';}).join(''):''):'' )
+    var chips=(u.calls||[]).map(function(cid){var c=(ST.calls||[]).filter(function(x){return x.id===cid;})[0];if(!c||c.status!=='open')return '';return '<span class="uchip"><b>'+esc(cid)+'</b><span class="x" data-un="'+esc(u.id)+'" data-cid="'+esc(cid)+'">✕</span></span>';}).join('')+(u.dest?'<span class="uchip" style="border-color:rgba(255,176,32,.4);background:rgba(255,176,32,.10);color:#ffb020">&rarr; '+Number(u.dest.lat).toFixed(4)+', '+Number(u.dest.lng).toFixed(4)+'<span class="x" data-und="'+esc(u.id)+'">✕</span></span>':'')+(ISADM?(ppl.length?ppl.map(function(pp){return '<span class="uchip" style="border-color:rgba(74,163,255,.35);background:rgba(74,163,255,.10);color:#4aa3ff"><b>'+esc(pp.n)+'</b><span class="x" data-pu="'+esc(u.id)+'" data-pp="'+esc(pp.id||'')+'">\u2715</span></span>';}).join(''):''):'' )+(u.type==='delivery'&&u.email?'<span class="uchip" data-ordraw="'+esc(u.id)+'" style="cursor:pointer">&#8635; Redraw</span><span class="uchip" data-oproof="'+esc(u.id)+'" style="cursor:pointer">Proof</span>':'')
     return '<div class="ucard'+(SEL&&u.id===SEL.id?' sel':'')+'" data-u="'+esc(u.id)+'"><div class="urow"><div class="uico">'+(UICON[u.type]||'🚨')+'</div><div><div class="unm">'+esc(ulab(u))+'</div><div class="usub">'+esc(sub)+'</div></div><span class="ust st-'+esc(u.st||'offduty')+'">'+esc((u.st||'offduty').toUpperCase())+'</span></div>'+(chips?'<div class="uchips">'+chips+'</div>':'')+'</div>';
   }).join('')||'<div class="empty">No units yet. Add one to assign it to calls.</div>';
 }
+function showProof(p){
+  var f=function(ms){return ms?new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'not yet';};
+  $('prbody').innerHTML='<div><b style="color:#eaf2dc">'+esc(p.oid)+'</b> &middot; '+(p.active?'active now':'completed')+(p.st?' &middot; '+esc(p.st):'')+'</div>'
+   +'<div>Restaurant: '+esc(p.r||'-')+(p.raddr?' ('+esc(p.raddr)+')':'')+'</div>'
+   +'<div>Drop-off: '+esc(p.caddr||'-')+'</div>'
+   +'<div>Claimed '+f(p.claimedAtMs)+' &middot; arrived '+f(p.arrivedMs)+' &middot; order placed '+f(p.placedMs)+' &middot; picked up '+f(p.pickedMs)+'</div>'
+   +'<div>Payment: '+esc(p.pay||'not recorded')+(p.cashMs?' &middot; cash collected '+f(p.cashMs):'')+'</div>'
+   +(p.photo?'<div>Delivery photo: on file</div>':'<div>Delivery photo: none yet</div>');
+  $('prmodal').classList.add('on');
+}
+$('prClose').onclick=function(){$('prmodal').classList.remove('on');};
+$('prmodal').onclick=function(e){if(e.target===this)$('prmodal').classList.remove('on');};
 $('units').onclick=function(e){
   var und=e.target.closest('[data-und]');
   if(und){e.stopPropagation();api('/api/cad/action',{kind:'undispatch',unitId:und.getAttribute('data-und')}).then(function(j){if(j.ok){ST=j.state;render();toast('Destination cleared');try{$('pmap').contentWindow.postMessage({axxmap:'refresh'},'*');}catch(e2){}}});return;}
   var pu=e.target.closest('[data-pu]');
   if(pu){e.stopPropagation();api('/api/cad/action',{kind:'punit',unitId:pu.getAttribute('data-pu'),personId:pu.getAttribute('data-pp'),remove:1}).then(function(j){if(j.ok){ST=j.state;render();toast('Removed from unit');}});return;}
+  var orr=e.target.closest('[data-ordraw]');
+  if(orr){e.stopPropagation();api('/api/cad/action',{kind:'oredraw',unitId:orr.getAttribute('data-ordraw')}).then(function(j){if(j.ok){toast('Redraw sent to '+orr.getAttribute('data-ordraw'));}else toast(j.error||'Could not send redraw');});return;}
+  var opf=e.target.closest('[data-oproof]');
+  if(opf){e.stopPropagation();api('/api/cad/action',{kind:'drvproof',unitId:opf.getAttribute('data-oproof')}).then(function(j){if(j.ok){showProof(j.proof);}else toast(j.error||'No proof found');});return;}
   var x=e.target.closest('.x');
   if(x){e.stopPropagation();api('/api/cad/action',{kind:'unassign',callId:x.getAttribute('data-cid'),unitId:x.getAttribute('data-un')}).then(function(j){if(j.ok){ST=j.state;render();toast('Unit removed from call');}});return;}
   var row=e.target.closest('.ucard');

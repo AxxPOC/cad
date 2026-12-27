@@ -59,7 +59,7 @@ select{font:inherit;color:var(--txt);background:#0b0b0b;border:1px solid var(--l
   <div class="err" id="err"></div>
   <div class="count" id="count"></div>
   <div class="list" id="list"></div>
-  <div class="foot">Listings show call type, general area, time, and status only. No names, addresses, or personal details. This blotter keeps a rolling year of calls and updates itself as dispatch works.</div>
+  <div class="foot">Listings show call type, general area, station, time, and status only. No names, addresses, or personal details. This blotter keeps a rolling year of calls and updates itself as dispatch works.</div>
 </div>
 <script>
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
@@ -75,7 +75,7 @@ function render(){
   if(!rows.length){el.innerHTML='<div class="empty">No calls to show.</div>';return;}
   el.innerHTML=rows.map(function(c){
     return '<div class="row">'
-      +'<span class="ctype">'+esc(c.type)+'</span>'
+      +'<span class="ctype">'+esc(c.type)+'</span>'+(c.stn?'<span class="cstn">'+esc(c.stn)+'</span>':'')
       +'<span class="prio p'+esc(c.prio)+'">'+prio(c.prio)+'</span>'
       +'<span class="carea">'+esc(c.area)+'</span>'
       +'<span class="ctime"><b>'+fmtT(c.t)+'</b><br>'+ago(c.t)+'</span>'

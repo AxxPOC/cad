@@ -475,6 +475,7 @@ body[data-role="respond"] #rview{display:flex}
   <div class="phead" style="padding:4px 2px 10px"><h3>AGENCIES</h3><span id="agcnt" style="font-size:11px;color:var(--mut);font-weight:700"></span><button class="abtn" id="agnewbtn" style="margin-left:auto">+ Add agency</button><button class="icobtn" id="agclose" style="width:32px;height:32px">&#10005;</button></div>
   <div id="aglist"></div>
   <div id="agform" hidden></div>
+  <div id="stbox" style="margin-top:16px"></div>
 </section>
 <section id="cview" hidden>
   <div class="cvh">
@@ -613,6 +614,7 @@ body[data-role="respond"] #rview{display:flex}
       <div><label>CALLER PHONE</label><input id="cp" type="tel" inputmode="tel"></div>
       <div><label>CALLER EMAIL</label><input id="ce" type="email"></div>
       <div class="full"><label>ADDRESS / CROSS STREETS <span class="mut" style="font-weight:400">(at least 2 major cross streets)</span></label><input id="addr" placeholder="e.g. Academy Blvd &amp; Platte Ave, Colorado Springs"><button id="pickBtn" type="button" style="margin-top:7px;background:#1a1a1a;color:#b6ff2e;border:1px solid #2e4a12;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;letter-spacing:.4px;text-transform:uppercase">Pick on map</button></div>
+      <div class="full"><label>STATION</label><select id="nstn"></select></div>
       <div class="full"><label>INCIDENT DETAILS</label><textarea id="det" rows="3" placeholder="What responders need to know"></textarea></div>
     </div>
     <div class="gerr" id="mErr"></div>
@@ -1134,6 +1136,7 @@ function renderArch(){
   $('archlist').innerHTML=cs.slice(0,150).map(function(c){
     var h='<div class="crow" data-c="'+esc(c.id)+'"><div class="ctop"><span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span><span class="cid">'+esc(c.id)+' · '+(c.closedAt?'closed '+hhmm(c.closedAt):'closed')+(c.num?' · <b style="color:#b6ff2e">INC #'+esc(c.num)+'</b>':'')+'</span></div>';
     h+='<div class="caddr">'+esc(c.addr)+'</div>';
+    if(c.stn)h+='<div class="cmeta">Station: '+esc(c.stn)+'</div>';
     var who=[c.cf,c.cl].filter(Boolean).join(' ');if(who)h+='<div class="cmeta">'+esc(who)+'</div>';
     if(c.notes)h+='<div class="cnotes">'+esc(c.notes)+'</div>';
     h+='<div class="cacts"><button class="abtn" data-cscr="1">Open call screen</button><button class="abtn grn" data-rop="1">Reopen</button></div>';
@@ -1170,7 +1173,7 @@ $('mGo').onclick=function(){
   var lower=addr.toLowerCase();
   if(!addr||(NCLAT==null&&((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0)))){$('mErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}
   $('mErr').textContent='';
-  api('/api/cad/action',{kind:'newcall',type:TVAL,prio:PSEL,addr:addr,lat:NCLAT,lng:NCLNG,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
+  api('/api/cad/action',{kind:'newcall',type:TVAL,prio:PSEL,station:($('nstn')?$('nstn').value:''),addr:addr,lat:NCLAT,lng:NCLNG,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
     if(j.ok){ST=j.state;SEL=j.call;closeModal();render();beep(true);toast(j.call.id+' created');}
     else $('mErr').textContent=j.error||'Could not create the call';
   });
@@ -1405,7 +1408,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');if(v==='personnel')renderPeople();if(v==='agencies')loadAg();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();}if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -1486,11 +1489,12 @@ function renderCallScreen(){
   if(!c){if(CVID)toast('Call not found');CVID=null;$('cview').hidden=true;return;}
   var nif=$('cvnin');var typing=nif&&document.activeElement===nif;
   if(typing)return;
+  if(STST===null)loadSt(function(){renderCallScreen();});
   var cvs=$('cview'),csv=cvs.scrollTop;
   $('cvTitle').textContent=c.id+(c.num?' · INC #'+c.num:'');
   var prn=['','P1 CRITICAL','P2 HIGH','P3 STANDARD','P4 LOW'][pr(c)]||('P'+pr(c));
   $('cvSub').textContent=tname(c.type)+' · '+prn+' · opened '+(c.openedAt?new Date(c.openedAt).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'');
-  $('cvBadges').innerHTML='<span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span>'+(c.xto?'<span class="tchip" style="background:#4a3b12;color:#ffd24a">SENT TO '+esc(c.xto.agn).toUpperCase()+'</span>':'');
+  $('cvBadges').innerHTML='<span class="tchip" style="background:'+tcol(c.type)+'">'+esc(tname(c.type)).toUpperCase()+'</span><span class="pchip pr'+pr(c)+'">P'+pr(c)+'</span>'+(c.xto?'<span class="tchip" style="background:#4a3b12;color:#ffd24a">SENT TO '+esc(c.xto.agn).toUpperCase()+'</span>':'')+(c.stn?'<span class="tchip" style="background:#123242;color:#7fd0ff">'+esc(c.stn)+'</span>':'');
   $('cvActs').innerHTML='<button class="abtn" data-cvunall="1">Unassign all</button><button class="abtn" data-cvced="1">Edit call</button><button class="abtn" data-cvcsh="1">Share call</button><button class="abtn" data-cvsight="1">SIGHT</button>'+(!c.num?'<button class="abtn" data-cvcnm="1">Assign incident #</button>':'');
   $('cvActs').onclick=function(e){var t=e.target.closest('button');if(!t)return;
     if(t.getAttribute('data-cvunall')){(c.assigned||[]).forEach(function(uid){api('/api/cad/action',{kind:'unassign',callId:c.id,unitId:uid}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}});});}
@@ -1501,10 +1505,12 @@ function renderCallScreen(){
   var who=[c.cf,c.cl].filter(Boolean).join(' ');
   var units=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];var nm=u?(ulab(u)):uid;return '<div class="uarow"><span class="uanm">'+(u?(UICON[u.type]||'🚨')+' ':'')+'<b>'+esc(nm)+'</b></span><button class="abtn" data-cvx="'+esc(uid)+'">Unassign</button></div>';}).join('');
   var atts=(c.atts||[]).map(function(a){return '<button class="achi" data-cvatt="'+esc(a.id)+'">'+(a.k==='video'?'&#127909; video':a.k==='audio'?'&#127911; voice':'&#128247; photo')+(a.by?' - '+esc(a.by):'')+'</button>';}).join('');
+  var STNS=STST||[];
+  var stnblk='<div class="cvk"><h4>STATION</h4><select id="cvStn" style="width:100%"><option value="">(no station)</option>'+STNS.map(function(s5){return '<option value="'+esc(s5.id)+'"'+(c.station===s5.id?' selected':'')+'>'+esc(s5.name)+'</option>';}).join('')+'</select></div>';
   var agblk=cvAgBlock(c);
   var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
   $('cvInfo').innerHTML=
-    '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+asstHtml+
+    '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+stnblk+asstHtml+
     '<div class="cvk"><h4>CALLER</h4><div class="cvrow">'+(who?esc(who):'<span class="mut">none given</span>')+'</div>'+(c.cp?'<div class="cvrow">'+esc(c.cp)+'</div>':'')+(c.ce?'<div class="cvrow">'+esc(c.ce)+'</div>':'')+'</div>'+
     '<div class="cvk"><h4>DETAILS</h4><div class="cvrow">'+(c.notes?esc(c.notes):'<span class="mut">none</span>')+'</div></div>'+
     '<div class="cvk"><h4>UNITS ASSIGNED</h4><div class="cvrow" style="display:block">'+(units.length?units:'<span class="mut">none</span>')+'<button class="abtn abtn2" id="cvAssignBtn">+ Assign unit</button></div></div>'+agblk+
@@ -1519,6 +1525,7 @@ function renderCallScreen(){
   caseMaybeLoad();
   document.querySelectorAll('#cvInfo [data-cvx]').forEach(function(b){b.onclick=function(){api('/api/cad/action',{kind:'unassign',callId:c.id,unitId:b.getAttribute('data-cvx')}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}});};});
   var cab=$('cvAssignBtn');if(cab)cab.onclick=function(){openCallAssign(c);};
+  var csb=document.getElementById('cvStn');if(csb)csb.onchange=function(){api('/api/cad/action',{kind:'callstation',callId:c.id,stId:csb.value}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();toast('Station updated');}else toast(j.error||'Could not set station');});};
   if(!typing)cvs.scrollTop=csv;
   var nb=document.querySelector('[data-cvnb]');
   if(nb)nb.onclick=function(){var v=$('cvnin').value.trim();if(!v)return;api('/api/cad/action',{kind:'note',callId:CVID,txt:v}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();}});};
@@ -2120,6 +2127,29 @@ if(TOK){ME=JSON.parse(localStorage.getItem('cad_me')||'null');if(ME)enter();else
 /* ===== agencies ===== */
 var AGS=null;
 function agFind(id){return (AGS||[]).filter(function(a){return a.id===id;})[0];}
+var STST=null;
+function loadSt(cb){api('/api/cad/action',{kind:'stationlist'}).then(function(j){if(j.ok){if(j.state)ST=j.state;STST=(j.stations||[]);if(!cb&&$('agview')&&!$('agview').hidden)renderSt();}else STST=STST||[];fillNstn();if(cb)cb();}).catch(function(){STST=STST||[];fillNstn();if(cb)cb();});}
+function fillNstn(){var ns=document.getElementById('nstn');if(!ns||!STST)return;var cur=ns.value;var def=(STST.filter(function(x){return x.name==='Vanguard Station';})[0]||{}).id||'';ns.innerHTML='<option value="">(no station)</option>'+STST.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>';}).join('');ns.value=cur||def;}
+function renderSt(){
+  var b=$('stbox');if(!b)return;
+  var S=STST||[];
+  var h='<div class="phead" style="padding:10px 2px 6px"><h3>STATIONS</h3><span id="stcnt" style="font-size:11px;color:var(--mut);font-weight:700">'+S.length+'</span><button class="abtn" id="stnewbtn" style="margin-left:auto">+ Add station</button></div>';
+  h+='<div style="font-size:11.5px;color:var(--mut);margin-bottom:8px">Stations your agency works out of. Pick one on the call screen and the public blotter shows which station a call belonged to.</div>';
+  h+=S.map(function(s2){return '<div class="pcard"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>'+esc(s2.name)+'</b><span style="margin-left:auto;display:flex;gap:6px"><button class="abtn" data-stedit="'+esc(s2.id)+'">Rename</button><button class="abtn" data-stdel="'+esc(s2.id)+'" style="border-color:#5a2020;color:#ff7b7b">Delete</button></span></div></div>';}).join('');
+  b.innerHTML=h;
+  $('stnewbtn').onclick=function(){stForm(null);};
+  b.querySelectorAll('[data-stedit]').forEach(function(x){x.onclick=function(){var s3=S.filter(function(y){return y.id===x.getAttribute('data-stedit');})[0];stForm(s3);};});
+  b.querySelectorAll('[data-stdel]').forEach(function(x){x.onclick=function(){var s3=S.filter(function(y){return y.id===x.getAttribute('data-stdel');})[0];if(!s3)return;if(!confirm('Delete '+s3.name+'? Calls keep their history but will show no station until you pick a new one.'))return;api('/api/cad/action',{kind:'stationdel',stId:s3.id}).then(function(j){if(j.ok){ST=j.state;loadSt();}else toast(j.error||'Could not delete');});};});
+}
+function stForm(s4){
+  var b=$('stbox');var isNew=!s4;
+  var d=document.createElement('div');d.className='pcard';d.style.marginBottom='8px';
+  d.innerHTML='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">'+(isNew?'ADD STATION':'RENAME STATION')+'</div><input id="stfname" value="'+esc((s4&&s4.name)||'')+'" placeholder="Station name" style="width:100%;margin-bottom:8px"><div class="gerr" id="stferr"></div><div style="display:flex;gap:8px"><button class="mbtn mgo" id="stfsave">'+(isNew?'Add station':'Save')+'</button><button class="abtn" id="stfx">Cancel</button></div>';
+  b.insertBefore(d,b.firstChild);
+  var si=d.querySelector('#stfname');if(si)si.focus();
+  $('stfx').onclick=function(){d.remove();};
+  $('stfsave').onclick=function(){var nm=$('stfname').value.trim();if(nm.length<2){$('stferr').textContent='Station name is required';return;}api('/api/cad/action',isNew?{kind:'stationadd',name:nm}:{kind:'stationedit',stId:s4.id,name:nm}).then(function(j){if(j.ok){ST=j.state;loadSt();}else $('stferr').textContent=j.error||'Could not save';});};
+}
 function loadAg(cb){api('/api/cad/action',{kind:'agencylist'}).then(function(j){if(!j.ok){toast(j.error||'Could not load agencies');if(cb)cb();return;}AGS=j.agencies||[];if($('agview')&&!$('agview').hidden)renderAg();if(cb)cb();});}
 function agChip(a){return (a&&a.onCad)?'<span class="tchip" style="background:#243b0e;color:#b6ff2e;font-size:9.5px;letter-spacing:.5px">ON OUR CAD</span>':'<span class="tchip" style="background:#3a2a12;color:#f0b429;font-size:9.5px;letter-spacing:.5px">OUTSIDE CAD</span>';}
 function renderAg(){
@@ -2127,8 +2157,9 @@ function renderAg(){
   (AGS||[]).forEach(function(a){
     var nums=(a.nums||[]).map(function(x){return '<div class="cvrow">'+esc(x.n)+(x.w?' <span class="mut">('+esc(x.w)+')</span>':'')+'</div>';}).join('');
     var adds=(a.addrs||[]).map(function(x){return '<div class="cvrow">'+esc(x.a)+(x.t?' <span class="mut">('+esc(x.t)+')</span>':'')+'</div>';}).join('');
+    var stns=(a.stns&&a.stns.length)?'<div class="cvrow mut" style="font-size:12px">Stations: '+a.stns.map(function(s6){return esc(s6.n)+(s6.d?' ('+esc(s6.d)+')':'');}).join(', ')+'</div>':'';
     var prs=(a.prs&&a.prs.length)?'<div class="cvrow mut" style="font-size:12px">Known personnel: '+a.prs.slice(0,6).map(function(p){return esc(p.n)+(p.bd?' #'+esc(p.bd):'');}).join(', ')+((a.prs.length>6)?' +'+(a.prs.length-6)+' more':'')+'</div>':'';
-    h+='<div class="pcard"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">'+esc(a.name)+'</b>'+agChip(a)+'<span style="margin-left:auto;display:flex;gap:6px"><button class="abtn" data-agedit="'+esc(a.id)+'">Edit</button>'+(a.ag?'':'<button class="abtn" data-agdel="'+esc(a.id)+'" style="border-color:#5a2020;color:#ff7b7b">Delete</button>')+'</span></div>'+(nums?'<div style="margin-top:5px">'+nums+'</div>':'')+adds+prs+(a.notes?'<div class="cvrow mut" style="margin-top:3px">'+esc(a.notes)+'</div>':'')+'</div>';
+    h+='<div class="pcard"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">'+esc(a.name)+'</b>'+agChip(a)+'<span style="margin-left:auto;display:flex;gap:6px"><button class="abtn" data-agedit="'+esc(a.id)+'">Edit</button>'+(a.ag?'':'<button class="abtn" data-agdel="'+esc(a.id)+'" style="border-color:#5a2020;color:#ff7b7b">Delete</button>')+'</span></div>'+(nums?'<div style="margin-top:5px">'+nums+'</div>':'')+adds+stns+prs+(a.notes?'<div class="cvrow mut" style="margin-top:3px">'+esc(a.notes)+'</div>':'')+'</div>';
   });
   L.innerHTML=h||'<div class="empty" style="padding:14px">No agencies on file yet. Tap + Add agency to start your database.</div>';
   $('agcnt').textContent=(AGS||[]).length+' on file';
@@ -2136,26 +2167,28 @@ function renderAg(){
   L.querySelectorAll('[data-agdel]').forEach(function(b){b.onclick=function(){var a=agFind(b.getAttribute('data-agdel'));if(!a)return;if(!confirm('Delete '+a.name+' from the agency database?'))return;api('/api/cad/action',{kind:'agencydel',agId:a.id}).then(function(j){if(j.ok){toast('Agency deleted');loadAg();}else toast(j.error||'Could not delete');});};});
 }
 function agRow(kind,ph1,ph2,v1,v2){var d=document.createElement('div');d.className='agrow';d.style.cssText='display:flex;gap:6px;margin-bottom:6px';d.innerHTML='<input data-'+kind+'1 value="'+esc(v1||'')+'" placeholder="'+esc(ph1)+'" style="flex:1;min-width:0"><input data-'+kind+'2 value="'+esc(v2||'')+'" placeholder="'+esc(ph2)+'" style="flex:2;min-width:0"><button class="abtn" data-rowx>&#10005;</button>';d.querySelector('[data-rowx]').onclick=function(){d.remove();};return d;}
-function agFill(kind,box,arr){(arr||[]).slice(0,4).forEach(function(x){if(kind==='num')box.appendChild(agRow('num','Phone number','Who it is for (desk, dispatch, duty officer...)',x.n,x.w));else box.appendChild(agRow('addr','Address','Title (HQ, precinct, station...)',x.t,x.a));});}
+function agFill(kind,box,arr){(arr||[]).slice(0,8).forEach(function(x){if(kind==='num')box.appendChild(agRow('num','Phone number','Who it is for (desk, dispatch, duty officer...)',x.n,x.w));else if(kind==='stn')box.appendChild(agRow('stn','Station name','Command / area (optional)',x.n,x.d));else box.appendChild(agRow('addr','Address','Title (HQ, precinct, station...)',x.t,x.a));});}
 function agForm(a){
   var isNew=!a;a=a||{name:'',nums:[],addrs:[],prs:[],notes:''};
   var f=$('agform');f.hidden=false;
-  f.innerHTML='<div class="pcard"><div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">'+(isNew?'ADD AGENCY':'EDIT AGENCY')+'</div><label style="font-size:11px;color:var(--mut);font-weight:700">AGENCY NAME</label><input id="agfname" value="'+esc(a.name)+'" style="width:100%;margin:4px 0 12px"><label style="font-size:11px;color:var(--mut);font-weight:700">CONTACT NUMBERS</label><div id="agNumBox"></div><button class="abtn abtn2" id="agNumAdd">+ add number</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">ADDRESSES</label><div id="agAddrBox"></div><button class="abtn abtn2" id="agAddrAdd">+ add address</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">KNOWN PERSONNEL (officers / dispatchers)</label><div id="agPrBox"></div><button class="abtn abtn2" id="agPrAdd">+ add person</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">NOTES</label><textarea id="agfnotes" rows="2" style="width:100%;margin:4px 0 12px">'+esc(a.notes||'')+'</textarea><div class="gerr" id="agferr"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mbtn mgo" id="agfsave">Save agency</button><button class="abtn" id="agfx">Cancel</button></div></div>';
-  var nb=$('agNumBox'),ab2=$('agAddrBox'),pb=$('agPrBox');
-  agFill('num',nb,a.nums);agFill('addr',ab2,a.addrs);
+  f.innerHTML='<div class="pcard"><div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">'+(isNew?'ADD AGENCY':'EDIT AGENCY')+'</div><label style="font-size:11px;color:var(--mut);font-weight:700">AGENCY NAME</label><input id="agfname" value="'+esc(a.name)+'" style="width:100%;margin:4px 0 12px"><label style="font-size:11px;color:var(--mut);font-weight:700">CONTACT NUMBERS</label><div id="agNumBox"></div><button class="abtn abtn2" id="agNumAdd">+ add number</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">ADDRESSES</label><div id="agAddrBox"></div><button class="abtn abtn2" id="agAddrAdd">+ add address</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">KNOWN PERSONNEL (officers / dispatchers)</label><div id="agPrBox"></div><button class="abtn abtn2" id="agPrAdd">+ add person</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">STATIONS (of this agency)</label><div id="agStnBox"></div><button class="abtn abtn2" id="agStnAdd">+ add station</button><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-top:12px">NOTES</label><textarea id="agfnotes" rows="2" style="width:100%;margin:4px 0 12px">'+esc(a.notes||'')+'</textarea><div class="gerr" id="agferr"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mbtn mgo" id="agfsave">Save agency</button><button class="abtn" id="agfx">Cancel</button></div></div>';
+  var nb=$('agNumBox'),ab2=$('agAddrBox'),pb=$('agPrBox'),sb7=$('agStnBox');
+  agFill('num',nb,a.nums);agFill('addr',ab2,a.addrs);agFill('stn',sb7,a.stns);
   (a.prs||[]).slice(0,6).forEach(function(x){pb.appendChild(agRow('pr','Name','Badge #',x.n,x.bd));});
   $('agNumAdd').onclick=function(){if(nb.children.length>=4){toast('Up to 4 numbers per form; save and edit to add more');return;}nb.appendChild(agRow('num','Phone number','Who it is for (desk, dispatch, duty officer...)'));};
   $('agAddrAdd').onclick=function(){if(ab2.children.length>=4){toast('Up to 4 addresses per form; save and edit to add more');return;}ab2.appendChild(agRow('addr','Address','Title (HQ, precinct, station...)'));};
   $('agPrAdd').onclick=function(){if(pb.children.length>=6){toast('Up to 6 personnel per form; save and edit to add more');return;}var d=pb.appendChild(agRow('pr','Name','Badge #'));d.querySelector('[data-pr1]').placeholder='Name';d.querySelector('[data-pr2]').placeholder='Badge #';};
+  $('agStnAdd').onclick=function(){if(sb7.children.length>=8){toast('Up to 8 stations per form; save and edit to add more');return;}sb7.appendChild(agRow('stn','Station name','Command / area (optional)'));};
   $('agfx').onclick=function(){f.hidden=true;f.innerHTML='';};
   $('agfsave').onclick=function(){
-    var nums=[],addrs=[],prs=[];
+    var nums=[],addrs=[],prs=[],stns=[];
     nb.querySelectorAll('.agrow').forEach(function(r){var n=r.querySelector('[data-num1]').value.trim(),w=r.querySelector('[data-num2]').value.trim();if(n)nums.push({n:n,w:w});});
     ab2.querySelectorAll('.agrow').forEach(function(r){var t=r.querySelector('[data-addr1]').value.trim(),a2=r.querySelector('[data-addr2]').value.trim();if(a2)addrs.push({a:a2,t:t});});
     pb.querySelectorAll('.agrow').forEach(function(r){var n=r.querySelector('[data-pr1]').value.trim(),bd=r.querySelector('[data-pr2]').value.trim();if(n)prs.push({n:n,bd:bd});});
+    sb7.querySelectorAll('.agrow').forEach(function(r){var n=r.querySelector('[data-stn1]').value.trim(),d=r.querySelector('[data-stn2]').value.trim();if(n)stns.push({n:n,d:d});});
     var nm=$('agfname').value.trim();
     if(nm.length<2){$('agferr').textContent='Agency name is required';return;}
-    var body={kind:isNew?'agencyadd':'agencyupd',name:nm,nums:nums,addrs:addrs,prs:prs,notes:$('agfnotes').value.trim()};
+    var body={kind:isNew?'agencyadd':'agencyupd',name:nm,nums:nums,addrs:addrs,stns:stns,prs:prs,notes:$('agfnotes').value.trim()};
     if(!isNew)body.agId=a.id;
     api('/api/cad/action',body).then(function(j){if(j.ok){toast(isNew?'Agency saved to the database':'Agency updated');$('agform').hidden=true;f.innerHTML='';loadAg();}else $('agferr').textContent=j.error||'Could not save';});
   };
@@ -2163,7 +2196,7 @@ function agForm(a){
 function cvAgBlock(c){
   var rows=(c.agtags||[]).map(function(t){
     var off='';(t.off||[]).forEach(function(o){off+='<div class="cvrow" style="font-size:12.5px">'+esc(o.n)+(o.bd?' · badge '+esc(o.bd):'')+(o.v?' · '+esc(o.v):'')+(o.r?' · '+esc(o.r):'')+'</div>';});
-    return '<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(t.agn)+'</b>'+agChip({onCad:t.onc})+'<button class="abtn" data-aguntag="'+esc(t.id)+'" style="margin-left:auto">Remove</button></div>'+(t.cfs?'<div class="cvrow">CFS #'+esc(t.cfs)+'</div>':'')+(t.inc?'<div class="cvrow">INC #'+esc(t.inc)+'</div>':'')+off+'</div>';
+    return '<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(t.agn)+'</b>'+agChip({onCad:t.onc})+'<button class="abtn" data-aguntag="'+esc(t.id)+'" style="margin-left:auto">Remove</button></div>'+(t.cfs?'<div class="cvrow">CFS #'+esc(t.cfs)+'</div>':'')+(t.inc?'<div class="cvrow">INC #'+esc(t.inc)+'</div>':'')+(t.stn?'<div class="cvrow">Station: '+esc(t.stn)+'</div>':'')+off+'</div>';
   }).join('');
   return '<div class="cvk"><h4>RESPONDING AGENCIES</h4><div class="cvrow" style="display:block">'+(rows||'<span class="mut">No other agencies tagged yet</span>')+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="abtn" id="cvAgTag">+ Tag agency</button><button class="abtn" id="cvAgXfer">Transfer call</button></div><div id="cvAgForm"></div></div></div>';
 }
@@ -2171,12 +2204,12 @@ function agTagForm(c){
   var f=$('cvAgForm');
   var go=function(){
     var opts='<option value="">Choose an agency...</option>'+(AGS||[]).map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+(a.onCad?' (on our CAD)':'')+'</option>';}).join('')+'<option value="__new">+ New agency...</option>';
-    f.innerHTML='<div class="pcard" style="margin-top:10px"><div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">TAG AN AGENCY ON THIS CALL</div><select id="tagAg" style="width:100%">'+opts+'</select><div id="tagNew" hidden style="margin:8px 0"><input id="tagNewName" placeholder="Agency name" style="width:100%;margin-bottom:6px"><input id="tagNewPhone" placeholder="Contact number" style="width:100%;margin-bottom:6px"><input id="tagNewWho" placeholder="Who that number is for" style="width:100%"></div><div style="display:flex;gap:8px;margin:8px 0"><input id="tagCfs" placeholder="CFS # (call for service)" style="flex:1;min-width:0"><input id="tagInc" placeholder="Incident #" style="flex:1;min-width:0"></div><div style="font-size:11px;color:var(--mut);font-weight:700;letter-spacing:.8px;margin:8px 0 6px">OFFICERS / DISPATCHERS INVOLVED</div><div id="tagOffs"></div><button class="abtn abtn2" id="tagOffAdd">+ add officer</button><div class="gerr" id="tagErr" style="margin-top:8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="mbtn mgo" id="tagGo">Tag agency</button><button class="abtn" id="tagX">Cancel</button></div></div>';
+    f.innerHTML='<div class="pcard" style="margin-top:10px"><div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:8px">TAG AN AGENCY ON THIS CALL</div><select id="tagAg" style="width:100%">'+opts+'</select><div id="tagNew" hidden style="margin:8px 0"><input id="tagNewName" placeholder="Agency name" style="width:100%;margin-bottom:6px"><input id="tagNewPhone" placeholder="Contact number" style="width:100%;margin-bottom:6px"><input id="tagNewWho" placeholder="Who that number is for" style="width:100%"></div><div style="display:flex;gap:8px;margin:8px 0"><input id="tagCfs" placeholder="CFS # (call for service)" style="flex:1;min-width:0"><input id="tagInc" placeholder="Incident #" style="flex:1;min-width:0"></div><div style="margin:8px 0"><label style="font-size:11px;color:var(--mut);font-weight:700;display:block;margin-bottom:4px">STATION OF THAT AGENCY (if known)</label><select id="tagStn" style="width:100%"><option value="">(none)</option></select></div><div style="font-size:11px;color:var(--mut);font-weight:700;letter-spacing:.8px;margin:8px 0 6px">OFFICERS / DISPATCHERS INVOLVED</div><div id="tagOffs"></div><button class="abtn abtn2" id="tagOffAdd">+ add officer</button><div class="gerr" id="tagErr" style="margin-top:8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="mbtn mgo" id="tagGo">Tag agency</button><button class="abtn" id="tagX">Cancel</button></div></div>';
     var box=$('tagOffs');
     var addOff=function(p){var d=document.createElement('div');d.className='agrow';d.style.cssText='display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap';d.innerHTML='<input data-ofn placeholder="Name" value="'+esc((p&&p.n)||'')+'" style="flex:2 1 120px;min-width:100px"><input data-ofbd placeholder="Badge #" value="'+esc((p&&p.bd)||'')+'" style="flex:1 1 70px;min-width:70px"><input data-ofv placeholder="Vehicle" value="'+esc((p&&p.v)||'')+'" style="flex:1 1 90px;min-width:90px"><input data-ofr placeholder="Role" value="'+esc((p&&p.r)||'')+'" style="flex:1 1 80px;min-width:80px"><button class="abtn" data-ofx>&#10005;</button>';box.appendChild(d);d.querySelector('[data-ofx]').onclick=function(){d.remove();};};
     $('tagOffAdd').onclick=function(){addOff();};
     var sel=$('tagAg');
-    var chips=function(){var kc=document.getElementById('tagKnown');if(kc)kc.remove();var a=agFind(sel.value);if(!a||!(a.prs||[]).length)return;var k=document.createElement('div');k.id='tagKnown';k.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';k.innerHTML='<span class="mut" style="font-size:11px;align-self:center">Known:</span>'+a.prs.slice(0,8).map(function(p,i){return '<button class="achi" data-kp="'+i+'">'+esc(p.n)+(p.bd?' · '+esc(p.bd):'')+'</button>';}).join('');k.querySelectorAll('[data-kp]').forEach(function(b){b.onclick=function(){addOff(a.prs[+b.getAttribute('data-kp')]);};});document.getElementById('tagOffAdd').before(k);};
+    var chips=function(){var kc=document.getElementById('tagKnown');if(kc)kc.remove();var a=agFind(sel.value);if(!a||!(a.prs||[]).length)return;var k=document.createElement('div');k.id='tagKnown';k.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';k.innerHTML='<span class="mut" style="font-size:11px;align-self:center">Known:</span>'+a.prs.slice(0,8).map(function(p,i){return '<button class="achi" data-kp="'+i+'">'+esc(p.n)+(p.bd?' · '+esc(p.bd):'')+'</button>';}).join('');k.querySelectorAll('[data-kp]').forEach(function(b){b.onclick=function(){addOff(a.prs[+b.getAttribute('data-kp')]);};});document.getElementById('tagOffAdd').before(k);};var ts9=document.getElementById('tagStn');if(ts9){var cur9=ts9.value;ts9.innerHTML='<option value="">(none)</option>'+((a&&a.stns)||[]).map(function(s8){return '<option'+(s8.n===cur9?' selected':'')+'>'+esc(s8.n)+'</option>';}).join('');};
     sel.onchange=function(){$('tagNew').hidden=(sel.value!=='__new');chips();};
     $('tagX').onclick=function(){f.innerHTML='';};
     $('tagGo').onclick=function(){
@@ -2185,7 +2218,7 @@ function agTagForm(c){
       var offs=[];document.querySelectorAll('#tagOffs .agrow').forEach(function(r){var n=r.querySelector('[data-ofn]').value.trim();if(!n)return;offs.push({n:n,bd:r.querySelector('[data-ofbd]').value.trim(),v:r.querySelector('[data-ofv]').value.trim(),r:r.querySelector('[data-ofr]').value.trim()});});
       var cfs=$('tagCfs').value.trim(),inc=$('tagInc').value.trim();
       if(!cfs&&!inc&&!offs.length){$('tagErr').textContent='Add a CFS #, an incident #, or at least one officer';return;}
-      var dotag=function(agId){api('/api/cad/action',{kind:'cagentag',callId:c.id,agId:agId,cfs:cfs,inc:inc,off:offs}).then(function(j){if(j.ok){ST=j.state;f.innerHTML='';renderCallScreen();toast('Agency tagged on the call');}else $('tagErr').textContent=j.error||'Could not tag';});};
+      var dotag=function(agId){api('/api/cad/action',{kind:'cagentag',callId:c.id,agId:agId,cfs:cfs,inc:inc,stn:($('tagStn')?$('tagStn').value.trim():''),off:offs}).then(function(j){if(j.ok){ST=j.state;f.innerHTML='';renderCallScreen();toast('Agency tagged on the call');}else $('tagErr').textContent=j.error||'Could not tag';});};
       if(v==='__new'){
         var nn=$('tagNewName').value.trim();if(nn.length<2){$('tagErr').textContent='Agency name is required';return;}
         var nums=[];var ph=$('tagNewPhone').value.trim();if(ph)nums.push({n:ph,w:$('tagNewWho').value.trim()});

@@ -57,13 +57,13 @@ body[data-v="chat"] #chatwrap{display:flex;flex-direction:column}
 body[data-v="chat"] #right>*:not(#chatwrap){display:none!important}
 #chatbody{flex:1;display:flex;flex-direction:column;min-height:0}
 #chatTabBtn.on{background:#26301a;border-color:#8fce16}
-#chatlist{flex:1;overflow:auto;padding:8px 12px}
+#chatlist{flex:1;overflow:auto;padding:8px 12px;min-height:0}
 .chatitem{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
 .chatitem .cm{font-size:12.5px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatnew{color:var(--acc);font-weight:800;font-size:10.5px;padding:2px 7px;border:1px solid var(--acc);border-radius:999px}
 #chatthread{flex:1;display:none;flex-direction:column;min-height:0}
 .chatback{background:none;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:14px}
-#chatmsgs{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+#chatmsgs{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:0}
 .cm1{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;max-width:80%;font-size:13.5px;word-wrap:break-word}
 .cm2{align-self:flex-end;background:rgba(182,255,46,.12);border-radius:10px;padding:7px 10px;max-width:80%;font-size:13.5px;word-wrap:break-word}
 #chatsend{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
@@ -392,11 +392,11 @@ body[data-role="respond"] #rview{display:flex}
   <section class="pane" id="right">
     <div id="archwrap"><div class="phead"><h3>CALL ARCHIVE</h3><div class="cnt" id="acnt"></div></div><div style="padding:0 12px 8px"><input id="archq" placeholder="Search closed calls: id, address, name, notes, incident #" style="width:100%"></div><div id="archlist"></div></div>
     <div id="chatwrap">
-      <div class="phead"><h3>VISITOR CHAT</h3><div class="cnt" id="chatcnt"></div></div>
+      <div class="phead"><h3>VISITOR CHAT</h3><div class="cnt" id="chatcnt"></div><button id="chatclrall" class="chatback" type="button" style="font-size:12px;margin-left:8px">Clear all</button></div>
       <div id="chatbody">
         <div id="chatlist"></div>
         <div id="chatthread" style="display:none">
-          <div class="phead" style="border-bottom:1px solid var(--line)"><button id="chatback" class="chatback" type="button">&larr;</button><h3 id="chatwho" style="font-size:14px">Chat</h3><div class="cnt" id="chatcid"></div></div>
+          <div class="phead" style="border-bottom:1px solid var(--line)"><button id="chatback" class="chatback" type="button">&larr;</button><button id="chatclr" class="chatback" type="button" style="margin-left:8px;font-size:12px">Clear</button><h3 id="chatwho" style="font-size:14px">Chat</h3><div class="cnt" id="chatcid"></div></div>
           <div id="chatmsgs"></div>
           <div id="chatsend"><input id="chatreply" placeholder="Reply to visitor..." maxlength="500"><button id="chatsendbtn" type="button">Send</button></div>
         </div>
@@ -707,7 +707,7 @@ var TVAL='roadside',PSEL='3',LASTCALLS={},POLLT=null,REVT=null,REVN=null,NCLAT=n
 var PUB=[],LASTBLIPS={},BSEEN=false;
 var ROLES=[['dispatch','Dispatcher'],['admin','Admin'],['responder','Responder'],['driver','Driver']],PSELROLES=[],PMODE='new',PP=null;
 var UICON={responder:'🚨',patrol:'🚓',medic:'🚑',engine:'🚒',delivery:'📦',supervisor:'⭐','tow truck':'🛻',ambulance:'🚑',police:'🚔',sheriff:'🛡️','fire truck':'🚒','community response unit':'🤝','community service unit':'🛠️',swat:'🪖','roadside service vehicle':'🧰'};
-var TYPES=[['crash','#ff5a5a','Traffic crash'],['fire','#ffb020','Fire'],['medical','#4aa3ff','Medical'],['police','#b48aff','Police'],['roadside','#2fd6c3','Roadside'],['towing','#ff9d5c','Towing'],['security','#ff6ac1','Security'],['pi','#7fd8ff','Private inv.'],['service','#6ee7b7','Service'],['other','#8a93a6','Other']];
+var TYPES=[['crash','#ff5a5a','Traffic crash'],['fire','#ffb020','Fire'],['medical','#4aa3ff','Medical'],['police','#b48aff','Police'],['roadside','#2fd6c3','Roadside'],['towing','#ff9d5c','Towing'],['security','#ff6ac1','Security'],['pi','#7fd8ff','Private inv.'],['chat','#8fce16','Web chat'],['service','#6ee7b7','Service'],['other','#8a93a6','Other']];
 var SUGG=['911 Hang-Up','911 Open Line','Abandoned Vehicle','Abduction/Kidnapping','Active Threat','Aircraft Emergency','Alarm – Audible','Alarm – Burglar','Alarm – Fire','Alarm – Medical','Alarm – Panic/Duress','Alarm – Silent','Animal Attack','Animal Complaint','Animal Rescue','Armed Person','Arson','Assault/Harassment','Assist Other Agency','Attempt to Locate (ATL)','Barricaded Person','Battery Replacement','Bicycle Accident','Bomb Threat','Building Collapse','Burglary','Business Check','Carbon Monoxide Alarm','Cardiac Arrest','Child Abuse/Neglect','Citizen Assist','Citizen Complaint','Civil Dispute','Civil Standby','Commercial Vehicle Inspection','Community Assistance','Controlled Burn','Court Order Violation','Criminal Mischief','Crowd Control','Death Investigation','Debris/Object in Roadway','Disabled Vehicle','Disaster Response','Disorderly Conduct','Domestic Disturbance','Drowning/Near Drowning','Drug Activity','DUI/DWI','Elder Abuse/Neglect','Electrical Hazard','Elevator Entrapment','Emergency Escort','Emergency Utility Assistance','Employee Escort','Equipment Failure','Evacuation','Explosion','Extra Patrol','Fight in Progress','Fire – Commercial Structure','Fire – Electrical','Fire – Residential Structure','Fire – Vegetation','Fire – Vehicle','Fire – Wildland','Fireworks Complaint','Flat Tire/Tire Change','Flooding','Follow-Up Investigation','Foot Patrol','Found Person','Found Property','Fraud/Identity Theft','Fuel Delivery','Gas Leak','Gunshot Wound','Hazardous Materials (HAZMAT)','Hit and Run','Homicide','Hostage Situation','Illegal Dumping','Illegal Parking','Impaired Person','Incident Investigation','Injury – Accidental','Injury – Workplace','Jump Start','Juvenile Complaint','Keep the Peace','Lane Closure','Lift Assist','Lockout – Commercial','Lockout – Residential','Lockout – Vehicle','Loitering','Lost Person','Lost Property','Medical Emergency','Medical Transport – Emergency','Medical Transport – Non-Emergency','Mental Health/Suicide Attempt','Missing Person','Motorist Assist','Mutual Aid Request','Natural Disaster','Noise Complaint','Officer Needs Assistance','Officer-Initiated Activity','Open Door/Window','Ordinance Violation','Overdose/Poisoning','Parking Enforcement','Pedestrian Accident','Person Down','Person Trapped','Power Outage','Prisoner Transport','Property Damage','Property Escort','Property Recovery','Property Repossession','Property Watch','Protective Custody','Public Assistance','Public Event Detail','Pursuit','Reckless Driving','Recovered Stolen Vehicle','Refueling Assistance','Repossession Standby','Rescue – High Angle','Rescue – Water','Responder Needs Assistance','Road Closure','Road Hazard','Road Rage','Robbery','Safety Escort','Search and Rescue','Security Alarm','Security Breach','Security Check','Seizure','Sexual Assault','Shoplifting','Shots Fired','Smoke Investigation','Stabbing','Stalking','Stolen Property','Stolen Vehicle','Street Racing','Structure Check','Suspicious Activity','Suspicious Package','Suspicious Person','Suspicious Vehicle','Theft','Threats','Tire Repair','Tow – Accident Recovery','Tow – Commercial Vehicle','Tow – Emergency','Tow – Impound','Tow – Non-Emergency','Tow – Private Property','Tow – Scheduled','Tow – Vehicle Relocation','Traffic Accident','Traffic Control','Traffic Signal Malfunction','Traffic Stop/Violation','Training Exercise','Transport Assistance','Trespassing','Unattended Death','Unclassified Incident','Unknown Medical Emergency','Unknown Problem','Unwanted Person','Vandalism','Vehicle Inspection','Vehicle Recovery','Vehicle Stuck','VIN Verification','Warrant Service','Water Leak','Weapons Complaint','Weather Emergency','Welfare Check','Winch-Out'];
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1746,14 +1746,14 @@ function recSmForm(t,e){
 function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){toast('Photo too large');return;}var rd=new FileReader();rd.onload=function(){var fin=function(dataurl){api('/api/cad/action',{kind:'recph',rkey:RF.key,eid:RF.eid,mime:'image/jpeg',data:dataurl}).then(function(j){if(j.ok){toast('Photo saved');recFileLoad();if(CVID)loadCallRecs(CVID);}else toast(j.error||'Could not save photo');});};var img=new Image();img.onload=function(){var mx=1280,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);fin(cv.toDataURL('image/jpeg',0.72));};img.onerror=function(){fin(String(rd.result));};img.src=rd.result;};rd.readAsDataURL(f);}
 /* ===== CAD messaging ===== */
 var MSGDATA=null,MSGSEEN=null,MSGUSERS=null,MSGOPEN=false,MSGPEER='';
-var CHAT={t:[],open:'',seen:null};
+var CHAT={t:[],open:'',seen:null,calls:{}};
 function chatTick(){if(!ME||ME.agency!=='axx-public-operations-center')return;fetch(API+'/api/chat/recent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(r){return r.json()}).then(function(j){
   if(!j||!j.ok)return;
   if(CHAT.seen===null){CHAT.seen={};j.messages.forEach(function(m){CHAT.seen[m.id]=1});}
   var fresh=j.messages.filter(function(m){return m.from==='visitor'&&!CHAT.seen[m.id]});
   if(fresh.length){fresh.forEach(function(m){CHAT.seen[m.id]=1});playSnd('sndM');}
   var u=j.unread||0;document.querySelectorAll('#chatbadge,#chatbadge2').forEach(function(b){b.hidden=!u;b.textContent=u>9?'9+':String(u);});
-  CHAT.t=j.messages;chatRenderList();chatThreadRefresh();
+  CHAT.calls=j.calls||{};CHAT.t=j.messages;chatRenderList();chatThreadRefresh();
 }).catch(function(){});}
 function chatGroups(){var by={};CHAT.t.forEach(function(m){(by[m.cid]=by[m.cid]||[]).push(m)});return by;}
 function chatRenderList(){var L=$('chatlist');if(!L)return;
@@ -1772,12 +1772,15 @@ function chatRenderMsgs(a){var M=$('chatmsgs');if(!M)return;M.innerHTML='';
   M.scrollTop=M.scrollHeight;}
 function chatOpen(cid){CHAT.open=cid;$('chatlist').style.display='none';$('chatthread').style.display='flex';
   var nm='';CHAT.t.forEach(function(m){if(!nm&&m.from==='visitor'&&m.name)nm=m.name;});
-  $('chatwho').textContent=nm||('Visitor '+cid.slice(-4).toUpperCase());$('chatcid').textContent=cid;
+  var nm='';CHAT.t.forEach(function(m){if(!nm&&m.cid===cid&&m.from==='visitor'&&m.name)nm=m.name;});
+  $('chatwho').textContent=nm||('Visitor '+cid.slice(-4).toUpperCase());$('chatcid').textContent=cid+(CHAT.calls&&CHAT.calls[cid]?' · '+CHAT.calls[cid]:'');
   chatThreadRefresh();
   fetch(API+'/api/chat/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOK})}).then(function(){chatTick();}).catch(function(){});}
 function chatBack(){$('chatthread').style.display='none';$('chatlist').style.display='';CHAT.open='';chatRenderList();}
 $('chatlist').onclick=function(e){var c=e.target.closest('.chatitem');if(c)chatOpen(c.getAttribute('data-cid'));};
 $('chatback').onclick=chatBack;
+$('chatclr').onclick=function(){if(!CHAT.open)return;if(!confirm('Clear this chat? The visitor thread and its linked web-chat call will be removed.'))return;api('/api/chat/clear',{cid:CHAT.open}).then(function(j){if(j&&j.ok){toast('Chat cleared');chatBack();chatTick();}else toast((j&&j.error)||'Clear failed');}).catch(function(){toast('Clear failed');});};
+$('chatclrall').onclick=function(){if(!confirm('Clear ALL visitor chats? Every thread and its linked web-chat call will be removed.'))return;api('/api/chat/clear',{all:1}).then(function(j){if(j&&j.ok){CHAT.open='';$('chatthread').style.display='none';$('chatlist').style.display='';toast('All chats cleared');chatTick();}else toast((j&&j.error)||'Clear failed');}).catch(function(){toast('Clear failed');});};
 function chatSend(){var t=$('chatreply').value.trim();if(!t||!CHAT.open)return;$('chatreply').value='';
   api('/api/chat/reply',{cid:CHAT.open,text:t}).then(function(j){if(j&&j.ok){chatTick();chatThreadRefresh();}else{toast((j&&j.error)||'Reply failed');}}).catch(function(){toast('Reply failed');});}
 $('chatsendbtn').onclick=chatSend;

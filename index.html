@@ -148,6 +148,27 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 .pill b{color:var(--txt)}
 .addlink{font-size:12.5px;color:var(--acc);font-weight:600;padding:6px 2px}
 
+
+/* siren */
+var SIRctx=null,SIRosc=null,SIRgain=null,SIRt=null;
+function sirenStop(){if(SIRt)clearInterval(SIRt);SIRt=null;if(SIRosc){try{SIRosc.stop();}catch(e){}}SIRosc=null;var b=$('sirenBtn');if(b){b.textContent='🚨 Siren';b.style.color='';b.style.borderColor='';}}
+function sirenToggle(){
+  if(SIRosc){sirenStop();return;}
+  try{
+    SIRctx=SIRctx||new (window.AudioContext||window.webkitAudioContext)();
+    if(SIRctx.state==='suspended')SIRctx.resume();
+    SIRosc=SIRctx.createOscillator();SIRgain=SIRctx.createGain();
+    SIRosc.type='sawtooth';SIRgain.gain.value=0.09;SIRosc.connect(SIRgain);SIRgain.connect(SIRctx.destination);
+    SIRosc.frequency.setValueAtTime(650,SIRctx.currentTime);
+    var ph=0;
+    SIRt=setInterval(function(){if(!SIRosc||!SIRctx)return;ph=1-ph;SIRosc.frequency.linearRampToValueAtTime(ph?1250:650,SIRctx.currentTime+0.4);},400);
+    SIRosc.start();
+    var b=$('sirenBtn');b.textContent='🚨 SIREN ON';b.style.color='#ff5c5c';b.style.borderColor='rgba(255,92,92,.6)';
+  }catch(e){toast('Audio not available on this device');}
+}
+$('sirenBtn').onclick=function(){sirenToggle();};
+document.addEventListener('visibilitychange',function(){if(document.hidden)sirenStop();});
+
 /* personnel */
 #pview,#agview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:9px;cursor:pointer}
@@ -508,7 +529,7 @@ body.sland #rview{top:46px}
   <button data-v="calls" class="on">Calls</button>
   <button data-v="map">Map</button>
   <button data-v="units">Units</button>
-  <button data-v="personnel">People</button>
+  <button data-v="personnel">Personnel</button>
   <button data-v="chat">Chat <span id="chatbadge" class="cbadge" hidden></span></button>
   <button data-v="archive">Archive</button>
   <button data-v="integrations">Integrations</button>
@@ -516,7 +537,7 @@ body.sland #rview{top:46px}
 
 <main id="main">
   <section class="pane" id="left">
-    <div class="phead"><h3>UNITS</h3><div class="cnt" id="ucnt"></div><button class="popbtn" data-pop="units" title="Pop out units">&#10697;</button></div>
+    <div class="phead"><h3>UNITS</h3><div class="cnt" id="ucnt"></div><button class="abtn" id="sirenBtn" style="margin-left:auto">🚨 Siren</button><button class="popbtn" data-pop="units" title="Pop out units">&#10697;</button></div>
     <div class="pillrow" id="upills"></div>
     <div id="units"></div>
     <button class="addlink" id="addunit">+ Add unit</button>
@@ -760,6 +781,8 @@ body.sland #rview{top:46px}
     <div class="mtop"><h3 id="pmTitle">New person</h3></div>
     <div class="fgrid" id="pmFields">
       <div class="full pfld"><label>NAME</label><input id="pnName" autocapitalize="words"></div>
+      <div class="full pfld"><label>RANK (OPTIONAL, e.g. CHIEF)</label><input id="pnRank" autocapitalize="words" maxlength="40"></div>
+      <div class="full pfld"><label>JOB TITLE (OPTIONAL)</label><input id="pnTitle" autocapitalize="words" maxlength="60"></div>
       <div class="full pfld"><label>PHONE (OPTIONAL)</label><input id="pnPh" type="tel" inputmode="tel"></div>
       <div class="full pfld"><label>CALLSIGN (OPTIONAL)</label><input id="pnCs" autocapitalize="characters" maxlength="24"></div>
       <div class="full pfld"><label>EMAIL (OPTIONAL, NEEDED FOR A LOGIN)</label><input id="pnEmail" type="email"></div>
@@ -1258,8 +1281,8 @@ function renderPeople(){
   $('plist').innerHTML=ps.map(function(p){
     var us=(ST.units||[]).filter(function(x){return x.p&&x.p.indexOf(p.id)>=0;});
     var roles=(p.roles||[]).map(function(r){return '<span class="pchip">'+esc(r)+'</span>';}).join('');
-    var sub=(p.cs?'<span style="color:#b6ff2e">'+esc(p.cs)+'</span> &middot; ':'')+(p.ph?esc(p.ph)+' &middot; ':'')+(p.lu?'login: '+esc(p.e):'no login')+(us.length?' &middot; on '+esc(us.map(function(x){return x.name;}).join(', ')):'');
-    return '<div class="pcard" data-p="'+esc(p.id)+'"><div class="urow"><div class="uico">&#128100;</div><div><div class="unm">'+esc(p.n)+'</div><div class="usub">'+sub+'</div></div>'+(us.length?'<span class="ust st-available">ON UNIT</span>':'')+'</div>'+(roles?'<div class="uchips">'+roles+'</div>':'')+'</div>';
+    var sub=(p.ti?esc(p.ti)+' &middot; ':'')+(p.cs?'<span style="color:#b6ff2e">'+esc(p.cs)+'</span> &middot; ':'')+(p.ph?esc(p.ph)+' &middot; ':'')+(p.lu?'login: '+esc(p.e):'no login')+(us.length?' &middot; on '+esc(us.map(function(x){return x.name;}).join(', ')):'');
+    return '<div class="pcard" data-p="'+esc(p.id)+'"><div class="urow"><div class="uico">&#128100;</div><div><div class="unm">'+esc(p.n)+(p.rk?' <span class="pchip">'+esc(p.rk)+'</span>':'')+'</div><div class="usub">'+sub+'</div></div>'+(us.length?'<span class="ust st-available">ON UNIT</span>':'')+'</div>'+(roles?'<div class="uchips">'+roles+'</div>':'')+'</div>';
   }).join('')||'<div class="empty">No personnel yet. Add people here, then assign up to 2 to each unit from the unit menu.</div>';
 }
 $('plist').onclick=function(e){
@@ -1297,7 +1320,7 @@ function openPmodal(p){
   PMODE=p?'edit':'new';PP=p||null;
   $('pmTitle').textContent=p?'Edit person':'New person';
   $('pwRow').hidden=true;$('pmFields').style.display='';document.querySelectorAll('#pmFields .pfld').forEach(function(x){x.style.display='';});
-  $('pnName').value=p?p.n:'';$('pnPh').value=p?(p.ph||''):'';$('pnEmail').value=p?(p.e||''):'';$('pnCs').value=p?(p.cs||''):'';
+  var pnm=p?p.n:'',prk=p?(p.rk||''):'';var pmi=pnm.indexOf(' | ');if(p&&!p.rk&&pmi>0&&pmi<=40){prk=pnm.slice(0,pmi);pnm=pnm.slice(pmi+3);}$('pnRank').value=prk;$('pnTitle').value=p?(p.ti||''):'';$('pnName').value=pnm;$('pnPh').value=p?(p.ph||''):'';$('pnEmail').value=p?(p.e||''):'';$('pnCs').value=p?(p.cs||''):'';
   PSELROLES=((p&&p.roles)||[]).slice();
   drawPRoles();$('pmErr').textContent='';
   $('pmodal').classList.add('on');
@@ -1335,7 +1358,7 @@ $('pmGo').onclick=function(){
   }
   var nm=$('pnName').value.trim();
   if(nm.length<2){$('pmErr').textContent='Name is required';return;}
-  api('/api/cad/action',PMODE==='new'?{kind:'pnew',name:nm,cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}:{kind:'pupd',id:PP.id,name:nm,cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim()||undefined,roles:PSELROLES}).then(function(j){
+  api('/api/cad/action',PMODE==='new'?{kind:'pnew',name:nm,rk:$('pnRank').value.trim(),ti:$('pnTitle').value.trim(),cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}:{kind:'pupd',id:PP.id,name:nm,rk:$('pnRank').value.trim(),ti:$('pnTitle').value.trim(),cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim()||undefined,roles:PSELROLES}).then(function(j){
     if(j.ok){ST=j.state;closePmodal();render();toast(PMODE==='new'?'Person added':'Saved');}
     else $('pmErr').textContent=j.error||'Could not save';
   });

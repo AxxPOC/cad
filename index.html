@@ -241,6 +241,21 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 .mrow{display:flex;gap:9px;margin-top:14px}
 .mrow .mbtn{flex:1;padding:12px;border-radius:12px;font-weight:800;border:1px solid var(--line);background:var(--card)}
 .mrow .mgo{background:var(--acc);color:#060606;border-color:var(--acc)}
+/* ===== radio ===== */
+#radOvl{position:fixed;left:12px;bottom:12px;z-index:220;width:172px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.55);overflow:hidden}
+#radHead{display:flex;align-items:center;gap:6px;padding:7px 9px;cursor:move;user-select:none}
+#radDot{width:8px;height:8px;border-radius:999px;background:var(--gra);flex:none}
+#radDot.live{background:var(--org);box-shadow:0 0 6px var(--org)}
+#radHead b{font-size:10.5px;letter-spacing:1.5px}
+#radInfo{font-size:10.5px;color:var(--mut);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}
+#radInfo.live{color:var(--org);font-weight:700}
+#radX{color:var(--mut);font-size:16px;line-height:1;padding:0 2px;flex:none}
+#radPTT{display:block;width:100%;padding:10px 0;background:var(--card);border-top:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--txt)}
+#radPTT.talk{background:var(--acc);color:#060606}
+#radList{border-top:1px solid var(--line);padding:6px 9px;font-size:10.5px;color:var(--mut);max-height:110px;overflow:auto}
+#radList div{padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radList div.talking{color:var(--org);font-weight:700}
+.icobtn.on{border-color:var(--acc);background:var(--soft)}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#191919;border:1px solid var(--acc);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;opacity:0;transition:all .25s;z-index:70;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .umenu{position:fixed;z-index:65;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;width:230px;box-shadow:0 12px 40px rgba(0,0,0,.6);max-height:70vh;overflow:auto}
@@ -430,6 +445,7 @@ body.sland #rview{top:46px}
   <div id="clock">--:--:--</div>
   <button class="icobtn" id="recbtn" aria-label="Shared records" title="Shared records"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.35-4.35"/></svg></button>
   <button class="icobtn" id="msgbtn" aria-label="Messages" title="Messages" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="msgBadge" hidden style="position:absolute;top:1px;right:1px;background:#ff4d4d;color:#fff;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
+<button class="icobtn" id="radbtn" aria-label="Radio" title="Radio" style="display:none;position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="2.2"/><path d="M7.8 8.8a6 6 0 0 1 8.4 0M5 6a10 10 0 0 1 14 0M12 15.2V21"/></svg><span id="radBadge" hidden style="position:absolute;top:1px;right:1px;background:#b6ff2e;color:#060606;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
   <button class="icobtn" id="chatTabBtn" aria-label="Visitor chats" title="Visitor chats" style="position:relative" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M8 10h8M8 14h5"/><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg><span id="chatbadge2" hidden style="position:absolute;top:1px;right:1px;background:#ff4d4d;color:#fff;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
   <button id="acctbtn"><span class="av" id="av">A</span><span class="lbl">Account</span></button>
 </header>
@@ -806,6 +822,13 @@ body.sland #rview{top:46px}
     <div class="mrow" style="margin-top:10px"><button class="mbtn" id="msgClose">Close window</button></div>
   </div>
 </div>
+
+<div id="radOvl" hidden>
+  <div id="radHead"><span id="radDot"></span><b>RADIO</b><span id="radInfo"></span><button id="radX" aria-label="Leave radio">&times;</button></div>
+  <button id="radPTT">HOLD TO TALK</button>
+  <div id="radList" hidden></div>
+</div>
+<div id="radAuds" hidden></div>
 
 <div id="toast"></div>
 
@@ -2032,6 +2055,156 @@ function msgFilterTo(){var q=$('msgTo').value.trim().toLowerCase();var out=$('ms
 function msgSendGo(){var to=$('msgTo').value.trim(),t=$('msgTxt').value.trim();if(!to){$('msgErr').textContent='Enter who this goes to';return;}if(!t){$('msgErr').textContent='Type a message';return;}
   api('/api/cad/action',{kind:'msgsend',to:to,t:t}).then(function(j){if(j.ok){$('msgTxt').value='';$('msgTo').value='';$('msgErr').textContent='';msgPoll();}else $('msgErr').textContent=j.error||'Could not send';});}
 $('msgSendBtn').onclick=msgSendGo;$('msgTxt').onkeydown=function(e){if(e.key==='Enter')msgSendGo();};
+/* ===== radio (push to talk) ===== */
+var RAD={on:false,cid:'',mic:null,pcs:{},auds:{},talk:false,tmr:null,pressing:false};
+var RAD_ICE=[{urls:'stun:stun.l.google.com:19302'}];
+function radCan(){return hasRole('responder')||isDispatcher();}
+function radBtnShow(){var b=$('radbtn');if(b)b.style.display=radCan()?'':'none';}
+$('radbtn').onclick=function(){if(RAD.on)radLeave();else radJoin();};
+$('radX').onclick=function(){radLeave();};
+function radJoin(){
+  if(RAD.on)return;
+  if(!radCan()){toast('Radio is for dispatchers and responders');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof RTCPeerConnection==='undefined'){toast('Radio needs mic and WebRTC support in this browser');return;}
+  $('radbtn').classList.add('on');
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+    if(RAD.mic){try{RAD.mic.getTracks().forEach(function(t){t.stop();});}catch(e0){}}
+    RAD.mic=st;RAD.mic.getAudioTracks().forEach(function(t){t.enabled=false;});
+    api('/api/cad/action',{kind:'radiojoin',cid:RAD.cid||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8))}).then(function(j){
+      if(!j||!j.ok||j._s>=400){radCleanup();$('radbtn').classList.remove('on');toast((j&&j.error)||'Could not join radio');return;}
+      RAD.cid=j.cid;RAD.on=true;
+      $('radOvl').hidden=false;radPosLoad();radInfo(0,'');
+      if(RAD.tmr)clearInterval(RAD.tmr);RAD.tmr=setInterval(radPoll,1000);
+      radApplyPeers(j.peers||[]);
+    });
+  }).catch(function(){radCleanup();$('radbtn').classList.remove('on');toast('Microphone blocked - allow mic access to use the radio');});
+}
+function radPoll(){
+  if(!RAD.on)return;
+  var link=0;Object.keys(RAD.pcs).forEach(function(k){try{if(RAD.pcs[k].connectionState==='connected')link++;}catch(e){}});
+  api('/api/cad/action',{kind:'radiopoll',cid:RAD.cid,link:link}).then(function(j){
+    if(!j||!j.ok)return;
+    if(j.gone){radRejoin();return;}
+    radApplyPeers(j.on||[]);
+    radHandleSigs(j.sig||[]);
+    var nm='';(j.on||[]).forEach(function(p){if(p.cid===j.talk)nm=p.n;});
+    radInfo((j.on||[]).length,nm);
+    var h='';(j.on||[]).forEach(function(p){if(p.cid===RAD.cid)return;h+='<div'+(p.cid===j.talk?' class="talking"':'')+'>'+esc(p.n||p.e)+(p.talk?' · talking':'')+'</div>';});
+    $('radList').innerHTML=h;
+  }).catch(function(){});
+}
+function radRejoin(){
+  api('/api/cad/action',{kind:'radiojoin',cid:RAD.cid}).then(function(j){if(!j||!j.ok){radLeave();return;}radApplyPeers(j.peers||[]);});
+}
+function radInfo(n,talker){
+  var d=$('radDot'),i=$('radInfo');
+  if(talker){d.classList.add('live');i.classList.add('live');i.textContent=talker+(talker===MYNAME()?' (you)':'');}
+  else{d.classList.remove('live');i.classList.remove('live');i.textContent=(n?n+' on':'standby');}
+}
+function MYNAME(){try{return (ME&&ME.name)||'';}catch(e){return '';}}
+function radApplyPeers(list){
+  if(!RAD.mic)return;
+  var seen={};
+  (list||[]).forEach(function(p){
+    if(!p||!p.cid||p.cid===RAD.cid)return;
+    seen[p.cid]=1;
+    if(!RAD.pcs[p.cid]&&RAD.cid<p.cid)radOffer(p.cid);
+  });
+  Object.keys(RAD.pcs).forEach(function(k){
+    if(!seen[k]){try{RAD.pcs[k].close();}catch(e){}delete RAD.pcs[k];}
+    if(RAD.auds[k]){try{RAD.auds[k].remove();}catch(e2){}delete RAD.auds[k];}
+  });
+}
+function radNewPC(id){
+  var pc=new RTCPeerConnection({iceServers:RAD_ICE});
+  RAD.pcs[id]=pc;
+  var au=document.createElement('audio');au.autoplay=true;au.setAttribute('playsinline','');au.dataset.peer=id;$('radAuds').appendChild(au);RAD.auds[id]=au;
+  pc.ontrack=function(ev){try{au.srcObject=ev.streams[0];}catch(e){}};
+  return pc;
+}
+function radGather(pc){return new Promise(function(res){var done=false;var f=function(){if(done)return;done=true;res();};
+  if(pc.iceGatheringState==='complete'){f();return;}
+  pc.addEventListener('icegatheringstatechange',function(){if(pc.iceGatheringState==='complete')f();});
+  setTimeout(f,2200);});}
+function radOffer(to){
+  if(RAD.pcs[to])return;
+  var pc=radNewPC(to);
+  try{RAD.mic.getTracks().forEach(function(t){pc.addTrack(t,RAD.mic);});}catch(e){}
+  pc.createOffer({offerToReceiveAudio:true}).then(function(o){return pc.setLocalDescription(o);}).then(function(){return radGather(pc);}).then(function(){
+    return api('/api/cad/action',{kind:'radiosig',cid:RAD.cid,to:to,d:{t:'o',sdp:pc.localDescription.sdp}});
+  }).catch(function(){try{pc.close();}catch(e2){}if(RAD.pcs[to]===pc)delete RAD.pcs[to];if(RAD.auds[to]){try{RAD.auds[to].remove();}catch(e3){}delete RAD.auds[to];}});
+}
+function radHandleSigs(list){
+  (list||[]).forEach(function(m){
+    if(!m||!m.d)return;
+    var d=m.d,from=m.f;
+    if(d.t==='o'){
+      var pc=RAD.pcs[from]||radNewPC(from);
+      try{RAD.mic.getTracks().forEach(function(t){pc.addTrack(t,RAD.mic);});}catch(e){}
+      pc.setRemoteDescription({type:'offer',sdp:d.sdp}).then(function(){return pc.createAnswer();}).then(function(a){return pc.setLocalDescription(a);}).then(function(){return radGather(pc);}).then(function(){
+        return api('/api/cad/action',{kind:'radiosig',cid:RAD.cid,to:from,d:{t:'a',sdp:pc.localDescription.sdp}});
+      }).catch(function(){});
+    }else if(d.t==='a'){
+      var pc2=RAD.pcs[from];
+      if(pc2&&pc2.signalingState==='have-local-offer'){pc2.setRemoteDescription({type:'answer',sdp:d.sdp}).catch(function(){});}
+    }
+  });
+}
+function radTalkDown(){
+  if(!RAD.on||RAD.talk||RAD.pressing)return;
+  RAD.pressing=true;
+  api('/api/cad/action',{kind:'radiotalk',cid:RAD.cid,talk:1}).then(function(j){
+    RAD.pressing=false;
+    if(j&&j.ok){RAD.talk=true;if(RAD.mic)RAD.mic.getAudioTracks().forEach(function(t){t.enabled=true;});$('radPTT').classList.add('talk');$('radPTT').textContent='TALKING';}
+    else toast((j&&j.who)?('Radio busy: '+j.who+' is talking'):'Radio busy');
+  });
+}
+function radTalkUp(){
+  RAD.pressing=false;
+  if(!RAD.talk)return;
+  RAD.talk=false;
+  if(RAD.mic)RAD.mic.getAudioTracks().forEach(function(t){t.enabled=false;});
+  $('radPTT').classList.remove('talk');$('radPTT').textContent='HOLD TO TALK';
+  api('/api/cad/action',{kind:'radiotalk',cid:RAD.cid,talk:0});
+}
+$('radPTT').addEventListener('pointerdown',function(e){e.preventDefault();radTalkDown();});
+['pointerup','pointercancel','pointerleave'].forEach(function(ev){$('radPTT').addEventListener(ev,function(){radTalkUp();});});
+document.addEventListener('keydown',function(e){
+  if(e.code!=='Space'||e.repeat||!RAD.on)return;
+  var t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+  e.preventDefault();radTalkDown();
+});
+document.addEventListener('keyup',function(e){if(e.code==='Space')radTalkUp();});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&RAD.on)radPoll();});
+window.addEventListener('pagehide',function(){if(RAD.on&&navigator.sendBeacon){try{navigator.sendBeacon(API+'/api/cad/action',new Blob([JSON.stringify({token:TOK,kind:'radioleave',cid:RAD.cid})],{type:'application/json'}));}catch(e){}}});
+function radLeave(){
+  if(RAD.on)api('/api/cad/action',{kind:'radioleave',cid:RAD.cid}).catch(function(){});
+  radCleanup();
+  $('radOvl').hidden=true;$('radbtn').classList.remove('on');toast('Left radio');
+}
+function radCleanup(){
+  RAD.on=false;RAD.talk=false;RAD.pressing=false;
+  if(RAD.tmr){clearInterval(RAD.tmr);RAD.tmr=null;}
+  Object.keys(RAD.pcs).forEach(function(k){try{RAD.pcs[k].close();}catch(e){}delete RAD.pcs[k];});
+  Object.keys(RAD.auds).forEach(function(k){try{RAD.auds[k].remove();}catch(e2){}delete RAD.auds[k];});
+  if(RAD.mic){try{RAD.mic.getTracks().forEach(function(t){t.stop();});}catch(e3){}RAD.mic=null;}
+  $('radPTT').classList.remove('talk');$('radPTT').textContent='HOLD TO TALK';
+  $('radDot').classList.remove('live');$('radInfo').classList.remove('live');
+}
+(function(){
+  var head=$('radHead'),ovl=$('radOvl'),drag=null;
+  head.addEventListener('pointerdown',function(e){
+    if(e.target&&e.target.id==='radX')return;
+    var r=ovl.getBoundingClientRect();
+    drag={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};
+    ovl.style.bottom='auto';ovl.style.right='auto';
+    try{head.setPointerCapture(e.pointerId);}catch(e0){}
+  });
+  head.addEventListener('pointermove',function(e){if(!drag)return;var x=Math.max(4,Math.min(window.innerWidth-60,e.clientX-drag.dx)),y=Math.max(4,Math.min(window.innerHeight-40,e.clientY-drag.dy));ovl.style.left=x+'px';ovl.style.top=y+'px';drag.moved=true;});
+  head.addEventListener('pointerup',function(){if(!drag)return;if(drag.moved){try{localStorage.setItem('radpos',JSON.stringify({x:parseInt(ovl.style.left,10)||12,y:parseInt(ovl.style.top,10)||12}));}catch(e2){}}else{$('radList').hidden=!$('radList').hidden;}drag=null;});
+})();
+function radPosLoad(){try{var p=JSON.parse(localStorage.getItem('radpos')||'null');if(p&&isFinite(p.x)&&isFinite(p.y)){var o=$('radOvl');o.style.bottom='auto';o.style.right='auto';o.style.left=Math.max(4,Math.min(window.innerWidth-60,p.x))+'px';o.style.top=Math.max(4,Math.min(window.innerHeight-40,p.y))+'px';}}catch(e){}}
+
 
 /* ===== auto on-scene geofence (200 feet) ===== */
 function distMeters(la1,lo1,la2,lo2){var R=6371000,rad=Math.PI/180,dLa=(la2-la1)*rad,dLo=(lo2-lo1)*rad,a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(la1*rad)*Math.cos(la2*rad)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));}
@@ -2052,7 +2225,7 @@ var ROLE='dispatch',NAVCALL=null,MYCALLS={},RGPST=0,RGPSW=null,RSYNC=false,RCOLL
 var BSEED=false,BCSEEN={},BCSHOW={}; /* RBCAST v1: new-call broadcast to available responders */
 function hasRole(r){return ((ME&&ME.roles)||[]).indexOf(r)>=0;}
 function isDispatcher(){return hasRole('dispatch')||hasRole('admin');}
-function drawRoles(){var h='';if(isDispatcher())h+='<button class="ditem rswitch" data-r="dispatch"><span>&#128506;</span>Dispatcher</button>';if(hasRole('responder'))h+='<button class="ditem rswitch" data-r="respond"><span>&#128657;</span>Responder</button>';$('droles').innerHTML=h;document.querySelectorAll('.rswitch').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===ROLE);});}
+function drawRoles(){radBtnShow();var h='';if(isDispatcher())h+='<button class="ditem rswitch" data-r="dispatch"><span>&#128506;</span>Dispatcher</button>';if(hasRole('responder'))h+='<button class="ditem rswitch" data-r="respond"><span>&#128657;</span>Responder</button>';$('droles').innerHTML=h;document.querySelectorAll('.rswitch').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===ROLE);});}
 function setRole(r){
   if(r!=='respond'&&r!=='dispatch')r='dispatch';
   if(r==='respond'&&!hasRole('responder'))r='dispatch';

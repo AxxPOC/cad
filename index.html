@@ -2017,7 +2017,7 @@ function msgRender(){
   $('msgTo').readOnly=false;$('msgTxt').placeholder='Type a message…';
 }
 function msgOpen(){closeMenus();$('msgm').classList.add('on');MSGOPEN=true;MSGPEER='';$('msgErr').textContent='';$('msgComposeRow').style.display=isDispatcher()?'flex':'none';
-  if(!MSGUSERS){api('/api/cad/action',{kind:'msgusers'}).then(function(j){if(j.ok)MSGUSERS=j.users||[];});}
+  if(!MSGUSERS){api('/api/cad/action',{kind:'msgusers'}).then(function(j){if(j.ok){MSGUSERS=j.users||[];if(MSGOPEN&&MSGDATA)msgRender();}});}
   if(MSGDATA)msgRender();else msgPoll();
 }
 function msgClose(){$('msgm').classList.remove('on');MSGOPEN=false;MSGPEER='';}

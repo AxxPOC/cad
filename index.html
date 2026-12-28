@@ -764,6 +764,7 @@ body.sland #rview{top:46px}
       <button class="abtn" data-rk="address">Address</button>
       <button class="abtn" data-rk="business">Business</button>
       <button class="abtn" data-rk="any">Everything</button>
+      <button class="abtn" id="rmFaceBtn" style="color:#b6ff2e">FACE SEARCH</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:6px">
       <input id="rmq" autocomplete="off" placeholder="Full name (as on ID)…" style="flex:1">
@@ -2086,6 +2087,7 @@ function frRender(hits){
   document.querySelectorAll('#frOut [data-frk]').forEach(function(b){b.onclick=function(){recFileOpen(b.getAttribute('data-frk'),b.getAttribute('data-fre'));};});
 }
 (function(){
+  if(!$('rmFaceBtn'))return;
   $('rmFaceBtn').onclick=function(){
     var on=$('frBox').style.display!=='none';
     $('frBox').style.display=on?'none':'block';

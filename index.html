@@ -1971,7 +1971,7 @@ function chatRenderList(){var L=$('chatlist');if(!L)return;
 }
 function chatThreadRefresh(){if(!CHAT.open)return;var by=chatGroups(),a=by[CHAT.open];if(a)chatRenderMsgs(a);}
 function chatRenderMsgs(a){var M=$('chatmsgs');if(!M)return;M.innerHTML='';
-  a.forEach(function(m){var d=document.createElement('div');d.className='cm'+(m.from==='visitor'?'1':'2');d.textContent=m.text;M.appendChild(d);});
+  a.forEach(function(m){var d=document.createElement('div');d.className='cm'+(m.from==='visitor'?'1':'2');var who=(m.name&&String(m.name).trim())||(m.from==='visitor'?'Visitor':'Dispatch');var n=document.createElement('div');n.style.cssText='font-size:10.5px;font-weight:700;opacity:.75;margin-bottom:2px;text-transform:none';n.textContent=who;d.appendChild(n);d.appendChild(document.createTextNode(m.text));M.appendChild(d);});
   M.scrollTop=M.scrollHeight;}
 function chatOpen(cid){CHAT.open=cid;$('chatlist').style.display='none';$('chatthread').style.display='flex';
   var nm='';CHAT.t.forEach(function(m){if(!nm&&m.from==='visitor'&&m.name)nm=m.name;});
@@ -2004,7 +2004,7 @@ function msgRender(){
   var me=(ME&&ME.e)||'';var L=$('msgList'),T=$('msgThread');
   if(MSGPEER){
     L.hidden=true;T.hidden=false;var all=(MSGDATA.inbox||[]).concat(MSGDATA.sent||[]).filter(function(m){return m.from===MSGPEER||m.to===MSGPEER;});all.sort(function(a,b){return a.at-b.at;});
-    T.innerHTML=all.map(function(m){var mine=m.from===me;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:5px 0"><div style="max-width:78%;background:'+(mine?'rgba(182,255,46,.14)':'#0c0f08')+';border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:13.5px;word-break:break-word">'+esc(m.t)+'<div class="rm" style="margin-top:3px">'+hhmm(m.at)+'</div></div></div>';}).join('')||'<div class="rm">No messages yet.</div>';
+    T.innerHTML=all.map(function(m){var mine=m.from===me;var who=mine?'You':msgName(m.from);return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:5px 0"><div style="max-width:78%;background:'+(mine?'rgba(182,255,46,.14)':'#0c0f08')+';border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:13.5px;word-break:break-word"><div class="rm" style="font-weight:700;font-size:10.5px;margin-bottom:2px">'+esc(who)+'</div>'+esc(m.t)+'<div class="rm" style="margin-top:3px">'+hhmm(m.at)+'</div></div></div>';}).join('')||'<div class="rm">No messages yet.</div>';
     T.scrollTop=T.scrollHeight;
     var unreadIds=all.filter(function(m){return m.from!==me&&!m.rd;}).map(function(m){return m.id;});
     if(unreadIds.length)api('/api/cad/action',{kind:'msgsread',ids:unreadIds}).then(function(j2){if(j2.ok&&MSGDATA){(MSGDATA.inbox||[]).forEach(function(m){if(unreadIds.indexOf(m.id)>=0)m.rd=true;});var b2=$('msgBadge'),n2=(MSGDATA.inbox||[]).filter(function(m){return !m.rd;}).length;if(b2){b2.textContent=n2>9?'9+':String(n2);b2.hidden=!n2;}}});

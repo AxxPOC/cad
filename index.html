@@ -2264,7 +2264,7 @@ function camRenderList(){
   document.querySelectorAll('#camList [data-cam]').forEach(function(b){b.onclick=function(){camView(b.getAttribute('data-cam'));};});
 }
 function camView(u){CAMSEL=u;$('camBack').style.display='';$('camView').style.display='block';$('camList').style.display='none';$('camTitle').textContent=u;if(CAMLVT){clearInterval(CAMLVT);CAMLVT=null;}camPull();if(CAMPVT)clearInterval(CAMPVT);CAMPVT=setInterval(camPull,1000);}
-function camPull(){if(!CAMOV||!CAMSEL)return;api('/api/cad/action',{kind:'sightpull',unit:CAMSEL}).then(function(j){if(!j||!j.ok)return;if(!j.f){$('camMeta').textContent='feed ended';return;}$('camImg').src='data:image/jpeg;base64,'+j.f.b;var age=Math.max(0,Math.round((Date.now()-j.f.ts)/1000));$('camMeta').textContent=camModeLabel(j.f.mode)+' &middot; updated '+age+'s ago';}).catch(function(){});}
+function camPull(){if(!CAMOV||!CAMSEL)return;api('/api/cad/action',{kind:'sightpull',unit:CAMSEL}).then(function(j){if(!j||!j.ok)return;if(!j.f){$('camMeta').textContent='feed ended';return;}$('camImg').src='data:image/jpeg;base64,'+j.f.b;var age=Math.max(0,Math.round((Date.now()-j.f.ts)/1000));$('camMeta').textContent=camModeLabel(j.f.mode)+' · updated '+age+'s ago';}).catch(function(){});}
 /* phone side: push live frames while in body cam or dash cam */
 var SIGHTLV=0,SIGHTLVT=null,SIGHTLVC=null,BCAMVID=null;
 function sightLiveSet(on){

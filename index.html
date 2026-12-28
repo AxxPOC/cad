@@ -251,7 +251,7 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 #radInfo{font-size:10.5px;color:var(--mut);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}
 #radInfo.live{color:var(--org);font-weight:700}
 #radX{color:var(--mut);font-size:16px;line-height:1;padding:0 2px;flex:none}
-#radPTT{display:block;width:100%;padding:10px 0;background:var(--card);border-top:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--txt)}
+#radPTT{display:block;width:100%;padding:10px 0;background:var(--card);border-top:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--txt);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 #radPTT.talk{background:var(--acc);color:#060606}
 #radList{border-top:1px solid var(--line);padding:6px 9px;font-size:10.5px;color:var(--mut);max-height:110px;overflow:auto}
 #radList div{padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2342,12 +2342,25 @@ function radHandleSigs(list){
     }
   });
 }
+function radBeep(){
+  try{
+    if(!RAD.actx)RAD.actx=new(window.AudioContext||window.webkitAudioContext)();
+    var a=RAD.actx;if(a.state==='suspended')a.resume();
+    var o=a.createOscillator(),g=a.createGain();
+    o.type='sine';o.frequency.value=1180;
+    g.gain.setValueAtTime(0.0001,a.currentTime);
+    g.gain.linearRampToValueAtTime(0.22,a.currentTime+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+0.25);
+    o.connect(g);g.connect(a.destination);
+    o.start();o.stop(a.currentTime+0.27);
+  }catch(e){}
+}
 function radTalkDown(){
   if(!RAD.on||RAD.talk||RAD.pressing)return;
   RAD.pressing=true;
   api('/api/cad/action',{kind:'radiotalk',cid:RAD.cid,talk:1}).then(function(j){
     RAD.pressing=false;
-    if(j&&j.ok){RAD.talk=true;if(RAD.mic)RAD.mic.getAudioTracks().forEach(function(t){t.enabled=true;});$('radPTT').classList.add('talk');$('radPTT').textContent='TALKING';}
+    if(j&&j.ok){RAD.talk=true;if(RAD.mic)RAD.mic.getAudioTracks().forEach(function(t){t.enabled=true;});$('radPTT').classList.add('talk');$('radPTT').textContent='TALKING';radBeep();}
     else toast((j&&j.who)?('Radio busy: '+j.who+' is talking'):'Radio busy');
   });
 }

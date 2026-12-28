@@ -256,6 +256,16 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 #radList div{padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #radList div.talking{color:var(--org);font-weight:700}
 .icobtn.on{border-color:var(--acc);background:var(--soft)}
+/* ===== sight live feeds ===== */
+#camov{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#camov.on{display:flex}
+#camov .mcard{width:min(640px,100%)}
+.camrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;cursor:pointer}
+.camrow:active{background:var(--card2)}
+.camrow img{width:96px;height:64px;object-fit:cover;border-radius:8px;background:#000;flex:none}
+.camrow b{font-size:13px}
+.camrow .mut{font-size:11.5px}
+#camImg{max-height:60vh;object-fit:contain}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#191919;border:1px solid var(--acc);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;opacity:0;transition:all .25s;z-index:70;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .umenu{position:fixed;z-index:65;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;width:230px;box-shadow:0 12px 40px rgba(0,0,0,.6);max-height:70vh;overflow:auto}
@@ -446,6 +456,7 @@ body.sland #rview{top:46px}
   <button class="icobtn" id="recbtn" aria-label="Shared records" title="Shared records"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.35-4.35"/></svg></button>
   <button class="icobtn" id="msgbtn" aria-label="Messages" title="Messages" style="position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span id="msgBadge" hidden style="position:absolute;top:1px;right:1px;background:#ff4d4d;color:#fff;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
 <button class="icobtn" id="radbtn" aria-label="Radio" title="Radio" style="display:none;position:relative"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="2.2"/><path d="M7.8 8.8a6 6 0 0 1 8.4 0M5 6a10 10 0 0 1 14 0M12 15.2V21"/></svg><span id="radBadge" hidden style="position:absolute;top:1px;right:1px;background:#b6ff2e;color:#060606;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
+<button class="icobtn" id="camsbtn" aria-label="SIGHT live feeds" title="SIGHT live feeds" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h6A2.5 2.5 0 0 1 14 8.5v7A2.5 2.5 0 0 1 11.5 18h-6A2.5 2.5 0 0 1 3 15.5z"/><path d="M14 10.5l5.2-3.2a.8.8 0 0 1 1.3.7v8a.8.8 0 0 1-1.3.7L14 13.5z"/></svg></button>
   <button class="icobtn" id="chatTabBtn" aria-label="Visitor chats" title="Visitor chats" style="position:relative" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eaf2dc" stroke-width="2.2" stroke-linecap="round"><path d="M8 10h8M8 14h5"/><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg><span id="chatbadge2" hidden style="position:absolute;top:1px;right:1px;background:#ff4d4d;color:#fff;border-radius:999px;font-size:9px;min-width:15px;height:15px;line-height:15px;text-align:center;padding:0 3px;font-weight:800"></span></button>
   <button id="acctbtn"><span class="av" id="av">A</span><span class="lbl">Account</span></button>
 </header>
@@ -579,7 +590,7 @@ body.sland #rview{top:46px}
 <div id="sightov"><div id="sightcard">
   <div style="display:flex;align-items:center;gap:8px"><b style="color:#b6ff2e;letter-spacing:1px;font-size:15px">SIGHT</b><span id="sightsub" style="font-size:11px;color:#8b949b;text-transform:uppercase;letter-spacing:.8px">plate scanner</span><button class="sightbtn" id="sightx" style="margin-left:auto;padding:6px 12px">&#10005;</button></div>
   <div id="sightvidwrap"><video id="sightvid" playsinline muted autoplay></video><div id="sightbox"></div><div id="sightbolomatch"></div><div id="sightmsg">starting camera...</div><div id="sighthit" style="display:none;position:absolute;left:0;right:0;top:12%;text-align:center;font-size:36px;font-weight:900;letter-spacing:5px;color:#b6ff2e;text-shadow:0 2px 10px #000,0 0 2px #000;z-index:6;pointer-events:none"></div><div id="bcamrec" style="display:none;position:absolute;top:10px;left:10px;background:rgba(200,20,20,.88);color:#fff;font-weight:700;font-size:12px;padding:3px 8px;border-radius:6px;letter-spacing:1px;z-index:5">&#9679; REC <span id="bcamtime">0:00</span></div></div>
-  <div id="sightright"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sightbtn" id="sighttgl">ALPR: ON</button><button class="sightbtn" id="sightmode">MODE: PLATE</button><button class="sightbtn" id="sightdrive">DRIVE: OFF</button><button class="sightbtn" id="sightsnap">Save still photo</button><button class="sightbtn" id="sighttorch" style="display:none">LIGHT: OFF</button><button class="sightbtn" id="sightnv">NIGHT: AUTO</button><button class="sightbtn" id="sightbcam">BODY CAM</button></div>
+  <div id="sightright"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sightbtn" id="sighttgl">ALPR: ON</button><button class="sightbtn" id="sightmode">MODE: PLATE</button><button class="sightbtn" id="sightdrive">DRIVE: OFF</button><button class="sightbtn" id="sightsnap">Save still photo</button><button class="sightbtn" id="sighttorch" style="display:none">LIGHT: OFF</button><button class="sightbtn" id="sightnv">NIGHT: AUTO</button><button class="sightbtn" id="sightbcam">BODY CAM</button><button class="sightbtn" id="sightlive">LIVE TO DISPATCH: OFF</button></div>
   <div id="sightreads"></div>
   <div id="sightev" style="display:none;border-top:1px solid #232a30;padding-top:10px">
     <div style="font-size:10.5px;color:#8b949b;letter-spacing:1px;margin-bottom:8px">CALL EVIDENCE &gt; <span id="sightevcall"></span></div>
@@ -829,6 +840,15 @@ body.sland #rview{top:46px}
   <div id="radList" hidden></div>
 </div>
 <div id="radAuds" hidden></div>
+
+<div id="camov">
+  <div class="mcard" style="max-height:90vh;display:flex;flex-direction:column">
+    <div class="mtop" style="display:flex;align-items:center;gap:8px"><h3>SIGHT LIVE</h3><span id="camTitle" class="mut" style="font-size:12px"></span><button class="mbtn" id="camBack" style="display:none;margin-left:auto">Back</button></div>
+    <div id="camList" style="overflow:auto;flex:1;min-height:120px"></div>
+    <div id="camView" style="display:none;overflow:auto;flex:1;min-height:120px"><img id="camImg" alt="live SIGHT feed" style="width:100%;border-radius:10px;background:#000;display:block"><div id="camMeta" class="mut" style="font-size:11.5px;margin-top:6px"></div></div>
+    <div class="mrow" style="margin-top:10px"><button class="mbtn" id="camCloseBtn">Close window</button></div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -2225,7 +2245,57 @@ var ROLE='dispatch',NAVCALL=null,MYCALLS={},RGPST=0,RGPSW=null,RSYNC=false,RCOLL
 var BSEED=false,BCSEEN={},BCSHOW={}; /* RBCAST v1: new-call broadcast to available responders */
 function hasRole(r){return ((ME&&ME.roles)||[]).indexOf(r)>=0;}
 function isDispatcher(){return hasRole('dispatch')||hasRole('admin');}
-function drawRoles(){radBtnShow();var h='';if(isDispatcher())h+='<button class="ditem rswitch" data-r="dispatch"><span>&#128506;</span>Dispatcher</button>';if(hasRole('responder'))h+='<button class="ditem rswitch" data-r="respond"><span>&#128657;</span>Responder</button>';$('droles').innerHTML=h;document.querySelectorAll('.rswitch').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===ROLE);});}
+
+/* ===== SIGHT live feeds (dispatcher viewing + phone push) ===== */
+var CAMOV=0,CAMSEL='',CAMLVT=null,CAMPVT=null,CAMLIST=[];
+function camsBtnShow(){var b=$('camsbtn');if(b)b.style.display=isDispatcher()?'':'none';}
+$('camsbtn').onclick=camsOpen;
+function camsOpen(){closeMenus();$('camov').classList.add('on');CAMOV=1;camList();if(CAMLVT)clearInterval(CAMLVT);CAMLVT=setInterval(function(){if(CAMOV&&!CAMSEL)camList();},3000);}
+function camsClose(){$('camov').classList.remove('on');CAMOV=0;CAMSEL='';if(CAMLVT){clearInterval(CAMLVT);CAMLVT=null;}if(CAMPVT){clearInterval(CAMPVT);CAMPVT=null;}}
+$('camCloseBtn').onclick=camsClose;$('camov').onclick=function(e){if(e.target===this)camsClose();};
+$('camBack').onclick=function(){CAMSEL='';$('camBack').style.display='none';$('camView').style.display='none';$('camList').style.display='block';$('camTitle').textContent='';if(CAMPVT){clearInterval(CAMPVT);CAMPVT=null;}camList();};
+function camModeLabel(m){return m==='body'?'body cam':(m==='dash'?'dash cam':(m||'plate scanner'));}
+function camList(){api('/api/cad/action',{kind:'sightcams'}).then(function(j){if(!j||!j.ok)return;CAMLIST=j.list||[];if(!CAMSEL)camRenderList();}).catch(function(){});}
+function camRenderList(){
+  var h='';
+  if(!CAMLIST.length)h='<div class="mut" style="text-align:center;padding:26px 8px;font-size:12.5px">No live SIGHT feeds right now. A feed appears here when someone turns on body cam or dash cam with Live to Dispatch on.</div>';
+  else CAMLIST.forEach(function(f){var age=Math.max(0,Math.round((Date.now()-f.ts)/1000));h+='<button class="camrow" data-cam="'+esc(f.unit)+'"><img src="data:image/jpeg;base64,'+f.b+'"><div><b>'+esc(f.by||f.unit)+'</b><div class="mut">'+esc(camModeLabel(f.mode))+' &middot; updated '+age+'s ago'+(f.call?' &middot; call '+esc(f.call):'')+'</div></div></button>';});
+  $('camList').innerHTML=h;
+  document.querySelectorAll('#camList [data-cam]').forEach(function(b){b.onclick=function(){camView(b.getAttribute('data-cam'));};});
+}
+function camView(u){CAMSEL=u;$('camBack').style.display='';$('camView').style.display='block';$('camList').style.display='none';$('camTitle').textContent=u;if(CAMLVT){clearInterval(CAMLVT);CAMLVT=null;}camPull();if(CAMPVT)clearInterval(CAMPVT);CAMPVT=setInterval(camPull,1000);}
+function camPull(){if(!CAMOV||!CAMSEL)return;api('/api/cad/action',{kind:'sightpull',unit:CAMSEL}).then(function(j){if(!j||!j.ok)return;if(!j.f){$('camMeta').textContent='feed ended';return;}$('camImg').src='data:image/jpeg;base64,'+j.f.b;var age=Math.max(0,Math.round((Date.now()-j.f.ts)/1000));$('camMeta').textContent=camModeLabel(j.f.mode)+' &middot; updated '+age+'s ago';}).catch(function(){});}
+/* phone side: push live frames while in body cam or dash cam */
+var SIGHTLV=0,SIGHTLVT=null,SIGHTLVC=null,BCAMVID=null;
+function sightLiveSet(on){
+  SIGHTLV=on?1:0;var b=$('sightlive');if(b){b.textContent='LIVE TO DISPATCH: '+(on?'ON':'OFF');b.style.color=on?'#7dff5e':'';}
+  if(SIGHTLVT){clearInterval(SIGHTLVT);SIGHTLVT=null;}
+  if(on)SIGHTLVT=setInterval(sightLivePush,1000);
+}
+$('sightlive').onclick=function(){sightLiveSet(!SIGHTLV);};
+function sightLivePush(){
+  if(!SIGHTLV)return;
+  try{
+    var v=$('sightvid');
+    if(BCAMON&&BCAMSTREAM){
+      if(!BCAMVID){BCAMVID=document.createElement('video');BCAMVID.muted=true;BCAMVID.setAttribute('playsinline','');try{BCAMVID.srcObject=BCAMSTREAM;var bp=BCAMVID.play();if(bp&&bp.catch)bp.catch(function(){});}catch(e0){}}
+      v=BCAMVID;
+    }
+    if(!v||!v.videoWidth)return;
+    var c=SIGHTLVC||(SIGHTLVC=document.createElement('canvas'));
+    var w=v.videoWidth>=v.videoHeight?480:360,h=Math.round(w*v.videoHeight/v.videoWidth)||640;
+    if(c.width!==w){c.width=w;c.height=h;}
+    var g=c.getContext('2d');
+    try{g.filter=SIGHTNV?'grayscale(1) brightness(1.35) contrast(1.22) sepia(1) hue-rotate(62deg) saturate(2.6)':'none';}catch(e1){}
+    g.drawImage(v,0,0,w,h);
+    var b64=c.toDataURL('image/jpeg',0.45).split(',')[1];
+    if(b64&&b64.length<280000){
+      var u=null;try{u=myUnit();}catch(e2){}
+      api('/api/cad/action',{kind:'sightpush',b:b64,unit:(u&&u.id)||'',mode:BCAMON?'body':(SIGHTDRIVE?'dash':'plate'),call:SIGHTCALL||''});
+    }
+  }catch(e){}
+}
+function drawRoles(){radBtnShow();camsBtnShow();var h='';if(isDispatcher())h+='<button class="ditem rswitch" data-r="dispatch"><span>&#128506;</span>Dispatcher</button>';if(hasRole('responder'))h+='<button class="ditem rswitch" data-r="respond"><span>&#128657;</span>Responder</button>';$('droles').innerHTML=h;document.querySelectorAll('.rswitch').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-r')===ROLE);});}
 function setRole(r){
   if(r!=='respond'&&r!=='dispatch')r='dispatch';
   if(r==='respond'&&!hasRole('responder'))r='dispatch';
@@ -2306,7 +2376,7 @@ $('rvideo').addEventListener('change',function(e){sendFile(e.target.files[0],'vi
 /* ===== SIGHT (ALPR scanner + camera) ===== */
 var SIGHTCALL=null,SIGHTSTREAM=null,SIGHTON=true,SIGHTBUSY=false,SIGHTT=null,SIGHTLAST={},SIGHTOCR=false,SIGHTGP=null,SIGHTGPW=null,SIGHTVIEWS=[],SIGHTBB=null;
 function sightOpen(callId){SIGHTCALL=callId||null;$('sightsub').textContent=SIGHTCALL?('plate scanner - '+SIGHTCALL):'plate scanner';$('sightov').classList.add('on');$('sightmsg').textContent='starting camera...';$('sightbox').style.display='none';sightWake(true);sightEvReset();sightEvShow();sightGeo();sightLoad();try{$('sightbolomatch').style.display='none';}catch(e){}boloLoad();SIGHTSEEDED=0;sightZoomReset();sightStart();}
-function sightClose(){$('sightov').classList.remove('on');if(SIGHTT){clearTimeout(SIGHTT);SIGHTT=null;}var bkeep=BCAMON&&BCAMSTREAM===SIGHTSTREAM;if(SIGHTSTREAM&&!bkeep){try{SIGHTSTREAM.getTracks().forEach(function(t){t.stop();});}catch(e){}SIGHTSTREAM=null;}SIGHTPAN=null;SIGHTFOCUS=null;SIGHTHOLD=0;if(SIGHTZTI){clearInterval(SIGHTZTI);SIGHTZTI=null;}sightWake(false);if(BCAMON)toast('Body cam keeps recording - tap the red STOP bar to end it');}
+function sightClose(){$('sightov').classList.remove('on');sightLiveSet(0);if(SIGHTT){clearTimeout(SIGHTT);SIGHTT=null;}var bkeep=BCAMON&&BCAMSTREAM===SIGHTSTREAM;if(SIGHTSTREAM&&!bkeep){try{SIGHTSTREAM.getTracks().forEach(function(t){t.stop();});}catch(e){}SIGHTSTREAM=null;}SIGHTPAN=null;SIGHTFOCUS=null;SIGHTHOLD=0;if(SIGHTZTI){clearInterval(SIGHTZTI);SIGHTZTI=null;}sightWake(false);if(BCAMON)toast('Body cam keeps recording - tap the red STOP bar to end it');}
 var SIGHTZ=1,SIGHTZP={x:0,y:0},SIGHTPINCH=null;
 function sightZoomApply(){var v=$('sightvid');if(SIGHTNZ){if(SIGHTPAN)sightPanApply();else if(v)v.style.transform='';sightNativeZoom(SIGHTZ);return;}var t='translate('+SIGHTZP.x+'px,'+SIGHTZP.y+'px) scale('+SIGHTZ+')';if(v)v.style.transform=t;}
 function sightZoomReset(){SIGHTZ=1;SIGHTZP={x:0,y:0};SIGHTPINCH=null;SIGHTPAN=null;if(SIGHTNZ&&SIGHTTRACK){SIGHTNZV=SIGHTNZ.min;try{SIGHTTRACK.applyConstraints({advanced:[{zoom:SIGHTNZ.min}]});}catch(e){}}sightZoomApply();}
@@ -2381,12 +2451,12 @@ function bcamTick(){var t='';try{t=bcamFmt(Date.now()-BCAMT0);$('bcamtime').text
 function bcamSegDone(wasOn){var mime=BCAMST||'video/webm';var blob=null;try{blob=new Blob(BCAMCH,{type:mime});}catch(e){}BCAMCH=[];if(!blob||!blob.size){if(wasOn)bcamRot();return;}var fr=new FileReader();fr.onload=function(){var durl=String(fr.result||'');if(!durl){if(wasOn)bcamRot();return;}if(SIGHTCALL){api('/api/cad/action',{kind:'catt',callId:SIGHTCALL,ak:'video',mime:mime,data:durl,lat:cadGps().lat,lng:cadGps().lng}).then(function(j){if(j.ok){ST=j.state;try{renderRespond();}catch(e){}toast('Body cam clip saved to '+SIGHTCALL);}else toast(j.error||'Clip save failed');}).catch(function(){toast('Clip save failed');});}else{BCAMLOC.push({mime:mime,data:durl});if(BCAMLOC.length>3)BCAMLOC=BCAMLOC.slice(-3);toast('Clip kept locally - open a call to save body cam clips');}if(wasOn)bcamRot();};fr.readAsDataURL(blob);}
 function bcamRot(){if(!BCAMON||!BCAMSTREAM)return;var m='';try{var cands=['video/webm;codecs=vp8,opus','video/webm','video/mp4'];for(var i=0;i<cands.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(cands[i])){m=cands[i];break;}}}catch(e){}try{BCAMREC=new MediaRecorder(BCAMSTREAM,m?{mimeType:m,videoBitsPerSecond:400000,audioBitsPerSecond:64000}:{});BCAMST=BCAMREC.mimeType||'video/webm';BCAMCH=[];BCAMREC.ondataavailable=function(ev){if(ev.data&&ev.data.size)BCAMCH.push(ev.data);};BCAMREC.onstop=function(){var wasOn=BCAMON;BCAMREC=null;bcamSegDone(wasOn);};BCAMREC.start();}catch(e){BCAMON=false;bcamUI();toast('Recording not supported in this browser');}}
 function bcamUI(){var b=$('sightbcam');if(!b)return;b.textContent='BODY CAM: '+(BCAMON?'REC':'OFF');b.style.color=BCAMON?'#ff3b3b':'';try{$('bcamrec').style.display=BCAMON?'block':'none';var ps=document.getElementById('bcamstop');if(ps)ps.style.display=BCAMON?'block':'none';}catch(e){}}
-function bcamStop(silent){var was=BCAMON;BCAMON=false;if(BCAMTMR){clearInterval(BCAMTMR);BCAMTMR=null;}if(BCAMSEC){clearInterval(BCAMSEC);BCAMSEC=null;}if(BCAMREC&&BCAMREC.state!=='inactive'){try{BCAMREC.stop();}catch(e){}BCAMREC=null;}if(BCAMSTREAM){try{BCAMSTREAM.getTracks().forEach(function(t){t.stop();});}catch(e){}BCAMSTREAM=null;}bcamUI();return was&&!silent;}
-$('sightbcam').onclick=function(){if(BCAMON){var had=bcamStop(false);toast(had?'Body cam stopped':'Body cam off');return;}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Camera not available in this browser');return;}var gots=function(s2){BCAMSTREAM=s2;BCAMON=true;BCAMT0=Date.now();bcamUI();bcamTone();BCAMSEC=setInterval(bcamTick,1000);BCAMTMR=setInterval(function(){bcamTone();if(BCAMREC&&BCAMREC.state==='recording'){try{BCAMREC.stop();}catch(e){}}},60000);bcamRot();if(!SIGHTCALL)toast('Recording locally - open a call to save body cam clips');};navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:true}).then(gots).catch(function(){if(SIGHTSTREAM&&SIGHTSTREAM.getVideoTracks&&SIGHTSTREAM.getVideoTracks().length){gots(SIGHTSTREAM);}else toast('Camera blocked. allow camera access, then reopen SIGHT');});};
+function bcamStop(silent){var was=BCAMON;BCAMON=false;if(!SIGHTDRIVE)sightLiveSet(0);if(BCAMTMR){clearInterval(BCAMTMR);BCAMTMR=null;}if(BCAMSEC){clearInterval(BCAMSEC);BCAMSEC=null;}if(BCAMREC&&BCAMREC.state!=='inactive'){try{BCAMREC.stop();}catch(e){}BCAMREC=null;}if(BCAMSTREAM){try{BCAMSTREAM.getTracks().forEach(function(t){t.stop();});}catch(e){}BCAMSTREAM=null;}bcamUI();return was&&!silent;}
+$('sightbcam').onclick=function(){if(BCAMON){var had=bcamStop(false);toast(had?'Body cam stopped':'Body cam off');return;}if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Camera not available in this browser');return;}var gots=function(s2){BCAMSTREAM=s2;BCAMON=true;BCAMT0=Date.now();sightLiveSet(1);bcamUI();bcamTone();BCAMSEC=setInterval(bcamTick,1000);BCAMTMR=setInterval(function(){bcamTone();if(BCAMREC&&BCAMREC.state==='recording'){try{BCAMREC.stop();}catch(e){}}},60000);bcamRot();if(!SIGHTCALL)toast('Recording locally - open a call to save body cam clips');};navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:true}).then(gots).catch(function(){if(SIGHTSTREAM&&SIGHTSTREAM.getVideoTracks&&SIGHTSTREAM.getVideoTracks().length){gots(SIGHTSTREAM);}else toast('Camera blocked. allow camera access, then reopen SIGHT');});};
 $('bcamstop').onclick=function(){var had=bcamStop(false);toast(had?'Body cam stopped':'Body cam off');};
 $('sightx').onclick=sightClose;
 $('sighttorch').onclick=function(){var on=!SIGHTTL;sightTorch(on);this.textContent='LIGHT: '+(on?'ON':'OFF');this.style.color=on?'#ffd766':'';};
-$('sightdrive').onclick=function(){SIGHTDRIVE=!SIGHTDRIVE;this.textContent='DRIVE: '+(SIGHTDRIVE?'ON':'OFF');this.style.color=SIGHTDRIVE?'#4aa3ff':'';if(SIGHTDRIVE){if(SIGHTMODE!=='AUTO')$('sightmode').click();SIGHTNVLOCK=null;SIGHTCAND=null;sightWake(true);$('sightmsg').textContent='drive mode - full frame scan, screen stays awake, beeps and vibrates on a new read';}else{sightWake(false);$('sightmsg').textContent='drive mode off';}};
+$('sightdrive').onclick=function(){SIGHTDRIVE=!SIGHTDRIVE;this.textContent='DRIVE: '+(SIGHTDRIVE?'ON':'OFF');this.style.color=SIGHTDRIVE?'#4aa3ff':'';if(SIGHTDRIVE)sightLiveSet(1);else if(!BCAMON)sightLiveSet(0);if(SIGHTDRIVE){if(SIGHTMODE!=='AUTO')$('sightmode').click();SIGHTNVLOCK=null;SIGHTCAND=null;sightWake(true);$('sightmsg').textContent='drive mode - full frame scan, screen stays awake, beeps and vibrates on a new read';}else{sightWake(false);$('sightmsg').textContent='drive mode off';}};
 $('sightnv').onclick=function(){SIGHTNVLOCK=(SIGHTNVLOCK===null)?1:((SIGHTNVLOCK===1)?0:null);SIGHTNV=(SIGHTNVLOCK===null)?(SIGHTMODE==='AUTO'?(SIGHTRAW<90?1:0):0):SIGHTNVLOCK;sightNightApply();};
 function sightGeo(){if(SIGHTGPW||!navigator.geolocation)return;SIGHTGPW=navigator.geolocation.watchPosition(function(p){SIGHTGP={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),spd:(p.coords.speed!=null&&p.coords.speed>=0)?Math.round(p.coords.speed*2.23694):null,hdg:(p.coords.heading!=null&&p.coords.heading>=0)?Math.round(p.coords.heading):null};},function(){},{enableHighAccuracy:true,maximumAge:3000,timeout:12000});}
 function sightLoad(){api('/api/cad/action',{kind:'sightlist',n:40}).then(function(j){if(j.ok){SIGHTVIEWS=(j.scans||[]).map(function(x){return {id:x.id,plate:x.plate,at:x.at,callId:x.callId,conf:0,rep:x.hits>1,by:x.by};});sightRender();}}).catch(function(){});}

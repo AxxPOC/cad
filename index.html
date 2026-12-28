@@ -144,7 +144,7 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal,#msgm,#prmodal,#cropm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal,#msgm,#prmodal,#cropm,#intmodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
 #pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on,#imodal.on,#msgm.on,#prmodal.on,#cropm.on{display:flex}
 #emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
@@ -677,6 +677,7 @@ body.sland #rview{top:46px}
   <div id="shreqsBox" style="margin-top:10px"></div>
   <div id="adminBox" hidden>
     <button class="sbtn" id="agsetBtn" style="margin-top:10px;width:100%">Agency settings</button>
+    <button class="sbtn" id="intBtn" style="margin-top:8px;width:100%">Integrations</button>
     <div style="font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.5px;margin:14px 0 6px">DISPATCHERS &amp; RESPONDERS</div>
     <div id="userlist"></div>
     <div class="kv" style="margin-top:12px"><b>ADD ACCOUNT</b>
@@ -810,6 +811,7 @@ body.sland #rview{top:46px}
   </div>
 </div>
 
+<div id="intmodal"><div id="intlist"></div></div>
 <div id="cropm">
   <style>#cropWrap{position:relative;display:inline-block;max-width:100%;touch-action:none}#cropBox{position:absolute;border:2px dashed #b6ff2e;cursor:move;min-width:8px;min-height:8px;touch-action:none}#cropBR{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#b6ff2e;border-radius:3px;cursor:nwse-resize}</style>
   <div class="mcard" style="max-height:86vh;display:flex;flex-direction:column">
@@ -2983,6 +2985,52 @@ $('agnewbtn').onclick=function(){agForm(null);};
 $('agclose').onclick=function(){setView('calls');};
 
 try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}}catch(e){}
+
+/* integrations */
+var INTS=[
+{id:'aws-rekognition',name:'AWS Rekognition',cat:'Facial recognition',live:true,desc:'Face search against your agency\u2019s enrolled record photos on AWS.',fields:[{k:'frurl',l:'Endpoint URL',ph:'https://rekognition.us-east-2.amazonaws.com'},{k:'key',l:'AWS access key ID',s:1},{k:'secret',l:'AWS secret access key',s:1}],how:'Create an AWS account, add an IAM user with AmazonRekognitionFullAccess and generate an access key. Paste the endpoint, key ID and secret here. Record photos then enroll automatically and face searches match against them (about $0.10 per 1,000 matches).'},
+{id:'azure-face',name:'Azure AI Face',cat:'Facial recognition',live:true,desc:'Microsoft face service, needs a one-time responsible-AI approval.',fields:[{k:'frurl',l:'Endpoint URL',ph:'https://your-resource.cognitiveservices.azure.com'},{k:'key',l:'API key',s:1}],how:'Create the Azure AI Face resource after Microsoft approves your responsible-AI request form, then paste the endpoint and key here.'},
+{id:'clearview',name:'Clearview AI',cat:'Facial recognition',live:false,desc:'Searches its own billions-of-images database. Law enforcement only.',fields:[{k:'frurl',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Contract access for law-enforcement agencies via clearview.ai. Once they issue credentials, paste them here and face searches run against their database.'},
+{id:'idemia',name:'IDEMIA',cat:'Facial recognition',live:false,desc:'Face search of DMV and mugshot databases via a state agreement.',fields:[{k:'frurl',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Access runs through state agencies (Colorado: Colorado Bureau of Investigation). Once your agency has an agreement and credentials, paste them here.'},
+{id:'nec-neoface',name:'NEC NeoFace',cat:'Facial recognition',live:false,desc:'NEC face engine used in government deployments.',fields:[{k:'frurl',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Deployed through vendor contracts. Paste your agency\u2019s credentials once issued.'},
+{id:'biometrica',name:'Biometrica SSIV',cat:'Facial recognition',live:false,desc:'Face search plus dark-web intelligence for law enforcement.',fields:[{k:'frurl',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Law-enforcement subscription through Biometrica. Paste your agency\u2019s credentials once issued.'},
+{id:'compreface',name:'CompreFace (self-hosted)',cat:'Facial recognition',live:true,desc:'Open-source face recognition run on your own server.',fields:[{k:'frurl',l:'Server URL',ph:'http://your-server:8000/api/v1/recognition'},{k:'key',l:'API key',s:1}],how:'Run Exadel CompreFace on your own server, then paste its URL and API key. No cloud vendor sees your photos.'},
+{id:'custom-fr',name:'Custom FR endpoint',cat:'Facial recognition',live:true,desc:'Any face-search API your agency or vendor runs.',fields:[{k:'frurl',l:'Endpoint URL'},{k:'frkey',l:'API key (optional)',s:1}],how:'Point this at any service that accepts a posted photo and returns matches. It feeds the External FR button on person records.'},
+{id:'vigilant',name:'Vigilant Solutions / DRN (Motorola)',cat:'Plates & vehicles',live:false,desc:'Nationwide license-plate-reader history and DMV plate returns inside the CAD.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Contract access for law-enforcement agencies. Once your agency has credentials, paste them here and plate searches run inside the CAD.'},
+{id:'nmvtis',name:'NMVTIS vehicle history',cat:'Plates & vehicles',live:true,desc:'VIN history through an approved provider such as VinAudit or Bumper.',fields:[{k:'url',l:'Provider API URL'},{k:'key',l:'API key',s:1}],how:'Sign up with an NMVTIS-approved provider (vinaudit.com, bumper.com, dataonesoftware.com), then paste the API URL and key. VIN lookups in vehicle dossiers return title, brand and salvage history.'},
+{id:'accurint',name:'LexisNexis Accurint',cat:'People & identity',live:false,desc:'Identity, addresses, phones, vehicles, known associates. LE subscription.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Request agency access at lexisnexis.com/risk. Once your agency has API credentials, paste them here.'},
+{id:'tloxp',name:'TLOxp (TransUnion)',cat:'People & identity',live:false,desc:'Deep skip tracing on identity, vehicles and addresses. LE subscription.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'LE subscription via TransUnion. Paste your agency\u2019s credentials once issued.'},
+{id:'twilio-lookup',name:'Twilio Lookup',cat:'Phones',live:true,desc:'Who owns a phone number: name, carrier, line type.',fields:[{k:'key',l:'Account SID:Auth Token',s:1}],how:'Create a Twilio account, then paste your Account SID and Auth Token here as SID:TOKEN. Phone lookups from case files then use it.'},
+{id:'pacer',name:'PACER (federal courts)',cat:'Courts',live:true,desc:'Federal court case and party search.',fields:[{k:'key',l:'PACER API credentials',s:1}],how:'Register at pacer.uscourts.gov and request API access, then paste your credentials here.'},
+{id:'skiptrace',name:'IRBsearch / Tracers / Enformion',cat:'People & identity',live:false,desc:'Skip-tracing subscriptions. Pick the one your agency subscribes to.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Subscribe with the provider your agency uses; they issue credentials. Paste them here.'},
+{id:'osint',name:'ShadowDragon / Babel Street',cat:'OSINT',live:false,desc:'Social media and open-source intelligence searches. LE tools.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Contract tools for law-enforcement agencies. Paste your agency\u2019s credentials once issued.'}
+];
+var INTCFG={};
+function intRender(){
+  var h='<div class="mcard" style="max-height:88vh;display:flex;flex-direction:column"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">Integrations</b><span class="iclose" style="cursor:pointer;font-size:15px">&#10005;</span></div><div style="overflow:auto;margin-top:8px">';
+  INTS.forEach(function(x){
+    var st=INTCFG[x.id]||{};var on=!!st.on;
+    h+='<div class="pcard" style="margin-bottom:8px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="flex:1">'+esc(x.name)+'</b><span class="tchip" style="background:'+(on?'#12351f':'#1c2340')+';color:'+(on?'#7ee2a0':'#9db8ff')+'">'+(on?'Connected':'Not connected')+'</span></div>';
+    h+='<div style="font-size:12px;color:var(--mut);margin-top:3px">'+esc(x.desc)+'</div>';
+    h+='<button class="abtn itog" data-iid="'+x.id+'" style="margin-top:6px">'+(on?'Manage':'Connect')+'</button>';
+    h+='<div class="ihow" data-ih="'+x.id+'" style="display:none;margin-top:6px;font-size:12px;color:var(--mut)">'+esc(x.how)+'</div>';
+    h+='<div class="iform" data-if="'+x.id+'" style="display:none;margin-top:6px">';
+    x.fields.forEach(function(f){h+='<input class="iinput" data-ii="'+x.id+'" data-fk="'+f.k+'" type="text" placeholder="'+esc(f.l)+'" style="margin-top:4px;width:100%" autocomplete="off">';});
+    h+='<button class="abtn grn isave" data-iid="'+x.id+'" style="margin-top:6px">Save connection</button><button class="abtn idis" data-iid="'+x.id+'" style="margin-top:6px;display:'+(on?'inline-block':'none')+';border-color:#5a2020;color:#ff7b7b">Disconnect</button><div class="gerr ierr" data-ie="'+x.id+'"></div></div></div>';
+  });
+  h+='</div></div>';
+  $('intlist').innerHTML=h;
+  var cl=document.querySelector('.iclose');if(cl)cl.onclick=function(){$('intmodal').style.display='none';};
+  document.querySelectorAll('.itog').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-iid');var h2=document.querySelector('[data-ih="'+id+'"]');var f2=document.querySelector('[data-if="'+id+'"]');var o=h2.style.display!=='none';h2.style.display=o?'none':'block';f2.style.display=o?'none':'block';};});
+  document.querySelectorAll('.isave').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-iid');var nm='';INTS.forEach(function(y){if(y.id===id)nm=y.name;});var fs={};document.querySelectorAll('[data-ii="'+id+'"]').forEach(function(inp){var v=inp.value.trim();if(v)fs[inp.getAttribute('data-fk')]=v;});var er=document.querySelector('[data-ie="'+id+'"]');if(er)er.textContent='';api('/api/cad/action',{kind:'intcfg',set:true,iid:id,on:true,fields:fs}).then(function(j){if(j.ok){toast(nm+' connected');INTCFG[id]={on:true,at:Date.now()};intRender();}else{if(er)er.textContent=j.error||'Could not save';}});};});
+  document.querySelectorAll('.idis').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-iid');api('/api/cad/action',{kind:'intcfg',set:true,iid:id,on:false,fields:{}}).then(function(j){if(j.ok){toast('Disconnected');INTCFG[id]={on:false};intRender();}});};});
+}
+function intOpen(){
+  if(!ISADM)return;
+  $('intmodal').style.display='flex';intRender();
+  api('/api/cad/action',{kind:'intcfg'}).then(function(j){if(j.ok){INTCFG=j.ints||{};intRender();}else toast(j.error||'Could not load integrations');});
+}
+var ib0=$('intBtn');if(ib0)ib0.onclick=intOpen;
 </script>
 <div id="dossierov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:420;flex-direction:column">
 <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b id="dossTitle" style="color:#b6ff2e;letter-spacing:1.5px;font-size:16px"></b><span id="dossSub" style="font-size:11.5px;color:#8b949b"></span><button id="dossX" style="margin-left:auto;background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Close</button></div>

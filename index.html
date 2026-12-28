@@ -1786,6 +1786,7 @@ function renderCallScreen(){
     else if(t.getAttribute('data-cvced'))openEdit(c);
     else if(t.getAttribute('data-cvcsh'))openShare(c);else if(t.getAttribute('data-cvsight'))sightOpen(c.id);
     else if(t.getAttribute('data-cvcnm'))api('/api/cad/action',{kind:'cnum',callId:c.id}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();toast('Incident # '+j.num);}});
+    else if(t.getAttribute('data-cvlogdel'))api('/api/cad/action',{kind:'logdel',callId:c.id,at:Number(t.getAttribute('data-cvlogdel'))}).then(function(j){if(j.ok){ST=j.state;renderCallScreen();toast('Log entry removed');}else toast((j&&j.error)||'Could not remove');});
   };
   var who=[c.cf,c.cl].filter(Boolean).join(' ');
   var units=(c.assigned||[]).map(function(uid){var u=(ST.units||[]).filter(function(x){return x.id===uid;})[0];var nm=u?(ulab(u)):uid;return '<div class="uarow"><span class="uanm">'+(u?(UICON[u.type]||'🚨')+' ':'')+'<b>'+esc(nm)+'</b></span><button class="abtn" data-cvx="'+esc(uid)+'">Unassign</button></div>';}).join('');
@@ -1793,7 +1794,8 @@ function renderCallScreen(){
   var STNS=STST||[];
   var stnblk='<div class="cvk"><h4>STATION</h4><select id="cvStn" style="width:100%"><option value="">(no station)</option>'+STNS.map(function(s5){return '<option value="'+esc(s5.id)+'"'+(c.station===s5.id?' selected':'')+'>'+esc(s5.name)+'</option>';}).join('')+'</select></div>';
   var agblk=cvAgBlock(c);
-  var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+'</div>';}).join('');
+  var adm=ME&&((ME.roles||[]).indexOf('admin')>=0);
+  var log=(c.notesLog||[]).slice().reverse().map(function(n){return '<div class="le"><b>'+esc(n.by||'')+'</b> · '+hhmm(n.at)+' — '+esc(n.txt)+(adm?' <button class="leX" data-cvlogdel="'+n.at+'" title="Remove entry" style="background:none;border:0;color:#e05252;cursor:pointer;font-size:13px;padding:0 4px">×</button>':'')+'</div>';}).join('');
   $('cvInfo').innerHTML=
     '<div class="cvk"><h4>LOCATION</h4><div class="cvrow" style="font-weight:700">'+esc(c.addr)+'</div></div>'+stnblk+asstHtml+
     '<div class="cvk"><h4>CALLER</h4><div class="cvrow">'+(who?esc(who):'<span class="mut">none given</span>')+'</div>'+(c.cp?'<div class="cvrow">'+esc(c.cp)+'</div>':'')+(c.ce?'<div class="cvrow">'+esc(c.ce)+'</div>':'')+'</div>'+
@@ -2294,8 +2296,9 @@ function msgSendGo(){var to=$('msgTo').value.trim(),t=$('msgTxt').value.trim();i
 $('msgSendBtn').onclick=msgSendGo;$('msgTxt').onkeydown=function(e){if(e.key==='Enter')msgSendGo();};
 /* ===== radio (push to talk) ===== */
 var RAD={on:false,cid:'',mic:null,pcs:{},auds:{},talk:false,tmr:null,pressing:false};
-var RAD_ICE=[{urls:'stun:stun.l.google.com:19302'}];
+var RAD_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun3.l.google.com:19302']}];
 function radCan(){return hasRole('responder')||isDispatcher();}
+function radUnmute(){Object.keys(RAD.auds).forEach(function(k){var a=RAD.auds[k];try{a.muted=false;if(a.srcObject){var p=a.play();if(p&&p.catch)p.catch(function(){});}}catch(e){}});}
 function radBtnShow(){var b=$('radbtn');if(b)b.style.display=radCan()?'':'none';}
 $('radbtn').onclick=function(){if(RAD.on)radLeave();else radJoin();};
 $('radX').onclick=function(){radLeave();};
@@ -2309,7 +2312,7 @@ function radJoin(){
     RAD.mic=st;RAD.mic.getAudioTracks().forEach(function(t){t.enabled=false;});
     api('/api/cad/action',{kind:'radiojoin',cid:RAD.cid||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8))}).then(function(j){
       if(!j||!j.ok||j._s>=400){radCleanup();$('radbtn').classList.remove('on');toast((j&&j.error)||'Could not join radio');return;}
-      RAD.cid=j.cid;RAD.on=true;
+      RAD.cid=j.cid;RAD.on=true;radUnmute();
       $('radOvl').hidden=false;radPosLoad();radInfo(0,'');
       if(RAD.tmr)clearInterval(RAD.tmr);RAD.tmr=setInterval(radPoll,1000);
       radApplyPeers(j.peers||[]);
@@ -2318,9 +2321,11 @@ function radJoin(){
 }
 function radPoll(){
   if(!RAD.on)return;
-  var link=0;Object.keys(RAD.pcs).forEach(function(k){try{if(RAD.pcs[k].connectionState==='connected')link++;}catch(e){}});
+  var link=0;Object.keys(RAD.pcs).forEach(function(k){try{var s0=RAD.pcs[k].connectionState;if(s0==='connected')link++;if(s0==='failed'||s0==='closed'){try{RAD.pcs[k].close();}catch(e2){}delete RAD.pcs[k];if(RAD.auds[k]){try{RAD.auds[k].remove();}catch(e3){}delete RAD.auds[k];}}}catch(e){}});
+  if(RAD.lastOn)radApplyPeers(RAD.lastOn);
   api('/api/cad/action',{kind:'radiopoll',cid:RAD.cid,link:link}).then(function(j){
     if(!j||!j.ok)return;
+    RAD.lastOn=j.on||[];
     if(j.gone){radRejoin();return;}
     radApplyPeers(j.on||[]);
     radHandleSigs(j.sig||[]);
@@ -2355,8 +2360,8 @@ function radApplyPeers(list){
 function radNewPC(id){
   var pc=new RTCPeerConnection({iceServers:RAD_ICE});
   RAD.pcs[id]=pc;
-  var au=document.createElement('audio');au.autoplay=true;au.setAttribute('playsinline','');au.dataset.peer=id;$('radAuds').appendChild(au);RAD.auds[id]=au;
-  pc.ontrack=function(ev){try{au.srcObject=ev.streams[0];}catch(e){}};
+  var au=document.createElement('audio');au.autoplay=true;au.volume=1;au.muted=false;au.setAttribute('playsinline','');au.dataset.peer=id;$('radAuds').appendChild(au);RAD.auds[id]=au;
+  pc.ontrack=function(ev){try{var ms=(ev.streams&&ev.streams[0])?ev.streams[0]:new MediaStream([ev.track]);au.srcObject=ms;var pp=au.play();if(pp&&pp.catch)pp.catch(function(){});}catch(e){}};
   return pc;
 }
 function radGather(pc){return new Promise(function(res){var done=false;var f=function(){if(done)return;done=true;res();};
@@ -2402,7 +2407,7 @@ function radBeep(){
 }
 function radTalkDown(){
   if(!RAD.on||RAD.talk||RAD.pressing)return;
-  RAD.pressing=true;
+  radUnmute();RAD.pressing=true;
   api('/api/cad/action',{kind:'radiotalk',cid:RAD.cid,talk:1}).then(function(j){
     RAD.pressing=false;
     if(j&&j.ok){RAD.talk=true;if(RAD.mic)RAD.mic.getAudioTracks().forEach(function(t){t.enabled=true;});$('radPTT').classList.add('talk');$('radPTT').textContent='TALKING';radBeep();}

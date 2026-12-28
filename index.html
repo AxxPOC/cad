@@ -55,6 +55,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc)}
 #archwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
 body[data-v="archive"] #right>*:not(#archwrap){display:none!important}
 body[data-v="archive"] #archwrap{display:flex}
+#invwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
+body[data-v="investigate"] #right>*:not(#invwrap){display:none!important}
+body[data-v="investigate"] #invwrap{display:flex}
 #chatwrap{display:none;flex:1;min-height:0}
 body[data-v="chat"] #chatwrap{display:flex;flex-direction:column}
 body[data-v="chat"] #right>*:not(#chatwrap){display:none!important}
@@ -511,7 +514,8 @@ body.sland #rview{top:46px}
   </section>
   <section class="pane" id="mid"><iframe id="pmap" title="PXTH dispatch map" allow="geolocation"></iframe><button class="popbtn" data-pop="map" id="popmap" style="position:absolute;top:10px;left:10px;z-index:5;width:auto;padding:0 10px;font-size:13px;font-weight:700">&#10697; Map</button></section>
   <section class="pane" id="right">
-    <div id="archwrap"><div class="phead"><h3>CALL ARCHIVE</h3><div class="cnt" id="acnt"></div></div><div style="padding:0 12px 8px"><input id="archq" placeholder="Search closed calls: id, address, name, notes, incident #" style="width:100%"></div><div id="archlist"></div></div>
+    <div id="archwrap">
+  <div id="invwrap"><div class="phead"><h3>INVESTIGATE</h3><div class="cnt" id="invcnt"></div></div><div id="invdetail" style="display:none;padding:0 12px 8px"></div><div id="invlistwrap" style="padding:0 12px 8px"><input id="invq" placeholder="Search cases: id, number, address, notes" style="width:100%"><div id="invlist" style="margin-top:8px"></div></div></div><div class="phead"><h3>CALL ARCHIVE</h3><div class="cnt" id="acnt"></div></div><div style="padding:0 12px 8px"><input id="archq" placeholder="Search closed calls: id, address, name, notes, incident #" style="width:100%"></div><div id="archlist"></div></div>
     <div id="chatwrap">
       <div class="phead"><h3>VISITOR CHAT</h3><div class="cnt" id="chatcnt"></div><button id="chatclrall" class="chatback" type="button" style="font-size:12px;margin-left:8px">Clear all</button></div>
       <div id="chatbody">
@@ -677,6 +681,7 @@ body.sland #rview{top:46px}
   <button class="ditem donly" data-go="agencies"><span>&#127970;</span>Agencies</button>
   <button class="ditem donly" data-go="integrations"><span>&#128268;</span>Integrations</button>
   <button class="ditem donly" data-go="archive"><span>&#128193;</span>Archive</button>
+  <button class="ditem donly" data-go="investigate"><span>&#128269;</span>Investigate</button>
   <button class="ditem" id="drawersight"><span>&#128065;</span>SIGHT</button>
   <div class="dsep"></div>
   <button class="ditem donly" id="dnew"><span>&#10133;</span>New call</button>
@@ -1648,7 +1653,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -2816,6 +2821,73 @@ if(!h)h='<div style="color:#8b949b;font-size:12.5px">no scans on file for this o
 $('dossBody').innerHTML=h;
 document.querySelectorAll('#dossBody [data-dosscall]').forEach(function(b){b.onclick=function(){ov.style.display='none';openCallScreen(b.getAttribute('data-dosscall'));};});
 }).catch(function(){if(!dead){$('dossBody').innerHTML='<div style="color:#8b949b;font-size:13px">lookup failed</div>';$('dossSub').textContent='';}});}
+var INVL=null,INVF='open',INVQ='',INVD=null,INVFULL=null;
+function invStart(){invRender();}
+function invLoad(){return api('/api/cad/action',{kind:'caselist'}).then(function(j){INVL=j.ok?(j.list||[]):[];invRender();}).catch(function(){INVL=[];invRender();});}
+function invSt(x){return String(x.status||'')==='closed'?'closed':'open';}
+function invChips(n){var out=[];n=n||{};if(n.att)out.push(n.att+' file'+(n.att===1?'':'s'));if(n.stmt)out.push(n.stmt+' statement'+(n.stmt===1?'':'s'));if(n.scan)out.push(n.scan+' scan'+(n.scan===1?'':'s'));if(n.ev)out.push(n.ev+' evidence pack'+(n.ev===1?'':'s'));return out.join(' - ');}
+function invRender(){
+var det=$('invdetail'),lw=$('invlistwrap');if(!det||!lw)return;
+if(INVD){det.style.display='block';lw.style.display='none';invDetailRender();return;}
+det.style.display='none';lw.style.display='flex';lw.style.flexDirection='column';lw.style.minHeight='0';lw.style.flex='1';
+var box=$('invlist');if(!box)return;
+if(INVL===null){box.innerHTML='<div class="empty">Loading case files...</div>';invLoad();return;}
+var q=INVQ.toLowerCase();
+var list=INVL.filter(function(x){if(INVF!=='all'&&invSt(x)!==INVF)return false;if(q){var hay=(x.id+' '+(x.num||'')+' '+(x.type||'')+' '+(x.addr||'')+' '+(x.notes||'')).toLowerCase();if(hay.indexOf(q)<0)return false;}return true;});
+var cnts={all:INVL.length,open:INVL.filter(function(x){return invSt(x)!=='closed';}).length,closed:INVL.filter(function(x){return invSt(x)==='closed';}).length};
+$('invcnt').textContent=list.length+' of '+INVL.length+' case files';
+var h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">';
+['all','open','closed'].forEach(function(f){h+='<button class="abtn'+(INVF===f?' grn':'')+'" data-invf="'+f+'">'+f+' ('+cnts[f]+')</button>';});
+h+='</div>';
+h+=list.length?list.map(function(x){
+var shared=(x.case&&x.case.shared)||[];
+var chip=invSt(x)==='closed'?'<span class="chip" style="color:#8b949b;border-color:#3a4750">CLOSED</span>':'<span class="chip" style="color:#b6ff2e;border-color:rgba(182,255,46,.45)">OPEN</span>';
+var vch=(x.case&&x.case.views)?'<span class="chip">link opened '+x.case.views+'x</span>':'';
+var sch=shared.length?'<span class="chip">shared: '+esc(shared.join(', '))+'</span>':'';
+var nch=invChips(x.n);
+var ckch=(x.ckDone?' - checklist '+x.ckDone+' done':'');
+return '<div class="chatitem" data-invcid="'+esc(x.id)+'" style="cursor:pointer"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(x.num||x.id)+'</b><span class="chip">'+esc(x.type||'call')+'</span>'+chip+vch+sch+'</div><div class="cm">'+esc(x.addr||'no address')+(x.notes?' - '+esc(x.notes):'')+'</div><div style="font-size:11px;color:var(--mut);margin-top:4px">created '+new Date(x.case.at||0).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+(x.case.by?' by '+esc(x.case.by):'')+(nch?' - '+esc(nch):' - no evidence yet')+ckch+'</div></div>';
+}).join(''):'<div class="empty">No case files'+(INVF!=='all'?' in this filter':'')+'. Open a call and tap Create case file.</div>';
+box.innerHTML=h;
+box.querySelectorAll('[data-invf]').forEach(function(b){b.onclick=function(){INVF=b.getAttribute('data-invf');invRender();};});
+box.querySelectorAll('[data-invcid]').forEach(function(r){r.onclick=function(){invOpen(r.getAttribute('data-invcid'));};});
+}
+function invOpen(cid){INVD=cid;INVFULL=null;invRender();api('/api/cad/action',{kind:'caseget',callId:cid}).then(function(j){if(INVD!==cid)return;INVFULL=j.ok?(j.casefile||null):null;invRender();}).catch(function(){if(INVD===cid){INVFULL=null;invRender();}});}
+function invBack(){INVD=null;INVFULL=null;invRender();}
+function invDetailRender(){
+var box=$('invdetail');if(!box)return;var f=INVFULL;
+if(!f){box.innerHTML='<button class="abtn" id="invBack">Back to cases</button><div class="empty" style="margin-top:10px">Loading case...</div>';var bb=$('invBack');if(bb)bb.onclick=invBack;return;}
+var c=f.call||{};var key=(f.case&&f.case.key)?f.case.key:'';var url=key?(API+'/api/cad/caseview?key='+key):'';
+var h='<button class="abtn" id="invBack">Back to cases</button>';
+h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 2px"><h3 style="margin:0">CASE '+esc(c.num||c.id)+'</h3><span class="chip">'+esc(c.type||'call')+'</span>'+(String(c.status)==='closed'?'<span class="chip" style="color:#8b949b;border-color:#3a4750">CLOSED</span>':'<span class="chip" style="color:#b6ff2e;border-color:rgba(182,255,46,.45)">OPEN</span>')+'</div>';
+h+='<div style="font-size:12.5px;color:var(--mut);margin:2px 0 8px">'+esc(c.addr||'no address')+' - opened '+new Date(c.openedAt||0).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+(c.closedAt?' - closed '+new Date(c.closedAt).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'')+(f.units&&f.units.length?' - units: '+esc(f.units.join(', ')):'')+'</div>';
+if(c.notes)h+='<div class="le" style="margin-bottom:10px"><b>Details at intake</b><div style="white-space:pre-wrap">'+esc(c.notes)+'</div></div>';
+h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+(url?'<a class="abtn grn" style="text-decoration:none" href="'+esc(url)+'" target="_blank" rel="noopener">Open full case file</a><button class="abtn" id="invCopy">Copy link</button>':'')+'<button class="abtn" id="invRefresh">Refresh</button></div>';
+if(f.case&&f.case.views)h+='<div style="font-size:11px;color:var(--mut);margin:-6px 0 10px">shared link opened '+f.case.views+'x, last '+(f.case.lastView?new Date(f.case.lastView).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-')+'</div>';
+var ck=(f.ck||{});var items=(CKP[String(c.type||'other').toLowerCase()]||CKP.other).slice();Object.keys(ck).forEach(function(k){if(ck[k]&&items.indexOf(k)<0)items.push(k);});
+var done=items.filter(function(it){return ck[it];}).length;
+h+='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:10px 0 4px">CASE CHECKLIST ('+done+'/'+items.length+')</div><div style="display:flex;flex-direction:column;gap:3px">'+items.map(function(it){return '<label style="display:flex;gap:7px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" data-ick="'+esc(it)+'"'+(ck[it]?' checked':'')+' style="accent-color:#b6ff2e">'+esc(it)+'</label>';}).join('')+'</div>';
+var tl=(f.timeline||[]);
+h+='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:12px 0 4px">TIMELINE ('+tl.length+')</div>';
+h+=tl.length?tl.slice().reverse().map(function(t){return '<div class="le"><span style="color:var(--mut);font-size:11px">'+new Date(t.at||0).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span> '+esc(t.txt)+(t.by?' - '+esc(t.by):'')+'</div>';}).join(''):'<div style="font-size:12px;color:var(--mut)">nothing logged yet</div>';
+var atts=(f.atts||[]);
+if(atts.length){var ph=atts.filter(function(a){return a.k==='photo';}).length,vd=atts.filter(function(a){return a.k==='video';}).length,au=atts.filter(function(a){return a.k==='audio';}).length;
+h+='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:12px 0 4px">EVIDENCE FILES</div><div style="font-size:12.5px">'+ph+' photo'+(ph===1?'':'s')+' - '+vd+' video'+(vd===1?'':'s')+' - '+au+' voice note'+(au===1?'':'s')+(url?' - photos, video and audio play in the full case file':'')+'</div>';}
+var st2=(f.stmts||[]);
+h+='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:12px 0 4px">WITNESS STATEMENTS ('+st2.length+')</div>';
+h+=st2.length?st2.map(function(w){return '<div class="le"><b>'+esc(w.name||'')+'</b>'+(w.contact?' - '+esc(w.contact):'')+' - '+hhmm(w.at)+(w.by?' - '+esc(w.by):'')+'<div style="white-space:pre-wrap;margin-top:2px">'+esc(w.text||'(no written statement)')+'</div></div>';}).join(''):'<div style="font-size:12px;color:var(--mut)">none yet</div>';
+var sc=(f.scans||[]);
+if(sc.length){h+='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:12px 0 4px">VEHICLE SCANS ('+sc.length+')</div>'+sc.map(function(x){return '<div class="le"><b style="letter-spacing:1px">'+esc(x.plate||('VIN '+x.vin))+'</b> - '+x.conf+'% - '+hhmm(x.at)+(x.spd!=null?' - '+x.spd+' mph':'')+(x.lat&&x.lng?' - <a href="https://www.google.com/maps?q='+x.lat+','+x.lng+'" target="_blank" rel="noopener" style="color:#b6ff2e">map</a>':'')+'</div>';}).join('');}
+var cu=(f.custody||[]);
+if(cu.length){h+='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:12px 0 4px">CHAIN OF CUSTODY ('+cu.length+')</div>'+cu.slice(0,40).map(function(x){return '<div class="le"><span style="color:var(--mut);font-size:11px">'+new Date(x.at||0).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span> '+esc(x.what)+(x.by?' - '+esc(x.by):'')+'</div>';}).join('');}
+box.innerHTML=h;
+var bb=$('invBack');if(bb)bb.onclick=invBack;
+var rf=$('invRefresh');if(rf)rf.onclick=function(){INVFULL=null;invDetailRender();api('/api/cad/action',{kind:'caseget',callId:INVD}).then(function(j){if(INVD!==j.callId)return;INVFULL=j.ok?(j.casefile||null):null;invRender();}).catch(function(){});};
+var cp=$('invCopy');if(cp&&url)cp.onclick=function(){try{navigator.clipboard.writeText(url);}catch(e){}toast('Case link copied');};
+box.querySelectorAll('[data-ick]').forEach(function(cb){cb.onchange=function(){api('/api/cad/action',{kind:'caseck',callId:INVD,item:cb.getAttribute('data-ick'),on:cb.checked}).then(function(j){if(j.ok){INVFULL=null;invDetailRender();invLoad();}});};});
+}
+$('invq').oninput=function(){INVQ=this.value;invRender();};
+invLoad();
 function stmtOpen(cid){var ov=$('stmov');var done=function(){ov.style.display='none';};ov.style.display='flex';$('stmtBody').innerHTML='<input id="stmN" placeholder="Witness name" maxlength="80" style="width:100%;margin-bottom:6px"><input id="stmC" placeholder="Phone or email (optional)" maxlength="120" style="width:100%;margin-bottom:6px"><textarea id="stmT" rows="5" placeholder="What they said, in their words" maxlength="4000" style="width:100%"></textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="abtn grn" id="stmGo">Save statement</button><button class="abtn" id="stmX2">Cancel</button></div>';$('stmtX').onclick=done;$('stmX2').onclick=done;$('stmGo').onclick=function(){var nm=$('stmN').value.trim();if(!nm){toast('Witness name required');return;}api('/api/cad/action',{kind:'stmt',callId:cid,name:nm,contact:$('stmC').value.trim(),text:$('stmT').value.trim()}).then(function(j){if(j.ok){toast('Statement saved to '+cid);done();try{renderRespond();}catch(e){}if(CVID===cid)renderCallScreen();}else toast(j.error||'Could not save');});};}
 var VNREC=null,VNTMR=null;
 function vnToggle(cid){if(VNREC){if(VNREC.cid===cid){vnStop();return;}toast('Already recording a voice note on '+VNREC.cid);return;}vnStart(cid);}

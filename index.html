@@ -58,6 +58,12 @@ body[data-v="archive"] #archwrap{display:flex}
 #invwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
 body[data-v="investigate"] #right>*:not(#invwrap){display:none!important}
 body[data-v="investigate"] #invwrap{display:flex}
+#anwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
+body[data-v="analytics"] #right>*:not(#anwrap){display:none!important}
+body[data-v="analytics"] #anwrap{display:flex}
+#cmwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
+body[data-v="community"] #right>*:not(#cmwrap){display:none!important}
+body[data-v="community"] #cmwrap{display:flex}
 #chatwrap{display:none;flex:1;min-height:0}
 body[data-v="chat"] #chatwrap{display:flex;flex-direction:column}
 body[data-v="chat"] #right>*:not(#chatwrap){display:none!important}
@@ -308,6 +314,8 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
  body[data-v="archive"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
  body[data-v="chat"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
  body[data-v="investigate"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
+ body[data-v="analytics"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
+ body[data-v="community"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
  body[data-v="map"] #mid{display:block;position:fixed;top:calc(108px + env(safe-area-inset-top));left:0;right:0;bottom:env(safe-area-inset-bottom)}
  body[data-v="units"] #left{display:block;height:100%;min-height:0;overflow:auto}
  .mtabs{display:flex;position:fixed;top:56px;left:0;right:0;height:52px;background:var(--panel);border-bottom:1px solid var(--line);z-index:25;padding-top:0}
@@ -516,7 +524,8 @@ body.sland #rview{top:46px}
   <section class="pane" id="mid"><iframe id="pmap" title="PXTH dispatch map" allow="geolocation"></iframe><button class="popbtn" data-pop="map" id="popmap" style="position:absolute;top:10px;left:10px;z-index:5;width:auto;padding:0 10px;font-size:13px;font-weight:700">&#10697; Map</button></section>
   <section class="pane" id="right">
     <div id="archwrap"><div class="phead"><h3>CALL ARCHIVE</h3><div class="cnt" id="acnt"></div></div><div style="padding:0 12px 8px"><input id="archq" placeholder="Search closed calls: id, address, name, notes, incident #" style="width:100%"></div><div id="archlist"></div></div>
-  <div id="invwrap"><div class="phead"><h3>INVESTIGATE</h3><div class="cnt" id="invcnt"></div></div><div id="invdetail" style="display:none;padding:0 12px 8px"></div><div id="invlistwrap" style="padding:0 12px 8px"><input id="invq" placeholder="Search cases: id, number, address, notes" style="width:100%"><div id="invlist" style="margin-top:8px"></div></div></div>
+  <div id="invwrap"><div class="phead"><h3>INVESTIGATE</h3><div class="cnt" id="invcnt"></div></div><div id="invdetail" style="display:none;padding:0 12px 8px"></div><div id="invlistwrap" style="padding:0 12px 8px"><input id="invq" placeholder="Search cases: id, number, address, notes" style="width:100%"><div id="invlist" style="margin-top:8px"></div></div></div>  <div id="anwrap"><div class="phead"><h3>ANALYTICS</h3><div class="cnt" id="ancnt"></div></div><div id="anbody" style="padding:0 12px 12px"></div></div>
+  <div id="cmwrap"><div class="phead"><h3>COMMUNITY</h3><div class="cnt" id="cmcnt"></div></div><div id="cmbody" style="padding:0 12px 12px"></div></div>
     <div id="chatwrap">
       <div class="phead"><h3>VISITOR CHAT</h3><div class="cnt" id="chatcnt"></div><button id="chatclrall" class="chatback" type="button" style="font-size:12px;margin-left:8px">Clear all</button></div>
       <div id="chatbody">
@@ -683,6 +692,8 @@ body.sland #rview{top:46px}
   <button class="ditem donly" data-go="integrations"><span>&#128268;</span>Integrations</button>
   <button class="ditem donly" data-go="archive"><span>&#128193;</span>Archive</button>
   <button class="ditem donly" data-go="investigate"><span>&#128269;</span>Investigate</button>
+  <button class="ditem donly" data-go="analytics"><span>&#128202;</span>Analytics</button>
+  <button class="ditem donly" data-go="community"><span>&#127960;</span>Community</button>
   <button class="ditem" id="drawersight"><span>&#128065;</span>SIGHT</button>
   <div class="dsep"></div>
   <button class="ditem donly" id="dnew"><span>&#10133;</span>New call</button>
@@ -1654,7 +1665,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -2889,6 +2900,76 @@ box.querySelectorAll('[data-ick]').forEach(function(cb){cb.onchange=function(){a
 }
 $('invq').oninput=function(){INVQ=this.value;invRender();};
 invLoad();
+
+/* ===== analytics tab ===== */
+var AND=null,ANDBUSY=false;
+function anStart(){if(!ANDBUSY)anLoad();}
+function anLoad(){
+  ANDBUSY=true;
+  var cnt=$('ancnt');if(cnt)cnt.textContent='loading…';
+  api('/api/cad/action',{kind:'analytics'}).then(function(j){
+    ANDBUSY=false;
+    if(j&&j.ok&&j.a){AND=j.a;anRender();}else if(cnt)cnt.textContent=(j&&j.error)||'unavailable';
+  }).catch(function(){ANDBUSY=false;if(cnt)cnt.textContent='unavailable';});
+}
+function anBar(v,max){var w=max>0?Math.max(v>0?4:0,Math.round(v/max*100)):0;return '<div style="height:9px;border-radius:5px;background:var(--acc);width:'+w+'%;max-width:100%"></div>';}
+function anCard(v,l){return '<div style="flex:1;min-width:132px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px"><div style="font-size:22px;font-weight:800;color:var(--acc)">'+v+'</div><div style="font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-top:3px">'+l+'</div></div>';}
+function anRender(){
+  var cnt=$('ancnt'),body=$('anbody');if(!cnt||!body)return;
+  if(!AND){cnt.textContent='';return;}
+  var a=AND;
+  cnt.textContent=a.open+' open · '+a.closed+' closed · last '+a.total+' calls';
+  var h='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+anCard(a.open,'Open now')+anCard(a.today,'Calls today')+anCard(a.d7,'Last 7 days')+anCard(a.d30,'Last 30 days')+anCard(a.avgClose==null?'—':(a.avgClose<90?a.avgClose+'m':Math.round(a.avgClose/60*10)/10+'h'),'Avg time to close')+'</div>';
+  var maxd=1;(a.days||[]).forEach(function(d){if(d.n>maxd)maxd=d.n;});
+  h+='<h4 style="margin:16px 0 8px;font-size:11px;color:var(--mut);font-weight:800;letter-spacing:.6px;text-transform:uppercase">Calls per day · 14 days</h4><div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px">';
+  (a.days||[]).forEach(function(d){h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="width:86px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--mut)">'+esc(d.d.slice(5))+'</div><div style="flex:1">'+anBar(d.n,maxd)+'</div><div style="width:24px;text-align:right;font-size:11px">'+d.n+'</div></div>';});
+  h+='</div>';
+  var maxt=1;(a.byType||[]).forEach(function(t){if(t.n>maxt)maxt=t.n;});
+  h+='<h4 style="margin:16px 0 8px;font-size:11px;color:var(--mut);font-weight:800;letter-spacing:.6px;text-transform:uppercase">Call types</h4><div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px">';
+  (a.byType||[]).forEach(function(t){h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="width:130px;font-size:12px;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.t)+'</div><div style="flex:1">'+anBar(t.n,maxt)+'</div><div style="width:24px;text-align:right;font-size:11px">'+t.n+'</div></div>';});
+  h+='</div>';
+  h+='<h4 style="margin:16px 0 8px;font-size:11px;color:var(--mut);font-weight:800;letter-spacing:.6px;text-transform:uppercase">Most frequent locations</h4><div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px">';
+  if(!(a.top||[]).length)h+='<div style="color:var(--mut);font-size:12.5px">No location data yet.</div>';
+  (a.top||[]).forEach(function(t){h+='<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><div style="font-size:12.5px;text-transform:capitalize">'+esc(t.a)+'</div><div style="font-size:12px;color:var(--mut);white-space:nowrap">'+t.n+'×</div></div>';});
+  h+='</div><div style="margin-top:12px"><button class="abtn" onclick="anLoad()">Refresh</button></div>';
+  body.innerHTML=h;
+}
+/* ===== community tab ===== */
+var CML=[],CMLURL='https://cad.axxpoc.com/report.html',CMBUSY=false;
+function cmStart(){if(!CMBUSY)cmLoad();}
+function cmLoad(){
+  CMBUSY=true;
+  var cnt=$('cmcnt');if(cnt)cnt.textContent='loading…';
+  api('/api/cad/action',{kind:'commreports'}).then(function(j){
+    CMBUSY=false;
+    if(j&&j.ok){CML=j.list||[];if(j.formUrl)CMLURL=j.formUrl;cmRender();}else if(cnt)cnt.textContent=(j&&j.error)||'unavailable';
+  }).catch(function(){CMBUSY=false;if(cnt)cnt.textContent='unavailable';});
+}
+function cmRender(){
+  var cnt=$('cmcnt'),body=$('cmbody');if(!cnt||!body)return;
+  var news=0;CML.forEach(function(r){if(r.status==='new')news++;});
+  cnt.textContent=CML.length+' reports · '+news+' new';
+  var h='<div style="display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap"><input id="cmlink" readonly value="'+esc(CMLURL)+'" style="flex:1;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:9px 10px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace"><button class="abtn" onclick="try{navigator.clipboard.writeText(CMLURL);}catch(e){}toast(\'Public form link copied\')">Copy public link</button><button class="abtn" onclick="cmLoad()">Refresh</button></div>';
+  if(!CML.length){h+='<div style="color:var(--mut);text-align:center;padding:30px 10px;font-size:13px">No community reports yet. The public submits through the form link above.</div>';body.innerHTML=h;return;}
+  CML.forEach(function(r){
+    var chip=r.status==='new'?'background:var(--org);color:#060606':(r.status==='accepted'?'background:rgba(182,255,46,.14);color:var(--acc)':'background:var(--gra);color:#060606');
+    h+='<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px">';
+    h+='<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--mut)">'+esc(r.id)+'</span><span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:var(--blu);text-transform:uppercase">'+esc(r.type||'other')+'</span><span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;'+chip+'">'+esc(r.status)+'</span><span style="margin-left:auto;font-size:11.5px;color:var(--mut)">'+new Date(r.at).toLocaleString()+'</span></div>';
+    h+='<div style="font-weight:700;font-size:13px;margin-top:6px">'+esc(r.where||'(no location given)')+'</div>';
+    h+='<div style="font-size:12.5px;margin-top:5px;white-space:pre-wrap">'+esc(r.what||'')+'</div>';
+    if(r.name||r.phone)h+='<div style="font-size:12px;color:var(--mut);margin-top:5px">From: '+esc(r.name||'anonymous')+(r.phone?' · '+esc(r.phone):'')+'</div>';
+    if(r.callId)h+='<div style="font-size:12px;color:var(--acc);margin-top:6px">Created call '+esc(r.callId)+'</div>';
+    if(r.status==='new')h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="abtn grn" onclick="cmGo(\''+r.id+'\',\'accept\')">Create call</button><button class="abtn" onclick="cmGo(\''+r.id+'\',\'dismiss\')">Dismiss</button></div>';
+    h+='</div>';
+  });
+  body.innerHTML=h;
+}
+function cmGo(id,act){
+  api('/api/cad/action',{kind:act==='accept'?'commaccept':'commdismiss',id:id}).then(function(j){
+    if(j&&j.ok){if(act==='accept'&&j.call)toast('Call '+j.call.id+' created from '+id);else toast('Report '+id+' dismissed');cmLoad();}
+    else toast((j&&j.error)||'Failed');
+  }).catch(function(){toast('Failed');});
+}
 function stmtOpen(cid){var ov=$('stmov');var done=function(){ov.style.display='none';};ov.style.display='flex';$('stmtBody').innerHTML='<input id="stmN" placeholder="Witness name" maxlength="80" style="width:100%;margin-bottom:6px"><input id="stmC" placeholder="Phone or email (optional)" maxlength="120" style="width:100%;margin-bottom:6px"><textarea id="stmT" rows="5" placeholder="What they said, in their words" maxlength="4000" style="width:100%"></textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="abtn grn" id="stmGo">Save statement</button><button class="abtn" id="stmX2">Cancel</button></div>';$('stmtX').onclick=done;$('stmX2').onclick=done;$('stmGo').onclick=function(){var nm=$('stmN').value.trim();if(!nm){toast('Witness name required');return;}api('/api/cad/action',{kind:'stmt',callId:cid,name:nm,contact:$('stmC').value.trim(),text:$('stmT').value.trim()}).then(function(j){if(j.ok){toast('Statement saved to '+cid);done();try{renderRespond();}catch(e){}if(CVID===cid)renderCallScreen();}else toast(j.error||'Could not save');});};}
 var VNREC=null,VNTMR=null;
 function vnToggle(cid){if(VNREC){if(VNREC.cid===cid){vnStop();return;}toast('Already recording a voice note on '+VNREC.cid);return;}vnStart(cid);}

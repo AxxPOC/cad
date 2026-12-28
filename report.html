@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>RSPN · Report an incident</title>
+<style>
+:root{--bg:#060606;--panel:#0c0c0c;--card:#121212;--line:#262626;--acc:#b6ff2e;--txt:#eaf2dc;--mut:#93a184;--blu:#4aa3ff;--org:#ffb020;--red:#ff5a5a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+#top{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0}
+#top b{color:var(--acc);font-size:16px;letter-spacing:.5px}
+#top .t{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+#wrap{max-width:560px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:21px;margin:6px 0 6px}
+.sub{color:var(--mut);font-size:13.5px;margin-bottom:18px}
+.warn{display:flex;gap:9px;align-items:flex-start;background:rgba(255,90,90,.1);border:1px solid rgba(255,90,90,.35);border-radius:12px;padding:11px 13px;font-size:13px;margin-bottom:18px;color:#ffb3b3}
+label{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);margin:14px 0 6px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:12px 12px;font:inherit;font-size:14.5px}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+button{width:100%;margin-top:20px;background:var(--acc);color:#060606;border:0;border-radius:12px;padding:14px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+.foot{color:var(--mut);font-size:12px;margin-top:22px;line-height:1.6}
+#done{display:none;text-align:center;padding:36px 10px}
+#done .big{font-size:40px;margin-bottom:10px}
+#done h2{font-size:19px;margin-bottom:8px}
+#done p{color:var(--mut);font-size:14px}
+#done .id{font-family:ui-monospace,Menlo,monospace;color:var(--acc);margin-top:10px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="top"><b>RSPN</b><span class="t">Community reporting</span></div>
+<div id="wrap">
+  <form id="f" onsubmit="return false">
+    <h1>Report an incident</h1>
+    <div class="sub">Send a non-emergency report to the Axx Public Operations Center dispatch. This form is monitored by dispatchers during operating hours.</div>
+    <div class="warn">&#9888;&#65039; This is not an emergency line. For a life-threatening emergency, call 911 immediately.</div>
+    <label for="type">What kind of incident</label>
+    <select id="type">
+      <option value="stranded vehicle">Stranded vehicle</option>
+      <option value="suspicious activity">Suspicious activity</option>
+      <option value="welfare check">Welfare check</option>
+      <option value="traffic hazard">Traffic hazard</option>
+      <option value="noise complaint">Noise complaint</option>
+      <option value="other">Something else</option>
+    </select>
+    <label for="what">What happened</label>
+    <textarea id="what" maxlength="800" placeholder="Describe what you saw or what is happening" required></textarea>
+    <label for="where">Where</label>
+    <input id="where" maxlength="200" placeholder="Address, cross streets or a landmark" required>
+    <label for="name">Your name (optional)</label>
+    <input id="name" maxlength="60" placeholder="Leave blank to report anonymously">
+    <label for="phone">Your phone (optional)</label>
+    <input id="phone" maxlength="30" placeholder="Only if dispatch may call you back">
+    <button id="go" type="submit">Send report to dispatch</button>
+    <div class="err" id="err"></div>
+    <div class="foot">Reports go directly to Axx Public Operations Center dispatch. Do not include sensitive personal information. false reports waste responder time and may be reported.</div>
+  </form>
+  <div id="done">
+    <div class="big">&#9989;</div>
+    <h2>Report sent</h2>
+    <p>Dispatch received your report and will review it. If responders are needed, they may be sent to the location you gave.</p>
+    <div class="id" id="rid"></div>
+  </div>
+</div>
+<script>
+var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
+var AGENCY=new URLSearchParams(location.search).get('a')||'axx-public-operations-center';
+$('go').onclick=function(){
+  var what=document.getElementById('what').value.trim();
+  var where=document.getElementById('where').value.trim();
+  var err=document.getElementById('err');err.textContent='';
+  if(what.length<5){err.textContent='Please describe what happened.';return;}
+  if(where.length<3){err.textContent='Please give a location.';return;}
+  var btn=this;btn.disabled=true;btn.textContent='Sending…';
+  fetch(API+'/api/cad/public',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agency:AGENCY,type:document.getElementById('type').value,what:what,where:where,name:document.getElementById('name').value.trim(),phone:document.getElementById('phone').value.trim()})}).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.ok){document.getElementById('f').style.display='none';document.getElementById('done').style.display='block';document.getElementById('rid').textContent='Reference '+j.id;window.scrollTo(0,0);}
+    else{btn.disabled=false;btn.textContent='Send report to dispatch';err.textContent=(j&&j.error)||'Could not send. Try again.';}
+  }).catch(function(){btn.disabled=false;btn.textContent='Send report to dispatch';err.textContent='Network problem. Try again.';});
+};
+function $(x){return document.getElementById(x);}
+</script>
+</body>
+</html>

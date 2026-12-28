@@ -80,6 +80,7 @@ body[data-v="map"] #left,body[data-v="map"] #right{display:none!important}
 body[data-v="units"] #mid,body[data-v="units"] #right{display:none!important}
 body[data-v="personnel"] #left,body[data-v="personnel"] #mid,body[data-v="personnel"] #right{display:none!important}
 body[data-v="agencies"] #left,body[data-v="agencies"] #mid,body[data-v="agencies"] #right{display:none!important}
+body[data-v="integrations"] #left,body[data-v="integrations"] #mid,body[data-v="integrations"] #right{display:none!important}
 body[data-v="archive"] #left,body[data-v="archive"] #mid{display:none!important}
 body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 #pview,#cview,#agview{width:100%}
@@ -422,6 +423,19 @@ body.sland #cview,body.sland #pview,body.sland #agview{top:calc(46px + env(safe-
 body.sland .mtabs{top:46px;height:42px}
 body.sland .mtabs button{font-size:12px}
 body.sland #rview{top:46px}
+
+#intview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
+.mtabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.mtabs::-webkit-scrollbar{display:none}
+.mtabs button{flex:1 0 auto;min-width:0;padding:0 12px;white-space:nowrap}
+@media (max-width:640px){
+#hdr{gap:6px;padding-left:8px;padding-right:8px}
+.icobtn{width:34px;height:34px;border-radius:10px}
+#brand b{font-size:13px}
+#clock{font-size:11px;letter-spacing:0}
+#brand{flex:1 1 auto;overflow:hidden}
+#brand b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+}
 </style>
 </head>
 <body data-v="calls">
@@ -485,6 +499,7 @@ body.sland #rview{top:46px}
   <button data-v="personnel">People</button>
   <button data-v="chat">Chat <span id="chatbadge" class="cbadge" hidden></span></button>
   <button data-v="archive">Archive</button>
+  <button data-v="integrations">Integrations</button>
 </nav>
 
 <main id="main">
@@ -558,6 +573,10 @@ body.sland #rview{top:46px}
   <div id="aglist"></div>
   <div id="agform" hidden></div>
   <div id="stbox" style="margin-top:16px"></div>
+</section>
+<section id="intview" hidden>
+  <div class="phead" style="padding:4px 2px 10px"><h3>INTEGRATIONS</h3><span id="intcnt" style="font-size:11px;color:var(--mut);font-weight:700"></span><button class="icobtn" id="intclose" style="width:32px;height:32px;margin-left:auto">&#10005;</button></div>
+  <div id="intgrid"></div>
 </section>
 <section id="cview" hidden>
   <div class="cvh">
@@ -656,6 +675,7 @@ body.sland #rview{top:46px}
   <button class="ditem donly" data-go="units"><span>&#128663;</span>Units</button>
   <button class="ditem donly" data-go="personnel"><span>&#128101;</span>Personnel</button>
   <button class="ditem donly" data-go="agencies"><span>&#127970;</span>Agencies</button>
+  <button class="ditem donly" data-go="integrations"><span>&#128268;</span>Integrations</button>
   <button class="ditem donly" data-go="archive"><span>&#128193;</span>Archive</button>
   <button class="ditem" id="drawersight"><span>&#128065;</span>SIGHT</button>
   <div class="dsep"></div>
@@ -1628,7 +1648,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -2857,8 +2877,9 @@ $('sevsave').onclick=function(){if(!SIGHTCALL){toast('Open a call first');return
 
 
 /* clock */
-setInterval(function(){$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});},1000);
-$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function clockStr(){var o=(window.innerWidth<640)?{hour:'2-digit',minute:'2-digit'}:{hour:'2-digit',minute:'2-digit',second:'2-digit'};return new Date().toLocaleTimeString([],o);}
+setInterval(function(){$('clock').textContent=clockStr();},1000);
+$('clock').textContent=clockStr();
 $('fab').onclick=openModal;
 window.addEventListener('keydown',function(e){if(e.key==='Escape'){if(CVID){closeCallScreen();return;}closeModal();closePmodal();closeUEdit();openD(false);openS(false);closeMenus();}});
 
@@ -2985,6 +3006,7 @@ function agXfer(c){
 }
 $('agnewbtn').onclick=function(){agForm(null);};
 $('agclose').onclick=function(){setView('calls');};
+var ic0=$('intclose');if(ic0)ic0.onclick=function(){setView('calls');};
 
 try{if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}}catch(e){}
 
@@ -3007,32 +3029,71 @@ var INTS=[
 {id:'skiptrace',name:'IRBsearch / Tracers / Enformion',cat:'People & identity',live:false,desc:'Skip-tracing subscriptions. Pick the one your agency subscribes to.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Subscribe with the provider your agency uses; they issue credentials. Paste them here.'},
 {id:'osint',name:'ShadowDragon / Babel Street',cat:'OSINT',live:false,desc:'Social media and open-source intelligence searches. LE tools.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Contract tools for law-enforcement agencies. Paste your agency\u2019s credentials once issued.'},
 {id:'axon-evidence',name:'Axon Evidence',cat:'Evidence',live:false,desc:'Body cam and dash cam evidence cloud, linked straight into calls.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Sold by contract to law-enforcement agencies. Once your agency has Axon credentials, paste them here. Responders can already drop Axon share links and any other evidence straight onto the call screen with the Evidence button.'},
-{id:'colorado-courts',name:'Colorado courts / county Odyssey',cat:'Courts',live:false,desc:'State and county court case lookups inside the CAD.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Access varies by county. Once your agency has credentials for the court system it uses, paste them here and case lookups run inside the CAD.'}
+{id:'colorado-courts',name:'Colorado courts / county Odyssey',cat:'Courts',live:false,desc:'State and county court case lookups inside the CAD.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Access varies by county. Once your agency has credentials for the court system it uses, paste them here and case lookups run inside the CAD.'},
+{id:'agero',name:'Agero',cat:'Roadside & towing',live:false,desc:'Roadside assistance dispatch network for member drivers.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Agero works through motor clubs and insurers. Once your agency or company has dispatch credentials, paste them here and roadside requests can flow into the CAD.'},
+{id:'urgently',name:'Urgently',cat:'Roadside & towing',live:false,desc:'Roadside assistance service network: jump starts, lockouts, fuel, tows.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Urgently provides fleet and membership roadside coverage through API access. Paste your credentials once issued.'},
+{id:'honk',name:'HONK',cat:'Roadside & towing',live:false,desc:'On-demand roadside and towing service requests.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'HONK connects drivers with nearby towers on demand. Partner or dispatch credentials are required; paste them here.'},
+{id:'towbook',name:'Towbook',cat:'Roadside & towing',live:true,desc:'Towing dispatch and impound management used by towing companies.',fields:[{k:'key',l:'Towbook API key',s:1}],how:'Towbook offers API access on its paid plans. Paste your Towbook API key here and tower dispatch and impound records can run alongside CAD calls.'},
+{id:'samsara',name:'Samsara',cat:'Fleet & vehicles',live:true,desc:'Fleet management and vehicle diagnostics.',fields:[{k:'key',l:'Samsara API token',s:1}],how:'Create an API token in the Samsara cloud dashboard and paste it here. Fleet positions and diagnostics can then show inside the CAD.'},
+{id:'geotab',name:'Geotab',cat:'Fleet & vehicles',live:true,desc:'Fleet telematics and GPS tracking.',fields:[{k:'url',l:'MyGeotab server URL',ph:'https://my.geotab.com'},{k:'key',l:'API credentials (user:database / session token)',s:1}],how:'Generate API access in MyGeotab and paste the server URL and credentials here for live fleet positions.'},
+{id:'nhtsa',name:'NHTSA recalls & safety',cat:'Fleet & vehicles',live:true,desc:'Vehicle recalls and safety information, free public API.',fields:[{k:'url',l:'API base URL (optional)',ph:'https://api.nhtsa.gov'}],how:'The NHTSA recall and VIN-decoding APIs are free and public. Connect them to pull recall data straight into vehicle dossiers; no key needed.'},
+{id:'axon-fusus',name:'Axon Fusus',cat:'Cameras, sensors & drones',live:false,desc:'Centralized, authorized camera and incident monitoring.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Sold to agencies by contract. Once Fusus access is granted, paste the API endpoint and key here and authorized camera feeds can surface in the CAD.'},
+{id:'verkada',name:'Verkada',cat:'Cameras, sensors & drones',live:true,desc:'Commercial security cameras and access control.',fields:[{k:'key',l:'Verkada API key',s:1}],how:'Create an API key in Verkada Command and paste it here. Authorized camera feeds and door events can then be pulled into calls.'},
+{id:'milestone-xprotect',name:'Milestone XProtect',cat:'Cameras, sensors & drones',live:false,desc:'Video management systems (on-premise).',fields:[{k:'url',l:'Management server URL'},{k:'key',l:'Credentials (user:password)',s:1}],how:'Runs on your own Milestone server. Paste the management server URL and an integration account and camera views can attach to calls.'},
+{id:'genetec',name:'Genetec Security Center',cat:'Cameras, sensors & drones',live:false,desc:'Unified physical security management.',fields:[{k:'url',l:'Federation / API endpoint'},{k:'key',l:'API credentials',s:1}],how:'Genetec federates through its SDK and federation services. Paste your endpoint and credentials once issued.'},
+{id:'shotspotter',name:'ShotSpotter (SoundThinking)',cat:'Cameras, sensors & drones',live:false,desc:'Gunfire detection alerts.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'City-contracted service. Once your agency has ShotSpotter API access, paste the credentials here and gunfire alerts can arrive as CAD calls.'},
+{id:'skydio',name:'Skydio',cat:'Cameras, sensors & drones',live:true,desc:'Public safety drone operations and DFR streaming.',fields:[{k:'key',l:'Skydio API token',s:1}],how:'Skydio DFR for Enterprises exposes an API. Paste your Skydio token here and drone live streams can attach to calls.'},
+{id:'stripe-radar',name:'Stripe Radar',cat:'Fraud & payments',live:true,desc:'Fraud detection for authorized merchant transactions.',fields:[{k:'key',l:'Stripe restricted key (Radar read)',s:1}],how:'Create a restricted API key with Radar read permissions in the Stripe dashboard and paste it here. Fraud signals on transactions can surface in fraud cases.'},
+{id:'sift',name:'Sift',cat:'Fraud & payments',live:true,desc:'Payment fraud and account abuse detection.',fields:[{k:'key',l:'Sift API key',s:1}],how:'Copy your Sift REST API key from the Sift console and paste it here. Abuse and fraud decisions can then be pulled into fraud cases.'},
+{id:'forter',name:'Forter',cat:'Fraud & payments',live:true,desc:'Retail and e-commerce fraud prevention.',fields:[{k:'url',l:'API endpoint (after account approval)'},{k:'key',l:'API key (after account approval)',s:1}],how:'Forter approves merchant accounts individually. Once yours is approved, paste the endpoint and key here.'},
+{id:'chargebacks911',name:'Chargebacks911',cat:'Fraud & payments',live:false,desc:'Chargeback investigations and dispute management.',fields:[{k:'url',l:'API endpoint (after account setup)'},{k:'key',l:'API key (after account setup)',s:1}],how:'Chargebacks911 works with merchants on dispute programs. Once your account has API access, paste the credentials here.'},
+{id:'visa-verifi',name:'Visa Verifi',cat:'Fraud & payments',live:false,desc:'Transaction dispute resolution through the Visa network.',fields:[{k:'url',l:'API endpoint (after enrollment)'},{k:'key',l:'API credentials (after enrollment)',s:1}],how:'Verifi runs through acquirer enrollment. Once your processor enables it, paste the credentials here for rapid dispute resolution.'},
+{id:'ethoca',name:'Mastercard Ethoca',cat:'Fraud & payments',live:false,desc:'Merchant fraud and dispute notifications (Ethoca Alerts).',fields:[{k:'url',l:'API endpoint (after enrollment)'},{k:'key',l:'API credentials (after enrollment)',s:1}],how:'Ethoca Alerts run through acquirer or processor enrollment. Once enabled, paste the credentials here and fraud alerts mirror into the CAD.'},
+{id:'fbi-ic3',name:'FBI IC3',cat:'Fraud & payments',live:false,desc:'Internet crime and financial fraud reporting.',fields:[{k:'url',l:'Complaint link or reference'}],how:'Complaints are filed at ic3.gov. Paste the IC3 complaint reference or link into a fraud case and it stays attached to the case file.'},
+{id:'pulsara',name:'Pulsara',cat:'Fire & EMS',live:true,desc:'EMS and hospital coordination.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'Pulsara provides API access on organizational plans. Paste your credentials here for EMS and hospital coordination inside the CAD.'},
+{id:'imagetrend',name:'ImageTrend',cat:'Fire & EMS',live:false,desc:'Electronic patient care reporting (ePCR).',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'ImageTrend Elite supports agency data integration. Paste your API credentials once issued and ePCR data can attach to medical calls.'},
+{id:'eso',name:'ESO',cat:'Fire & EMS',live:false,desc:'Fire and EMS records management.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'ESO provides an API for agency integrations. Paste your ESO credentials here once issued.'},
+{id:'pulsepoint',name:'PulsePoint',cat:'Fire & EMS',live:false,desc:'Community cardiac emergency response alerts.',fields:[{k:'url',l:'API endpoint (after dispatch integration)'},{k:'key',l:'API key (after dispatch integration)',s:1}],how:'PulsePoint connects through participating dispatch centers. Once your dispatch feeds PulsePoint, nearby-responder alerts can mirror into the CAD.'},
+{id:'firstdue',name:'First Due',cat:'Fire & EMS',live:false,desc:'Fire department operations and pre-incident planning.',fields:[{k:'url',l:'API endpoint (after access is granted)'},{k:'key',l:'API key (after access is granted)',s:1}],how:'First Due exposes agency APIs. Paste your credentials once issued and pre-incident plans can show on calls.'},
+{id:'neris',name:'NERIS',cat:'Fire & EMS',live:false,desc:'National Emergency Response Information System fire incident reporting.',fields:[{k:'url',l:'API endpoint (after registration)'},{k:'key',l:'API credentials (after registration)',s:1}],how:'NERIS is the NFIRS successor. Agency registration is required; paste your credentials once issued to file fire incident reports from the CAD.'},
+{id:'nemsis',name:'NEMSIS',cat:'Fire & EMS',live:false,desc:'Standardized EMS incident data (the national ePCR standard).',fields:[{k:'url',l:'State NEMSIS submission endpoint (optional)'}],how:'NEMSIS is the data standard EMS software reports in. Patient care reports saved in the CAD can export as NEMSIS XML for state submission.'},
 ];
 var INTCFG={};
 function intRender(){
-  var h='<div class="mcard" style="max-height:88vh;display:flex;flex-direction:column"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">Integrations</b><span class="iclose" style="cursor:pointer;font-size:15px">&#10005;</span></div><div style="overflow:auto;margin-top:8px">';
-  INTS.forEach(function(x){
-    var st=INTCFG[x.id]||{};var on=!!st.on;
-    h+='<div class="pcard" style="margin-bottom:8px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="flex:1">'+esc(x.name)+'</b><span class="tchip" style="background:'+(on?'#12351f':'#1c2340')+';color:'+(on?'#7ee2a0':'#9db8ff')+'">'+(on?'Connected':'Not connected')+'</span></div>';
-    h+='<div style="font-size:12px;color:var(--mut);margin-top:3px">'+esc(x.desc)+'</div>';
-    h+='<button class="abtn itog" data-iid="'+x.id+'" style="margin-top:6px">'+(on?'Manage':'Connect')+'</button>';
-    h+='<div class="ihow" data-ih="'+x.id+'" style="display:none;margin-top:6px;font-size:12px;color:var(--mut)">'+esc(x.how)+'</div>';
-    h+='<div class="iform" data-if="'+x.id+'" style="display:none;margin-top:6px">';
-    x.fields.forEach(function(f){h+='<input class="iinput" data-ii="'+x.id+'" data-fk="'+f.k+'" type="text" placeholder="'+esc(f.l)+'" style="margin-top:4px;width:100%" autocomplete="off">';});
-    h+='<button class="abtn grn isave" data-iid="'+x.id+'" style="margin-top:6px">Save connection</button><button class="abtn idis" data-iid="'+x.id+'" style="margin-top:6px;display:'+(on?'inline-block':'none')+';border-color:#5a2020;color:#ff7b7b">Disconnect</button><div class="gerr ierr" data-ie="'+x.id+'"></div></div></div>';
+  var el=$('intgrid');if(!el)return;
+  var CATS=[['Facial recognition','FACE SEARCH'],['Plates & vehicles','PLATES & VEHICLES'],['People & identity','PEOPLE & IDENTITY'],['Phones','PHONES'],['Roadside & towing','ROADSIDE & TOWING'],['Fleet & vehicles','FLEET & VEHICLES'],['Cameras, sensors & drones','CAMERAS, SENSORS & DRONES'],['Fraud & payments','FRAUD & PAYMENTS'],['Fire & EMS','FIRE & EMS'],['Evidence','EVIDENCE'],['Courts','COURTS'],['OSINT','OSINT']];
+  var h='';
+  CATS.forEach(function(ct){
+    var items=INTS.filter(function(x){return x.cat===ct[0];});
+    if(!items.length)return;
+    h+='<div style="font-size:11px;letter-spacing:.8px;color:var(--mut);font-weight:700;margin:14px 0 6px">'+esc(ct[1])+'</div>';
+    items.forEach(function(x){
+      var st=INTCFG[x.id]||{};var on=!!st.on;
+      h+='<div class="pcard" style="margin-bottom:8px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="flex:1">'+esc(x.name)+'</b><span class="tchip" style="background:'+(on?'#12351f':'#1c2340')+';color:'+(on?'#7ee2a0':'#9db8ff')+'">'+(on?'Connected':'Not connected')+'</span></div>';
+      h+='<div style="font-size:12px;color:var(--mut);margin-top:3px">'+esc(x.desc)+'</div>';
+      h+='<button class="abtn itog" data-iid="'+x.id+'" style="margin-top:6px">'+(on?'Manage':'Connect')+'</button>';
+      h+='<div class="ihow" data-ih="'+x.id+'" style="display:none;margin-top:6px;font-size:12px;color:var(--mut)">'+esc(x.how)+'</div>';
+      h+='<div class="iform" data-if="'+x.id+'" style="display:none;margin-top:6px">';
+      x.fields.forEach(function(f){h+='<input class="iinput" data-ii="'+x.id+'" data-fk="'+f.k+'" type="text" placeholder="'+esc(f.l)+'" style="margin-top:4px;width:100%" autocomplete="off">';});
+      h+='<button class="abtn grn isave" data-iid="'+x.id+'" style="margin-top:6px">Save connection</button><button class="abtn idis" data-iid="'+x.id+'" style="margin-top:6px;display:'+(on?'inline-block':'none')+';border-color:#5a2020;color:#ff7b7b">Disconnect</button><div class="gerr ierr" data-ie="'+x.id+'"></div></div></div>';
+    });
   });
-  h+='</div></div>';
-  $('intlist').innerHTML=h;
-  var cl=document.querySelector('.iclose');if(cl)cl.onclick=function(){$('intmodal').style.display='none';};
+  el.innerHTML=h;
+  var c2=$('intcnt');if(c2){var n2=0;Object.keys(INTCFG).forEach(function(k){if(INTCFG[k]&&INTCFG[k].on)n2++;});c2.textContent=n2+' connected';}
   document.querySelectorAll('.itog').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-iid');var h2=document.querySelector('[data-ih="'+id+'"]');var f2=document.querySelector('[data-if="'+id+'"]');var o=h2.style.display!=='none';h2.style.display=o?'none':'block';f2.style.display=o?'none':'block';};});
   document.querySelectorAll('.isave').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-iid');var nm='';INTS.forEach(function(y){if(y.id===id)nm=y.name;});var fs={};document.querySelectorAll('[data-ii="'+id+'"]').forEach(function(inp){var v=inp.value.trim();if(v)fs[inp.getAttribute('data-fk')]=v;});var er=document.querySelector('[data-ie="'+id+'"]');if(er)er.textContent='';api('/api/cad/action',{kind:'intcfg',set:true,iid:id,on:true,fields:fs}).then(function(j){if(j.ok){toast(nm+' connected');INTCFG[id]={on:true,at:Date.now()};intRender();}else{if(er)er.textContent=j.error||'Could not save';}});};});
   document.querySelectorAll('.idis').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-iid');api('/api/cad/action',{kind:'intcfg',set:true,iid:id,on:false,fields:{}}).then(function(j){if(j.ok){toast('Disconnected');INTCFG[id]={on:false};intRender();}});};});
 }
-function intOpen(){
-  if(!ISADM)return;
-  $('intmodal').style.display='flex';intRender();
+function intTabLoad(){
+  var g=$('intgrid');if(!g)return;
+  if(!ISADM){g.innerHTML='<div class="pcard"><b>Integrations</b><div style="font-size:12.5px;color:var(--mut);margin-top:4px">Managed by your agency admin from their account.</div></div>';return;}
+  intRender();
   api('/api/cad/action',{kind:'intcfg'}).then(function(j){if(j.ok){INTCFG=j.ints||{};intRender();}else toast(j.error||'Could not load integrations');});
+}
+function intOpen(){
+  if(!ISADM){toast('Integrations are admin only');return;}
+  openS(false);
+  setView('integrations');
 }
 var ib0=$('intBtn');if(ib0)ib0.onclick=intOpen;
 </script>

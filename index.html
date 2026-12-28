@@ -144,8 +144,8 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
 .ptile.on{border-color:var(--acc);background:rgba(182,255,46,.12)}
-#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal,#msgm,#prmodal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
-#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on,#imodal.on,#msgm.on,#prmodal.on{display:flex}
+#pmodal,#umodal,#emodal,#smodal,#avu,#recm,#recf,#imodal,#msgm,#prmodal,#cropm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#pmodal.on,#umodal.on,#emodal.on,#smodal.on,#avu.on,#recm.on,#recf.on,#imodal.on,#msgm.on,#prmodal.on,#cropm.on{display:flex}
 #emodal .mcard input,#emodal .mcard textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:14.5px;outline:none}
 #sshare{background:#0c0f08;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
 #umodal .mcard input,#umodal .mcard select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font-size:16px;outline:none}
@@ -445,6 +445,7 @@ body.sland #rview{top:46px}
       <label>AGENCY TYPE</label><select id="upType" required>
         <option value="law-enforcement">Law Enforcement</option>
         <option value="security">Security</option>
+        <option value="loss-prevention">Asset Protection / Loss Prevention</option>
         <option value="fire">Fire Department</option>
         <option value="medical">Medical Response</option>
         <option value="towing">Towing</option>
@@ -809,6 +810,21 @@ body.sland #rview{top:46px}
   </div>
 </div>
 
+<div id="cropm">
+  <style>#cropWrap{position:relative;display:inline-block;max-width:100%;touch-action:none}#cropBox{position:absolute;border:2px dashed #b6ff2e;cursor:move;min-width:8px;min-height:8px;touch-action:none}#cropBR{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;background:#b6ff2e;border-radius:3px;cursor:nwse-resize}</style>
+  <div class="mcard" style="max-height:86vh;display:flex;flex-direction:column">
+    <div class="mtop"><h3>CROP TO CASE DOCUMENT</h3><button class="icobtn" id="cropX" style="margin-left:auto;width:32px;height:32px">&#10005;</button></div>
+    <div style="overflow:auto">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px">
+        <button class="abtn" id="cropLive">Use camera frame</button>
+        <label class="abtn" style="cursor:pointer">Choose photo<input type="file" id="cropFile" accept="image/*" style="display:none"></label>
+      </div>
+      <div id="cropWrap" style="display:none"><img id="cropImg" style="max-width:100%;display:block" alt="crop source"><div id="cropBox"><div id="cropBR"></div></div></div>
+      <div class="gerr" id="cropErr"></div>
+    </div>
+    <div class="mrow"><button class="mbtn grn" id="cropGo" disabled>Attach crop to case file</button><button class="mbtn" id="cropX2">Cancel</button></div>
+  </div>
+</div>
 <div id="emodal">
   <div class="mcard">
     <div class="mtop"><h3 id="emTitle">Edit call <span id="eInc" style="color:#b6ff2e"></span></h3></div>
@@ -2771,10 +2787,26 @@ function vnStop(){if(!VNREC)return;try{VNREC.rec.stop();}catch(e){VNREC=null;if(
 document.addEventListener('click',function(e){var t=e.target.closest('#vnstop');if(t)vnStop();});
 var CASEF=null,CASELAST=null;
 var CKP={crash:['Scene photographed','Damage photographed','Insurance info exchanged','Witness statements taken','Vehicle info recorded (VIN, plate)','Report completed'],police:['Scene photographed','Evidence collected and logged','Witness statements taken','Suspect / vehicle info recorded','Report completed'],security:['Scene photographed','Evidence collected and logged','Witness statements taken','Report completed'],pi:['Interviews documented','Evidence logged','Research documented','Report completed'],fire:['Scene photographed','Cause noted','Damage documented','Witness statements taken'],medical:['Patient info recorded','Injuries photographed if applicable','Witness statements taken'],roadside:['Vehicle info recorded','Assistance documented'],towing:['Vehicle info recorded','Tow destination documented'],service:['Work performed documented'],other:['Scene photographed','Statements or notes collected']};
+var CRP={drag:null,dx:0,dy:0};
+function cropOpen(){$('cropm').classList.add('on');$('cropGo').disabled=true;$('cropErr').textContent='';$('cropWrap').style.display='none';var im=$('cropImg');im.removeAttribute('src');}
+function cropClose(){$('cropm').classList.remove('on');}
+function cropSetImg(du){var im=$('cropImg');im.onload=function(){var bx=$('cropBox');bx.style.left='10%';bx.style.top='10%';bx.style.width='60%';bx.style.height='60%';};im.src=du;$('cropWrap').style.display='inline-block';$('cropGo').disabled=false;}
+$('cropX').onclick=cropClose;$('cropX2').onclick=cropClose;
+$('cropLive').onclick=function(){var v=document.getElementById('sightvid');if(!v||!v.videoWidth){$('cropErr').textContent='Open the SIGHT panel with the camera live first';return;}var cv=document.createElement('canvas'),W=Math.min(1280,v.videoWidth);cv.width=W;cv.height=Math.round(W*v.videoHeight/v.videoWidth);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);cropSetImg(cv.toDataURL('image/jpeg',0.92));};
+$('cropFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){cropSetImg(String(rd.result));};rd.readAsDataURL(f);this.value='';};
+(function(){var wrap=$('cropWrap'),box=$('cropBox'),br=$('cropBR');
+function pct(e){var r=wrap.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};}
+function gb(){return{L:parseFloat(box.style.left)||0,T:parseFloat(box.style.top)||0,W:parseFloat(box.style.width)||40,H:parseFloat(box.style.height)||40};}
+box.addEventListener('pointerdown',function(e){if(e.target===br)return;var p=pct(e),b=gb();CRP.drag='m';CRP.dx=p.x-b.L;CRP.dy=p.y-b.T;try{box.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();});
+br.addEventListener('pointerdown',function(e){CRP.drag='r';try{br.setPointerCapture(e.pointerId);}catch(x){}e.preventDefault();e.stopPropagation();});
+wrap.addEventListener('pointermove',function(e){if(!CRP.drag)return;var p=pct(e);if(CRP.drag==='m'){var b=gb();box.style.left=Math.max(0,Math.min(100-b.W,p.x-CRP.dx))+'%';box.style.top=Math.max(0,Math.min(100-b.H,p.y-CRP.dy))+'%';}else{var b2=gb();box.style.width=Math.max(8,Math.min(100-b2.L,p.x-b2.L))+'%';box.style.height=Math.max(8,Math.min(100-b2.T,p.y-b2.T))+'%';}});
+['pointerup','pointercancel'].forEach(function(ev){wrap.addEventListener(ev,function(){CRP.drag=null;});});
+})();
+$('cropGo').onclick=function(){var im=$('cropImg');if(!im||!im.naturalWidth){$('cropErr').textContent='Pick an image first';return;}if(!CVID){$('cropErr').textContent='Open a call first';return;}var L=parseFloat($('cropBox').style.left)||0,T=parseFloat($('cropBox').style.top)||0,W=parseFloat($('cropBox').style.width)||40,H=parseFloat($('cropBox').style.height)||40;var sx=Math.round(im.naturalWidth*L/100),sy=Math.round(im.naturalHeight*T/100),sw=Math.max(16,Math.round(im.naturalWidth*W/100)),sh=Math.max(16,Math.round(im.naturalHeight*H/100));if(sx+sw>im.naturalWidth)sw=im.naturalWidth-sx;if(sy+sh>im.naturalHeight)sh=im.naturalHeight-sy;var out=Math.min(1280,sw),cv=document.createElement('canvas');cv.width=out;cv.height=Math.round(out*sh/sw);cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,cv.width,cv.height);api('/api/cad/action',{kind:'catt',callId:CVID,ak:'photo',mime:'image/jpeg',data:cv.toDataURL('image/jpeg',0.72),label:'Camera crop',lat:cadGps().lat,lng:cadGps().lng}).then(function(j){if(j.ok){toast('Crop attached to the case file');cropClose();CASELAST=null;caseMaybeLoad();loadCallRecs(CVID);}else $('cropErr').textContent=j.error||'Could not attach';});};
 function caseMaybeLoad(){var cid=CVID;if(!cid)return;var box=$('cvCase');if(!box)return;var c=curCV()||{};var fp=callFp(c);if(CASELAST&&CASELAST.cid===cid&&CASELAST.fp===fp&&Date.now()-CASELAST.at<90000){caseRender(CASEF,cid);return;}api('/api/cad/action',{kind:'caseget',callId:cid}).then(function(j){if(cid!==CVID)return;var box2=$('cvCase');if(!box2)return;CASEF=j.ok?(j.casefile||null):null;CASELAST={cid:cid,fp:callFp(curCV()||{}),at:Date.now()};caseRender(CASEF,cid);}).catch(function(){});}
 function caseRender(f,cid){var box=$('cvCase');if(!box||cid!==CVID)return;var c=curCV()||{};var h='';var key=f&&f.case?f.case.key:null;
 if(!key){h='<div style="font-size:12.5px;color:var(--mut);margin-bottom:8px">One file for this call: evidence, statements, timeline, checklist and a shareable link for courts or insurance.</div><button class="abtn grn" id="cvcNew">Create case file</button>';}
-else{var url=API+'/api/cad/caseview?key='+key;h='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><a class="abtn grn" style="text-decoration:none" href="'+esc(url)+'" target="_blank" rel="noopener">Open case file</a><button class="abtn" id="cvcCopy">Copy link</button>'+(f.case.views?'<span style="font-size:11px;color:var(--mut)">shared link opened '+f.case.views+'x</span>':'')+'</div>';}
+else{var url=API+'/api/cad/caseview?key='+key;h='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><a class="abtn grn" style="text-decoration:none" href="'+esc(url)+'" target="_blank" rel="noopener">Open case file</a><button class="abtn" id="cvcCopy">Copy link</button><button class="abtn" id="cvcShare">Share case</button><button class="abtn" id="cvcCrop">Crop from camera</button>'+(f.case.views?'<span style="font-size:11px;color:var(--mut)">shared link opened '+f.case.views+'x</span>':'')+'</div>';}h+='<div id="cvcShared"></div>';
 var sts=(f&&f.stmts)||[];
 h+='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:10px 0 4px">WITNESS STATEMENTS</div>';
 h+=sts.length?sts.map(function(w){return '<div class="le"><b>'+esc(w.name||'')+'</b>'+(w.contact?' - '+esc(w.contact):'')+' - '+hhmm(w.at)+(w.by?' - '+esc(w.by):'')+'<div style="white-space:pre-wrap;margin-top:2px">'+esc(w.text||'(no written statement)')+'</div></div>';}).join(''):'<div style="font-size:12px;color:var(--mut)">none yet</div>';
@@ -2789,6 +2821,10 @@ if(mnLa<90){var pad=0.012;h+='<details style="margin-top:6px" open><summary styl
 box.innerHTML=h;
 var nb=document.getElementById('cvcNew');if(nb)nb.onclick=function(){api('/api/cad/action',{kind:'casecreate',callId:cid}).then(function(j){if(j.ok){CASELAST=null;caseMaybeLoad();toast('Case file created');}else toast(j.error||'Could not create');});};
 var cp=document.getElementById('cvcCopy');if(cp)cp.onclick=function(){try{navigator.clipboard.writeText(API+'/api/cad/caseview?key='+key);toast('Link copied');}catch(e){toast('Copy failed, link is on the Open case file button');}};
+var shb=document.getElementById('cvcShare');if(shb)shb.onclick=function(){var bx=document.getElementById('cvcShared');if(!bx)return;if(bx.dataset.on){bx.innerHTML='';bx.dataset.on='';return;}bx.dataset.on='1';bx.innerHTML='<div style="display:flex;gap:6px;margin-top:4px"><input id="cvsAg" placeholder="Agency name to share with, e.g. axx" maxlength="32" style="flex:1;min-width:140px"><button class="abtn grn" id="cvsAgGo">Share</button></div><div class="gerr" id="cvsAgErr"></div>';document.getElementById('cvsAgGo').onclick=function(){api('/api/cad/action',{kind:'caseshare',callId:cid,toAg:document.getElementById('cvsAg').value}).then(function(j){if(j.ok){toast('Case shared');bx.innerHTML='<div style="font-size:12px;color:var(--mut);margin-top:4px">Shared with: '+((j.shared||[]).map(function(x){return esc(x.ag||'');}).join(', ')||'-')+'</div>';bx.dataset.on='';CASELAST=null;caseMaybeLoad();}else{document.getElementById('cvsAgErr').textContent=j.error||'Could not share';}});};};
+var crb=document.getElementById('cvcCrop');if(crb)crb.onclick=function(){cropOpen();};
+var shd=document.getElementById('cvcShared');
+api('/api/cad/action',{kind:'casesharedin'}).then(function(j){if(j.ok&&j.list&&j.list.length&&shd&&!shd.dataset.on){shd.innerHTML='<div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800;margin:8px 0 4px">CASES SHARED WITH YOUR AGENCY ('+j.list.length+')</div>'+j.list.slice(-6).reverse().map(function(x){return '<button class="abtn" data-shkey="'+esc(x.key||'')+'" style="width:100%;text-align:left;margin:3px 0">'+esc((x.ag||'')+' \u00b7 '+(x.title||x.callId||''))+'</button>';}).join('');shd.querySelectorAll('[data-shkey]').forEach(function(b3){b3.onclick=function(){var k4=b3.getAttribute('data-shkey');if(!k4){toast('Missing case key');return;}var w=window.open(API+'/api/cad/caseview?key='+encodeURIComponent(k4),'_blank','noopener');if(!w)toast('Allow pop-ups, or open the case from your browser tabs');};});}}).catch(function(){});
 var sg=document.getElementById('cvsGo');if(sg)sg.onclick=function(){var nm=document.getElementById('cvsN').value.trim();if(!nm){toast('Witness name required');return;}api('/api/cad/action',{kind:'stmt',callId:cid,name:nm,contact:document.getElementById('cvsC').value.trim(),text:document.getElementById('cvsT').value.trim()}).then(function(j){if(j.ok){toast('Statement saved');CASELAST=null;caseMaybeLoad();}else toast(j.error||'Could not save');});};
 document.querySelectorAll('#cvCase [data-ck]').forEach(function(cb){cb.onchange=function(){api('/api/cad/action',{kind:'caseck',callId:cid,item:cb.getAttribute('data-ck'),on:cb.checked}).then(function(j){if(j.ok){CASELAST=null;caseMaybeLoad();}});};});
 var cg=document.getElementById('cvckGo');if(cg)cg.onclick=function(){var v=document.getElementById('cvckNew').value.trim();if(!v)return;api('/api/cad/action',{kind:'caseck',callId:cid,item:v,on:true}).then(function(j){if(j.ok){CASELAST=null;caseMaybeLoad();}else toast(j.error||'Could not add');});};

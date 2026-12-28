@@ -608,7 +608,7 @@ body.sland #rview{top:46px}
     <div id="radarBar"><div id="radarBarL"></div><div id="radarBarR"></div><div id="radarBarLbl">15 ft</div></div>
     <div id="radarCross"></div>
   </div></div>
-  <div id="sightright"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sightbtn" id="sighttgl">ALPR: ON</button><button class="sightbtn" id="sightmode">MODE: PLATE</button><button class="sightbtn" id="sightdrive">DRIVE: OFF</button><button class="sightbtn" id="sightsnap">Save still photo</button><button class="sightbtn" id="sighttorch" style="display:none">LIGHT: OFF</button><button class="sightbtn" id="sightnv">NIGHT: AUTO</button><button class="sightbtn" id="sightbcam">BODY CAM</button><button class="sightbtn" id="sightlive">LIVE TO DISPATCH: OFF</button><button class="sightbtn" id="sightradar">RADAR: OFF</button></div>
+  <div id="sightright"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sightbtn" id="sighttgl">ALPR: ON</button><button class="sightbtn" id="sightmode">MODE: PLATE</button><button class="sightbtn" id="sightdrive">DRIVE: OFF</button><button class="sightbtn" id="sightsnap">Save still photo</button><button class="sightbtn" id="sighttorch" style="display:none">LIGHT: OFF</button><button class="sightbtn" id="sightnv">NIGHT: AUTO</button><button class="sightbtn" id="sightbcam">BODY CAM</button><button class="sightbtn" id="sightlive">LIVE TO DISPATCH: OFF</button><button class="sightbtn" id="sightradar">RADAR: OFF</button><button class="sightbtn" id="sightface">FACE MATCH</button></div>
   <div id="radarCalRow" style="display:none;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap"><span style="font-size:10.5px;color:#8b949b;letter-spacing:1px">CAL</span><input id="radarCal" type="range" min="6" max="30" value="15" style="flex:1;min-width:110px;width:auto"><span id="radarCalV" style="font-size:11px;color:#dfe6ec">15 ft</span></div>
   <div id="radarHint" style="display:none;font-size:11px;color:#8b949b;margin-top:6px">Drag the + onto a vehicle, then stretch the yellow bar over a car the same distance away and set what length it is. Speed updates live.</div>
   <div id="sightreads"></div>
@@ -768,6 +768,24 @@ body.sland #rview{top:46px}
     <div style="display:flex;gap:6px;margin-bottom:6px">
       <input id="rmq" autocomplete="off" placeholder="Full name (as on ID)…" style="flex:1">
       <button class="abtn grn" id="rmgo">Search</button>
+    <div id="frBox" style="display:none;margin-top:8px;border-top:1px solid var(--line);padding-top:10px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="abtn grn" id="frRun">Run face match</button>
+        <button class="abtn" id="frPick">Choose photo</button>
+        <button class="abtn" id="frLive">Use camera frame</button>
+        <button class="abtn" id="frExtBtn" style="color:#ffb020">EXTERNAL FR</button>
+        <input type="file" id="frFile" accept="image/*" style="display:none">
+      </div>
+      <canvas id="frPrev" style="display:none;max-width:100%;max-height:220px;margin-top:8px;border-radius:10px;border:1px solid var(--line)"></canvas>
+      <div class="mut" id="frStat" style="font-size:12px;margin-top:6px"></div>
+      <div id="frOut" style="margin-top:6px"></div>
+      <div id="frAdmin" style="display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+        <div style="font-size:10.5px;letter-spacing:1px;color:var(--mut);font-weight:800">EXTERNAL FR SERVICE (ADMIN)</div>
+        <input id="frUrl" autocomplete="off" placeholder="External FR endpoint URL (https://...)" style="width:100%;margin:5px 0">
+        <input id="frKey" type="password" autocomplete="off" placeholder="API key (stored server-side, optional)" style="width:100%;margin:5px 0">
+        <button class="abtn" id="frSave">Save external FR settings</button>
+      </div>
+    </div>
     </div>
     <div class="gerr" id="rmerr"></div>
     <div id="rmout" style="overflow:auto;flex:1;min-height:60px"></div>
@@ -2009,7 +2027,100 @@ function recSmForm(t,e){
   }
   draw();
 }
-function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){toast('Photo too large');return;}var rd=new FileReader();rd.onload=function(){var fin=function(dataurl){api('/api/cad/action',{kind:'recph',rkey:RF.key,eid:RF.eid,mime:'image/jpeg',data:dataurl}).then(function(j){if(j.ok){toast('Photo saved');recFileLoad();if(CVID)loadCallRecs(CVID);}else toast(j.error||'Could not save photo');});};var img=new Image();img.onload=function(){var mx=1280,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);fin(cv.toDataURL('image/jpeg',0.72));};img.onerror=function(){fin(String(rd.result));};img.src=rd.result;};rd.readAsDataURL(f);}
+function recPhotoSend(f){if(!f||!RF.key||!RF.eid)return;if(f.size>8*1024*1024){toast('Photo too large');return;}var rd=new FileReader();rd.onload=function(){var fin=function(dataurl,fps){var q={kind:'recph',rkey:RF.key,eid:RF.eid,mime:'image/jpeg',data:dataurl};if(fps&&fps.length)q.fps=fps;api('/api/cad/action',q).then(function(j){if(j.ok){toast(fps&&fps.length?'Photo saved \u00b7 '+fps.length+' face'+(fps.length>1?'s':'')+' enrolled':'Photo saved');recFileLoad();if(CVID)loadCallRecs(CVID);}else toast(j.error||'Could not save photo');});};var img=new Image();img.onload=function(){var mx=1280,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);var du=cv.toDataURL('image/jpeg',0.72);frDescs(cv,6).then(function(ds){fin(du,ds);},function(){fin(du,null);});};img.onerror=function(){fin(String(rd.result));};img.src=rd.result;};rd.readAsDataURL(f);}
+/* ===== facial recognition search ===== */
+var FRAPI={ready:0,p:null},FRSRC=null;
+function frLib(){
+  if(FRAPI.ready)return Promise.resolve(true);
+  if(FRAPI.p)return FRAPI.p;
+  FRAPI.p=new Promise(function(res){
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
+    s.onload=function(){
+      var base='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+      Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(base),faceapi.nets.faceRecognitionNet.loadFromUri(base)]).then(function(){FRAPI.ready=1;res(true);},function(){res(false);});
+    };
+    s.onerror=function(){res(false);};
+    document.head.appendChild(s);
+  });
+  return FRAPI.p;
+}
+function frEnc(d){var a=new Float32Array(d),u=new Uint8Array(a.buffer),s='',i;for(i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
+function frDescs(src,maxF){
+  maxF=maxF||4;
+  return frLib().then(function(ok){
+    if(!ok)return Promise.reject(new Error('Face engine did not load (offline?)'));
+    var opt=new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.35});
+    return faceapi.detectAllFaces(src,opt).withFaceDescriptors().then(function(ds){return ds.slice(0,maxF).map(function(d){return frEnc(d);});});
+  });
+}
+function frImgOf(src){return new Promise(function(res,rej){if(src&&src.videoWidth){var cv=document.createElement('canvas'),W=Math.min(1024,src.videoWidth);cv.width=W;cv.height=Math.round(W*src.videoHeight/src.videoWidth);cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);res(cv);}else if(typeof src==='string'){var im=new Image();im.onload=function(){res(im);};im.onerror=function(){rej(new Error('bad image'));};im.src=src;}else if(src&&src.width){res(src);}else rej(new Error('bad image'));});}
+function frPreview(du){var c=$('frPrev');c.style.display='block';var im=new Image();im.onload=function(){var mx=340,sc=Math.min(1,mx/Math.max(im.width,im.height));c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);};im.src=du;}
+function frOpen(src,auto){
+  $('frBox').style.display='block';$('rmFaceBtn').textContent='HIDE FACE SEARCH';
+  FRSRC=src;
+  if(typeof src==='string')frPreview(src);
+  else frImgOf(src).then(function(cv){var du=cv.toDataURL('image/jpeg',0.92);frPreview(du);FRSRC=du;});
+  if(auto)frRun();
+}
+function frRun(){
+  if(!FRSRC){$('frStat').textContent='Choose a photo or capture a frame first';return;}
+  $('frOut').innerHTML='';$('frStat').textContent='Loading face engine...';
+  frImgOf(FRSRC).then(function(im){return frDescs(im,4);}).then(function(ds){
+    if(!ds.length){$('frStat').textContent='No face found in this photo. Use a closer, well-lit crop.';return;}
+    $('frStat').textContent='Scanning the person database...';
+    api('/api/cad/action',{kind:'frsearch',ds:ds}).then(function(j){
+      if(!j.ok){$('frStat').textContent=j.error||'Face search failed';return;}
+      $('frStat').textContent='Scanned '+(j.scanned||0)+' people records \u00b7 '+(j.hits||[]).length+' match'+((j.hits||[]).length===1?'':'es');
+      frRender(j.hits||[]);
+    },function(){$('frStat').textContent='Face search failed';});
+  },function(e){$('frStat').textContent=(e&&e.message)||'Face engine error';});
+}
+function frRender(hits){
+  var out=$('frOut');
+  if(!hits.length){out.innerHTML='<div class="mut">No matches in the person database. Add a photo on a person file to enroll their face.</div>';return;}
+  out.innerHTML=hits.map(function(x){
+    var c=x.p>=75?'#7dff5e':x.p>=50?'#ffb020':'#c8d2b8';
+    return '<button class="abtn" data-frk="'+esc(x.k)+'" data-fre="'+esc(x.e)+'" style="width:100%;text-align:left;display:flex;justify-content:space-between;margin:4px 0"><span>'+esc(x.n)+'</span><b style="color:'+c+'">'+x.p+'% match</b></button>';
+  }).join('');
+  document.querySelectorAll('#frOut [data-frk]').forEach(function(b){b.onclick=function(){recFileOpen(b.getAttribute('data-frk'),b.getAttribute('data-fre'));};});
+}
+(function(){
+  $('rmFaceBtn').onclick=function(){
+    var on=$('frBox').style.display!=='none';
+    $('frBox').style.display=on?'none':'block';
+    this.textContent=on?'FACE SEARCH':'HIDE FACE SEARCH';
+    if(!on&&ME&&(ME.roles||[]).indexOf('admin')>=0){$('frAdmin').style.display='block';api('/api/cad/action',{kind:'frcfg'}).then(function(j){if(j.ok){$('frUrl').value=j.frurl||'';}});}
+  };
+  $('frPick').onclick=function(){$('frFile').click();};
+  $('frFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){frOpen(String(rd.result),false);};rd.readAsDataURL(f);this.value='';};
+  $('frRun').onclick=frRun;
+  $('frLive').onclick=function(){
+    var v=(BCAMON&&BCAMSTREAM&&BCAMVID)?BCAMVID:$('sightvid');
+    if(!v||!v.videoWidth){$('frStat').textContent='Open the SIGHT panel with the camera live first';return;}
+    frImgOf(v).then(function(cv){var du=cv.toDataURL('image/jpeg',0.92);frOpen(du,true);},function(){$('frStat').textContent='Could not grab a frame';});
+  };
+  $('frExtBtn').onclick=function(){
+    if(!FRSRC){$('frStat').textContent='Choose or capture a photo first';return;}
+    $('frStat').textContent='Sending to the external FR service...';
+    api('/api/cad/action',{kind:'frext',img:FRSRC}).then(function(j){
+      if(j&&j.unconfigured){$('frStat').textContent='No external FR service is configured for this agency yet. An admin can add one below.';if(ME&&(ME.roles||[]).indexOf('admin')>=0)$('frAdmin').style.display='block';return;}
+      if(j&&j.ok){$('frStat').textContent='External FR answered (HTTP '+j.status+'):';var o=$('frOut');o.innerHTML='<div style="white-space:pre-wrap;word-break:break-word;font-size:12px;background:#0c0f08;border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:220px;overflow:auto">'+esc(String(j.res||'(empty)'))+'</div>';return;}
+      $('frStat').textContent=(j&&j.error)||'External FR failed';
+    },function(){$('frStat').textContent='External FR failed';});
+  };
+  $('frSave').onclick=function(){
+    api('/api/cad/action',{kind:'frcfg',set:1,frurl:$('frUrl').value.trim(),frkey:$('frKey').value}).then(function(j){
+      if(j.ok){toast('External FR settings saved');$('frKey').value='';}else toast(j.error||'Could not save');
+    });
+  };
+  $('sightface').onclick=function(){
+    var v=(BCAMON&&BCAMSTREAM&&BCAMVID)?BCAMVID:$('sightvid');
+    if(!v||!v.videoWidth){toast('No live camera frame');return;}
+    frImgOf(v).then(function(cv){var du=cv.toDataURL('image/jpeg',0.92);rmOpen();frOpen(du,true);},function(){toast('Could not grab a frame');});
+  };
+})();
+
 /* ===== CAD messaging ===== */
 var MSGDATA=null,MSGSEEN=null,MSGUSERS=null,MSGOPEN=false,MSGPEER='';
 var CHAT={t:[],open:'',seen:null,calls:{}};

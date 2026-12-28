@@ -2154,7 +2154,7 @@ function sightAutoZoom(b,VW,VH){if(SIGHTMODE!=='AUTO'||!SIGHTNZ||!SIGHTTRACK)ret
  if(!b||!VW||VW<=0){SIGHTAZN++;if(SIGHTAZN>=4&&now-SIGHTAZT>1100){SIGHTAZN=0;SIGHTAZT=now;sightPanClear();if(SIGHTNZV>=lim-0.01){sightNativeZoom(SIGHTNZ.min);}else{sightNativeZoom(SIGHTNZV+step);}}return;}
  SIGHTAZN=0;var fracW=(b.x1-b.x0)/VW;
  if(fracW<0.2){SIGHTAZT=now;sightNativeZoom(Math.min(lim,SIGHTNZV+step));}
- else if(fracW>0.65){SIGHTAZT=now;sightNativeZoom(Math.max(SIGHTNZ.min,SIGHTNZV-step));}if(fracW<0.5)sightPanSet(b,VW,VH);else sightPanClear();
+ else if(fracW>0.65){SIGHTAZT=now;sightNativeZoom(Math.max(SIGHTNZ.min,SIGHTNZV-step));}if(fracW<0.45)sightPanSet(b,VW,VH);else if(fracW>0.62)sightPanClear();
 }
 function sightTorch(on){if(!SIGHTTORCH||!SIGHTTRACK)return;SIGHTTL=on;try{SIGHTTRACK.applyConstraints({advanced:[{torch:on}]});}catch(e){}}
 function sightExpSet(v){if(!SIGHTEXP||!SIGHTTRACK)return;var t=Math.max(SIGHTTEXP0(),Math.min(9e9,v));try{SIGHTTRACK.applyConstraints({advanced:[{exposureCompensation:t}]});SIGHTEXPV=t;}catch(e){}}

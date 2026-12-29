@@ -1327,7 +1327,7 @@ $('plist').onclick=function(e){
 $('pnewbtn').onclick=function(){openPmodal(null);};
 /* my ID card: only your own card, opened from the account button */
 function myPerson(){try{return ((ST&&ST.personnel)||[]).filter(function(p){return p&&p.e===(ME&&ME.email);})[0]||null;}catch(e){return null;}}
-function renderAv(){var av=$('av');if(!av||!ME)return;var pp=myPerson();var ph=(ME&&ME.phot)||'';if(!ph&&pp)ph=pp.ph||'';if(ph){av.style.backgroundImage='url("'+ph+'")';av.style.backgroundSize='cover';av.style.backgroundPosition='center';av.textContent='';}else{av.style.backgroundImage='';av.textContent=(ME.name||'A').charAt(0).toUpperCase();}}
+function renderAv(){var av=$('av');if(!av||!ME)return;var pp=myPerson();var ph=(ME&&ME.phot)||'';if(!ph&&pp)ph=pp.phot||'';if(ph){av.style.backgroundImage='url("'+ph+'")';av.style.backgroundSize='cover';av.style.backgroundPosition='center';av.textContent='';}else{av.style.backgroundImage='';av.textContent=(ME.name||'A').charAt(0).toUpperCase();}}
 function renderMyId(){
   var box=$('myidbox');if(!box||!ME)return;
   var p=myPerson();
@@ -1352,7 +1352,7 @@ function renderMyId(){
 }
 function applyPhoto(d){
   if(ME){ME.ph=d;try{localStorage.setItem('cad_me',JSON.stringify(ME));}catch(e2){}}
-  try{var pp=myPerson();if(pp)pp.ph=d;}catch(e3){}
+  try{var pp=myPerson();if(pp)pp.phot=d;}catch(e3){}
   renderAv();renderMyId();toast(d?'Photo saved':'Photo removed');
 }
 $('myidfile').onchange=function(){

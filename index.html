@@ -93,6 +93,7 @@ body[data-v="units"] #mid,body[data-v="units"] #right{display:none!important}
 body[data-v="personnel"] #left,body[data-v="personnel"] #mid,body[data-v="personnel"] #right{display:none!important}
 body[data-v="agencies"] #left,body[data-v="agencies"] #mid,body[data-v="agencies"] #right{display:none!important}
 body[data-v="integrations"] #left,body[data-v="integrations"] #mid,body[data-v="integrations"] #right{display:none!important}
+body[data-v="phone"] #left,body[data-v="phone"] #mid,body[data-v="phone"] #right{display:none!important}
 body[data-v="records"] #left,body[data-v="records"] #mid{display:none!important}
 body[data-v="archive"] #left,body[data-v="archive"] #mid{display:none!important}
 body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
@@ -485,6 +486,7 @@ body.sland .mtabs button{font-size:12px}
 body.sland #rview{top:46px}
 
 #intview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
+#phview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
 .mtabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .mtabs::-webkit-scrollbar{display:none}
 .mtabs button{flex:1 0 auto;min-width:0;padding:0 12px;white-space:nowrap}
@@ -557,6 +559,7 @@ body.sland #rview{top:46px}
   <button data-v="map">Map</button>
   <button data-v="units">Units</button>
   <button data-v="personnel">Personnel</button>
+  <button data-v="phone">Phone</button>
   <button data-v="chat">Chat <span id="chatbadge" class="cbadge" hidden></span></button>
   <button data-v="archive">Archive</button>
   <button data-v="integrations">Integrations</button>
@@ -654,6 +657,18 @@ body.sland #rview{top:46px}
   <div class="phead" style="padding:4px 2px 10px"><h3>INTEGRATIONS</h3><span id="intcnt" style="font-size:11px;color:var(--mut);font-weight:700"></span><button class="icobtn" id="intclose" style="width:32px;height:32px;margin-left:auto">&#10005;</button></div>
   <div id="intgrid"></div>
 </section>
+<section id="phview" hidden>
+  <div class="phead" style="padding:4px 2px 10px"><h3>PHONE</h3><span id="phcnt" style="font-size:11px;color:var(--mut);font-weight:700"></span><button class="icobtn" id="phclose" style="width:32px;height:32px;margin-left:auto">&#10005;</button></div>
+  <div id="phbody"></div>
+</section>
+<div id="phinc" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:500;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center">
+  <div style="font-size:12px;letter-spacing:2px;color:#9fb3c8;font-weight:800">INCOMING CAD CALL</div>
+  <div id="phincname" style="font-size:26px;font-weight:800;color:#fff;margin:14px 0 26px"></div>
+  <div style="display:flex;gap:14px">
+    <button id="phincok" style="background:#166534;color:#fff;border:0;border-radius:999px;padding:14px 26px;font-weight:800;font-size:15px">Accept</button>
+    <button id="phincno" style="background:#7f1d1d;color:#fff;border:0;border-radius:999px;padding:14px 26px;font-weight:800;font-size:15px">Decline</button>
+  </div>
+</div>
 <section id="cview" hidden>
   <div class="cvh">
     <button class="icobtn" id="cvx" style="width:36px;height:36px">&#10005;</button>
@@ -1079,6 +1094,7 @@ function enter(){
   if(r.indexOf('admin')>=0)loadUsers();
   chatAgencyGate();
   startStream();
+  phoneInit();
   postToken();
   if(window.innerWidth>900)ensureMap();
   if(!POLLT){load();POLLT=setInterval(load,5000);REVT=setInterval(revTick,2500);}
@@ -1830,7 +1846,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='records')recStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');$('phview').hidden=(v!=='phone');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='phone')phoneEnter();if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='records')recStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -3530,6 +3546,112 @@ function intOpen(){
   setView('integrations');
 }
 var ib0=$('intBtn');if(ib0)ib0.onclick=intOpen;
+// ===== CAD PHONE =====
+var PH={cid:'',pc:null,stream:null,call:null,inc:null,muted:false,t0:0,timer:null,pollT:null,dir:[],cfg:null,hist:[],tab:'dir',audio:null,peer:'',icebuf:[],setOpen:false};
+function phAudio(){if(!PH.audio){try{PH.audio=new Audio('sounds/ring.m4a');PH.audio.loop=true;}catch(e){}}return PH.audio;}
+function phStopRing(){try{if(PH.audio){PH.audio.pause();PH.audio.currentTime=0;}}catch(e){}}
+function phoneInit(){if(PH.pollT)return;PH.pollT=setInterval(phTick,3000);phJoin();}
+function phJoin(){api('/api/cad/phone/join',{cid:PH.cid}).then(function(j){if(j&&j.ok&&j.cid)PH.cid=j.cid;}).catch(function(){});}
+function phoneEnter(){$('phview').hidden=false;phLoad();}
+function phLoad(){api('/api/cad/phone/state',{}).then(function(j){if(!j||!j.ok)return;PH.dir=j.dir||[];PH.cfg=j.cfg||{};PH.hist=j.hist||[];phRender();}).catch(function(){});}
+function phTick(){if(!TOK)return;api('/api/cad/phone/poll',{cid:PH.cid}).then(function(j){if(!j||!j.ok)return;phSig(j.sig||[]);phSync(j.calls||[]);}).catch(function(){});}
+function phSig(list){for(var i=0;i<list.length;i++){var d=list[i].d||{},c=d.call||{};
+if(d.t==='ring'){PH.inc={id:c.id,fromN:c.fromN||'Unknown',fromE:c.fromE||''};try{var a=phAudio();a.currentTime=0;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}phRender();}
+else if(d.t==='answer'){if(PH.inc&&PH.inc.id===c.id){phStopRing();PH.inc=null;}if(PH.call&&PH.call.id===c.id&&PH.call.role==='caller'){PH.peer=c.ansE||'';PH.call.st='active';PH.t0=Date.now();phStartTimer();phRtc('caller',null);phRender();}}
+else if(d.t==='elsewhere'){if(PH.inc&&PH.inc.id===c.id){phStopRing();PH.inc=null;toast('Call answered by '+(c.ansN||'another dispatcher'));phRender();}}
+else if(d.t==='end'){if(PH.inc&&PH.inc.id===c.id){phStopRing();PH.inc=null;}if(PH.call&&PH.call.id===c.id){var wasRing=(PH.call.role==='caller'&&PH.call.st==='ring');phStop();toast(wasRing?'No answer':'Call ended');phLoad();}else{phRender();}}
+else if(d.t==='offer'){phOnOffer(d);}
+else if(d.t==='sdp'){phOnSdp(d);}
+else if(d.t==='ice'){phOnIce(d);}
+}}
+function phSync(calls){if(!PH.call)return;var found=null;for(var i=0;i<calls.length;i++)if(calls[i].id===PH.call.id)found=calls[i];if(!found||found.st==='ended'){var wasRing=(PH.call.role==='caller'&&PH.call.st==='ring');phStop();toast(wasRing?'No answer':'Call ended');phLoad();return;}if(found.st==='active'&&PH.call.st==='ring'&&PH.call.role==='caller'){PH.peer=found.ansE||'';PH.call.st='active';PH.t0=Date.now();phStartTimer();phRtc('caller',null);phRender();}}
+function phCall(to){if(PH.call){toast('You are already on a call');return;}api('/api/cad/phone/call',{to:to}).then(function(j){if(!j||!j.ok){toast((j&&j.error)||'Could not start the call');return;}PH.call={id:j.call.id,role:'caller',name:j.call.toN,st:'ring'};phRender();}).catch(function(){});}
+function phAccept(){if(!PH.inc)return;var inc=PH.inc;api('/api/cad/phone/answer',{id:inc.id}).then(function(j){if(!j||!j.ok){toast((j&&j.error)||'Could not answer');return;}PH.call={id:inc.id,role:'answerer',name:inc.fromN,fromE:inc.fromE,st:'wait'};PH.inc=null;phStopRing();phRender();}).catch(function(){});}
+function phDecline(){if(!PH.inc)return;var id=PH.inc.id;PH.inc=null;phStopRing();api('/api/cad/phone/end',{id:id}).then(function(){phLoad();}).catch(function(){});phRender();}
+function phHangup(){if(!PH.call)return;var id=PH.call.id;phStop();api('/api/cad/phone/end',{id:id}).then(function(){phLoad();}).catch(function(){});}
+function phStop(){PH.peer='';try{if(PH.pc)PH.pc.close();}catch(e){}PH.pc=null;try{if(PH.stream)PH.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}PH.stream=null;PH.call=null;PH.muted=false;phStopRing();phStopTimer();try{$('phinc').style.display='none';}catch(e){}phRender();}
+function phStartTimer(){phStopTimer();PH.timer=setInterval(function(){var el=$('phtime');if(!el||!PH.call||PH.call.st!=='active')return;var s=Math.floor((Date.now()-PH.t0)/1000);el.textContent=Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);},1000);}
+function phStopTimer(){try{if(PH.timer){clearInterval(PH.timer);PH.timer=null;}}catch(e){}}
+function phNewPc(){try{PH.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});}catch(e){toast('Calls are not supported in this browser');return null;}PH.icebuf=[];PH.pc.onicecandidate=function(e){if(e.candidate&&PH.call)api('/api/cad/phone/signal',{id:PH.call.id,to:PH.peer,d:{t:'ice',c:e.candidate}}).catch(function(){});};PH.pc.ontrack=function(e){try{var a=document.createElement('audio');a.srcObject=e.streams[0];a.autoplay=true;var pp=a.play();if(pp&&pp.catch)pp.catch(function(){});document.body.appendChild(a);a.style.display='none';PH.remote=a;}catch(e2){}};return PH.pc;}
+function phMic(cb){if(PH.stream)return cb(PH.stream);navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){PH.stream=s;cb(s);}).catch(function(){toast('Microphone blocked - allow mic access to make calls');phStop();});}
+function phRtc(role,remoteSdp){var pc=phNewPc();if(!pc)return;phMic(function(s){try{s.getTracks().forEach(function(t){pc.addTrack(t,s);});}catch(e0){toast('Could not connect audio');phStop();return;}
+if(role==='caller'){pc.createOffer().then(function(o){return pc.setLocalDescription(o);}).then(function(){return api('/api/cad/phone/signal',{id:PH.call.id,to:PH.peer,d:{t:'offer',s:pc.localDescription}});}).catch(function(){toast('Could not start audio');});}
+else if(role==='answerer'&&remoteSdp){pc.setRemoteDescription(remoteSdp).then(function(){return pc.createAnswer();}).then(function(a2){return pc.setLocalDescription(a2);}).then(function(){return api('/api/cad/phone/signal',{id:PH.call.id,to:PH.peer,d:{t:'sdp',s:pc.localDescription}});}).catch(function(){toast('Could not connect audio');});}
+phFlushIce();});}
+function phFlushIce(){var pc=PH.pc;if(!pc)return;var b=PH.icebuf||[];PH.icebuf=[];b.forEach(function(c){try{pc.addIceCandidate(c);}catch(e){}});}
+function phOnOffer(d){if(!PH.call||PH.call.role!=='answerer')return;var pc=phNewPc();if(!pc)return;phMic(function(s){try{s.getTracks().forEach(function(t){pc.addTrack(t,s);});}catch(e0){phStop();return;}pc.setRemoteDescription(d.s).then(function(){return pc.createAnswer();}).then(function(a2){return pc.setLocalDescription(a2);}).then(function(){return api('/api/cad/phone/signal',{id:PH.call.id,to:PH.peer,d:{t:'sdp',s:pc.localDescription}});}).catch(function(){toast('Could not connect audio');});phFlushIce();});}
+function phOnSdp(d){if(!PH.pc||!PH.call)return;try{PH.pc.setRemoteDescription(d.s).then(function(){phFlushIce();}).catch(function(){});}catch(e){}}
+function phOnIce(d){if(!PH.pc)return;try{if(PH.pc.remoteDescription&&PH.pc.remoteDescription.type){PH.pc.addIceCandidate(d.c).catch(function(){});}else{PH.icebuf.push(d.c);}}catch(e){}}
+function phMute(){if(!PH.stream)return;PH.muted=!PH.muted;PH.stream.getTracks().forEach(function(t){t.enabled=!PH.muted;});phRender();}
+function phDial(){var inp=$('phdial');if(!inp)return;var v=(inp.value||'').trim();if(!v){toast('Type a number or a name');return;}if(v.toLowerCase().indexOf('dispatch')===0){phCall('dispatch');return;}var digits=v.replace(/[^0-9]/g,'');var m=PH.dir.filter(function(p){return (p.ph||'').replace(/[^0-9]/g,'').slice(-10)===digits.slice(-10);})[0];if(m){phCall(m.id);return;}toast('No CAD line matches that number yet. Outside numbers need a phone line connected to the CAD.');}
+function phSaveCfg(){api('/api/cad/phone/config',{main:$('phcfgmain').value,greet:$('phcfggreet').value,m1:$('phcfgm1').value,m2:$('phcfgm2').value,pstn:$('phcfgpstn').value}).then(function(j){if(!j||!j.ok){toast((j&&j.error)||'Could not save');return;}PH.setOpen=false;toast('Phone line settings saved');phLoad();}).catch(function(){});}
+function phCfgHtml(){var c=PH.cfg||{};var h='<div style="background:#0e1114;border:1px solid #262626;border-radius:14px;padding:14px;margin-bottom:12px">';
+h+='<div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800;margin-bottom:8px">PHONE LINE SETTINGS</div>';
+h+='<input id="phcfgmain" placeholder="Main line number shown to callers" value="'+esc(c.main||'')+'" style="width:100%;margin-bottom:8px">';
+h+='<input id="phcfggreet" placeholder="Voice greeting for the main line" value="'+esc(c.greet||'')+'" style="width:100%;margin-bottom:8px">';
+h+='<div style="display:flex;gap:8px;margin-bottom:8px"><input id="phcfgm1" placeholder="Menu option 1 label" value="'+esc((c.menu&&c.menu[0]&&c.menu[0].label)||'Dispatch')+'" style="flex:1"><input id="phcfgm2" placeholder="Menu option 2 label" value="'+esc((c.menu&&c.menu[1]&&c.menu[1].label)||'Officer directory')+'" style="flex:1"></div>';
+h+='<input id="phcfgpstn" placeholder="Telephony provider (optional, connects real phone lines)" value="'+esc(c.pstn||'')+'" style="width:100%;margin-bottom:10px">';
+h+='<div style="display:flex;gap:8px"><button class="sbtn" id="phcfgsave">Save</button><button class="sbtn" id="phcfgcancel">Cancel</button></div></div>';return h;}
+function phCallCard(){var c=PH.call;var stat=c.st==='ring'?(c.role==='caller'?'Ringing...':'Answered, connecting audio...'):(c.st==='wait'?'Connecting...':'Connected');
+var h='<div style="background:#0e1114;border:1px solid #1e3a5f;border-radius:14px;padding:18px;margin-bottom:12px;text-align:center">';
+h+='<div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800">'+(c.role==='caller'?'CALLING':'CAD CALL')+'</div>';
+h+='<div style="font-size:22px;font-weight:800;color:#fff;margin:6px 0 2px">'+esc(c.name||'')+'</div>';
+h+='<div style="font-size:13px;color:#9fb3c8">'+stat+' <span id="phtime"></span></div>';
+h+='<div style="display:flex;gap:10px;justify-content:center;margin-top:14px">';
+if(c.st==='active')h+='<button class="abtn" id="phmute">'+(PH.muted?'Unmute':'Mute')+'</button>';
+h+='<button class="abtn" id="phend" style="background:#7f1d1d;border-color:#7f1d1d">End call</button>';
+h+='</div></div>';return h;}
+function phDirHtml(){var h='<button class="abtn" id="phcalldisp" style="width:100%;margin-bottom:12px;font-weight:800">&#128222; Call Dispatch (rings every dispatcher)</button>';
+h+='<div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800;margin:4px 0 8px">OFFICER DIRECTORY</div>';
+(PH.dir||[]).forEach(function(p){var on=p.on?'#22c55e':'#64748b';
+h+='<div style="display:flex;align-items:center;gap:10px;background:#0e1114;border:1px solid #262626;border-radius:12px;padding:10px 12px;margin-bottom:8px">';
+h+='<span style="width:8px;height:8px;border-radius:50%;background:'+on+';flex:none"></span>';
+h+='<div style="flex:1;min-width:0"><div style="font-weight:700;color:#e2e8f0;font-size:14px">'+esc(p.n)+(p.rk?' <span style="font-size:11px;color:#8ba1b7">'+esc(p.rk)+'</span>':'')+'</div>';
+h+='<div style="font-size:12px;color:#9fb3c8">'+esc(p.ph||'no number on file')+(p.e?'':' · no CAD line')+'</div></div>';
+if(p.e)h+='<button class="abtn" data-pid="'+esc(p.id)+'">Call</button>';
+h+='</div>';});return h;}
+function phHistHtml(){var h='<div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800;margin:4px 0 8px">CALL HISTORY</div>';
+if(!(PH.hist||[]).length)h+='<div style="font-size:13px;color:#9fb3c8">No calls yet.</div>';
+(PH.hist||[]).forEach(function(x){var out=(x.from===(ME&&ME.email));var who=out?(x.ansN?x.ansN+' (answered)':x.toN||''):(x.fromN||'');
+var t=x.at?new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+var stat=x.missed?'<span style="color:#f87171">missed</span>':(x.dur?Math.floor(x.dur/60)+'m '+(x.dur%60)+'s':'no answer');
+h+='<div style="display:flex;align-items:center;gap:10px;background:#0e1114;border:1px solid #262626;border-radius:12px;padding:10px 12px;margin-bottom:8px">';
+h+='<div style="flex:1;min-width:0"><div style="font-weight:700;color:#e2e8f0;font-size:14px">'+(out?'&#8599; ':'&#8601; ')+esc(who)+'</div>';
+h+='<div style="font-size:12px;color:#9fb3c8">'+esc(t)+' · '+stat+'</div></div></div>';});return h;}
+function phRender(){
+var pv=$('phview');if(!pv||pv.hidden)return;
+var cfg=PH.cfg||{},h='';
+h+='<div style="background:#0e1114;border:1px solid #262626;border-radius:14px;padding:14px;margin-bottom:12px">';
+h+='<div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800">AGENCY MAIN LINE</div>';
+h+='<div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px">'+esc(cfg.main||'Not set yet')+'</div>';
+if(cfg.menu&&cfg.menu.length)h+='<div style="font-size:12px;color:#9fb3c8;margin-top:6px">Call menu: '+cfg.menu.map(function(m){return m.k+' = '+esc(m.label);}).join(' &middot; ')+'</div>';
+if(ISADM)h+='<button class="abtn" id="phcfgbtn" style="margin-top:10px">Line settings</button>';
+h+='</div>';
+if(PH.call){h+=phCallCard();}
+else if(PH.setOpen){h+=phCfgHtml();}
+else{h+='<div style="display:flex;gap:8px;margin-bottom:12px">';
+h+='<button class="ditem" data-tab="dir" style="'+(PH.tab==='dir'?'border-color:#3b82f6;color:#fff':'')+'">Directory</button>';
+h+='<button class="ditem" data-tab="dial" style="'+(PH.tab==='dial'?'border-color:#3b82f6;color:#fff':'')+'">Dialer</button>';
+h+='<button class="ditem" data-tab="hist" style="'+(PH.tab==='hist'?'border-color:#3b82f6;color:#fff':'')+'">History</button>';
+h+='</div>';
+if(PH.tab==='dir')h+=phDirHtml();
+else if(PH.tab==='dial')h+='<div style="display:flex;gap:8px"><input id="phdial" placeholder="Number or name (try: dispatch)" inputmode="tel" style="flex:1"><button class="abtn" id="phdialgo">Call</button></div><div style="font-size:11.5px;color:var(--mut);margin-top:8px">Calls between CAD screens are live two-way audio. Numbers in the officer directory ring that person\'s CAD. Outside phone numbers need a phone line connected in Line settings.</div>';
+else h+=phHistHtml();}
+$('phbody').innerHTML=h;
+var inc=$('phinc');if(inc){if(PH.inc){$('phincname').textContent=PH.inc.fromN;inc.style.display='flex';}else inc.style.display='none';}
+var tb=document.querySelectorAll('#phbody [data-tab]');for(var i=0;i<tb.length;i++)tb[i].onclick=function(){PH.tab=this.getAttribute('data-tab');PH.setOpen=false;phRender();};
+var ds=document.querySelectorAll('#phbody [data-pid]');for(var j=0;j<ds.length;j++)ds[j].onclick=function(){phCall(this.getAttribute('data-pid'));};
+var cd=$('phcalldisp');if(cd)cd.onclick=function(){phCall('dispatch');};
+var dgo=$('phdialgo');if(dgo)dgo.onclick=phDial;
+var din=$('phdial');if(din)din.onkeydown=function(e){if(e.key==='Enter')phDial();};
+var mu=$('phmute');if(mu)mu.onclick=phMute;
+var en=$('phend');if(en)en.onclick=phHangup;
+var cf=$('phcfgbtn');if(cf)cf.onclick=function(){PH.setOpen=!PH.setOpen;phRender();};
+var sv=$('phcfgsave');if(sv)sv.onclick=phSaveCfg;
+var cc=$('phcfgcancel');if(cc)cc.onclick=function(){PH.setOpen=false;phRender();};
+}
+(function(){var ok=$('phincok'),no=$('phincno');if(ok)ok.onclick=phAccept;if(no)no.onclick=phDecline;var cx=$('phclose');if(cx)cx.onclick=function(){setView('calls');};})();
+
 </script>
 <div id="dossierov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:420;flex-direction:column">
 <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0c0c0c;border-bottom:1px solid #262626;flex:none"><b id="dossTitle" style="color:#b6ff2e;letter-spacing:1.5px;font-size:16px"></b><span id="dossSub" style="font-size:11.5px;color:#8b949b"></span><button id="dossX" style="margin-left:auto;background:#1a1a1a;color:#eaf2dc;border:1px solid #262626;border-radius:10px;padding:8px 14px;font-weight:700">Close</button></div>

@@ -630,6 +630,15 @@ body.sland #rview{top:46px}
 
 <section id="pview" hidden>
     <div class="phead" style="padding:4px 2px 10px"><h3>PERSONNEL</h3><div class="cnt" id="pcnt"></div><button class="popbtn" data-pop="people" title="Pop out personnel">&#10697;</button><button class="addlink" id="pnewbtn">+ Add person</button><button class="icobtn" id="pclose" style="width:32px;height:32px">&#10005;</button></div>
+    <div id="agdisp" style="display:none;padding:0 2px 10px">
+      <div class="sub" style="font-size:10px">DISPATCH CONTACT (SHOWN ON ALL BADGES)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <input id="agdph" placeholder="Dispatch phone" style="flex:1;min-width:130px" inputmode="tel">
+        <input id="agdem" placeholder="Dispatch email" style="flex:1;min-width:150px" inputmode="email">
+        <button class="sbtn" id="agdsave">Save</button>
+      </div>
+      <div class="gerr" id="agderr"></div>
+    </div>
     <div id="plist"></div>
   </section>
 
@@ -1007,6 +1016,7 @@ body.sland #rview{top:46px}
   <audio id="sndU" src="sounds/updated.mp3" preload="auto"></audio>
   <audio id="sndM" src="sounds/msg.mp3" preload="auto"></audio>
   <audio id="sndR" src="sounds/ring.m4a" preload="auto"></audio>
+<script src="qr.js"></script>
 <script>
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 try{var H=location.hash||'';var qt=null;try{qt=new URLSearchParams(location.search).get('tok');}catch(e){}var tokraw=(H.indexOf('#tok=')===0)?decodeURIComponent(H.slice(5)):(qt?decodeURIComponent(qt):null);if(tokraw){var hp=tokraw.split('|');localStorage.setItem('cad_tok',hp[0]||'');var hag=(hp[4]||'').split('&')[0];localStorage.setItem('cad_me',JSON.stringify({name:hp[1]||'',email:hp[2]||'',roles:(hp[3]||'').split(',').filter(Boolean),agency:hag,agencyName:hag}));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
@@ -1310,6 +1320,7 @@ function openPUmenu(u){
 function renderPeople(){
   if(!ST)return;
   var pv=$('pview');if(!pv||pv.hidden)return;
+  var ad=$('agdisp');if(ad){ad.style.display=ISADM?'block':'none';if(ISADM&&document.activeElement!==$('agdph')&&document.activeElement!==$('agdem')){$('agdph').value=ST.dph||'';$('agdem').value=ST.dem||'';}}
   var ps=ST.personnel||[];
   $('pcnt').textContent=ps.length+' people';
   $('plist').innerHTML=ps.map(function(p){
@@ -1364,6 +1375,21 @@ $('myidfile').onchange=function(){
   img.src=URL.createObjectURL(f);
 };
 $('pclose').onclick=function(){setView('calls');};
+$('pnPhotBtn').onclick=function(){if(PMODE!=='edit'||!PP)return;$('pnPhotFile').click();};
+$('pnPhotFile').onchange=function(){
+  if(PMODE!=='edit'||!PP)return;
+  var f=this.files&&this.files[0];this.value='';var err=$('pnPhotErr');if(!f)return;
+  if(!/^image\//.test(f.type)){if(err)err.textContent='Pick an image file';return;}
+  var img=new Image();
+  img.onload=function(){var M=320,w=img.width||M,h=img.height||M,sc=Math.min(1,M/Math.max(w,h)),cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;try{cv.getContext('2d').drawImage(img,0,0,cw,ch);}catch(e4){if(err)err.textContent='Could not read that image';return;}var d='';try{d=cv.toDataURL('image/jpeg',0.82);}catch(e5){if(err)err.textContent='Could not process that image';return;}api('/api/cad/action',{kind:'pupd',id:PP.id,phot:d}).then(function(j){if(j&&j.ok){ST=j.state;var np=(ST.personnel||[]).filter(function(x){return x.id===PP.id;})[0];if(np)PP.phot=np.phot||d;$('pnPhotRm').style.display='';$('pnPhotNote').textContent='Photo on file';render();toast('Photo saved');}else if(err)err.textContent=(j&&j.error)||'Could not save the photo';});};
+  img.onerror=function(){if(err)err.textContent='Could not read that image';};
+  img.src=URL.createObjectURL(f);
+};
+$('pnPhotRm').onclick=function(){if(PMODE!=='edit'||!PP)return;api('/api/cad/action',{kind:'pupd',id:PP.id,phot:''}).then(function(j){if(j&&j.ok){ST=j.state;PP.phot='';$('pnPhotRm').style.display='none';$('pnPhotNote').textContent='No photo yet';render();toast('Photo removed');}else $('pnPhotErr').textContent=(j&&j.error)||'Could not remove';});};
+$('agdsave').onclick=function(){
+  $('agderr').textContent='';
+  api('/api/cad/action',{kind:'agset',dph:$('agdph').value.trim(),dem:$('agdem').value.trim()}).then(function(j){if(j&&j.ok){ST.dph=j.dph;ST.dem=j.dem;toast('Dispatch contact saved');}else $('agderr').textContent=(j&&j.error)||'Could not save';});
+};
 function openPmenu(p,row){
   closeMenus();
   var m=document.createElement('div');m.className='umenu';m.id='umenu';
@@ -1392,7 +1418,9 @@ function openPmodal(p){
   PMODE=p?'edit':'new';PP=p||null;
   $('pmTitle').textContent=p?'Edit person':'New person';
   $('pwRow').hidden=true;$('pmFields').style.display='';document.querySelectorAll('#pmFields .pfld').forEach(function(x){x.style.display='';});
-  var pnm=p?p.n:'',prk=p?(p.rk||''):'';var pmi=pnm.indexOf(' | ');if(p&&!p.rk&&pmi>0&&pmi<=40){prk=pnm.slice(0,pmi);pnm=pnm.slice(pmi+3);}$('pnRank').value=prk;$('pnTitle').value=p?(p.ti||''):'';$('pnName').value=pnm;$('pnPh').value=p?(p.ph||''):'';$('pnEmail').value=p?(p.e||''):'';$('pnCs').value=p?(p.cs||''):'';
+  var pnm=p?p.n:'',prk=p?(p.rk||''):'';var pmi=pnm.indexOf(' | ');if(p&&!p.rk&&pmi>0&&pmi<=40){prk=pnm.slice(0,pmi);pnm=pnm.slice(pmi+3);}$('pnRank').value=prk;$('pnTitle').value=p?(p.ti||''):'';$('pnName').value=pnm;$('pnPh').value=p?(p.ph||''):'';$('pnEmail').value=p?(p.e||''):'';$('pnCs').value=p?(p.cs||''):'';$('pnBadge').value=p?(p.bg||''):'';
+  var prow=$('pnPhotRow');if(prow)prow.style.display=p?'':'none';
+  $('pnPhotErr').textContent='';$('pnPhotRm').style.display=(p&&p.phot)?'':'none';$('pnPhotNote').textContent=(p&&p.phot)?'Photo on file':'No photo yet';
   PSELROLES=((p&&p.roles)||[]).slice();
   drawPRoles();$('pmErr').textContent='';
   $('pmodal').classList.add('on');
@@ -1430,7 +1458,7 @@ $('pmGo').onclick=function(){
   }
   var nm=$('pnName').value.trim();
   if(nm.length<2){$('pmErr').textContent='Name is required';return;}
-  api('/api/cad/action',PMODE==='new'?{kind:'pnew',name:nm,rk:$('pnRank').value.trim(),ti:$('pnTitle').value.trim(),cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}:{kind:'pupd',id:PP.id,name:nm,rk:$('pnRank').value.trim(),ti:$('pnTitle').value.trim(),cs:$('pnCs').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim()||undefined,roles:PSELROLES}).then(function(j){
+  api('/api/cad/action',PMODE==='new'?{kind:'pnew',name:nm,rk:$('pnRank').value.trim(),ti:$('pnTitle').value.trim(),cs:$('pnCs').value.trim(),bg:$('pnBadge').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim(),roles:PSELROLES}:{kind:'pupd',id:PP.id,name:nm,rk:$('pnRank').value.trim(),ti:$('pnTitle').value.trim(),cs:$('pnCs').value.trim(),bg:$('pnBadge').value.trim(),ph:$('pnPh').value.trim(),e:$('pnEmail').value.trim()||undefined,roles:PSELROLES}).then(function(j){
     if(j.ok){ST=j.state;closePmodal();render();toast(PMODE==='new'?'Person added':'Saved');}
     else $('pmErr').textContent=j.error||'Could not save';
   });

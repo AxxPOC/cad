@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Responder Badge</title><style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(1200px 600px at 50% -10%,#13202c,#0a0e13);font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e8eef4}
+.card{width:min(380px,94vw);background:linear-gradient(160deg,#10161d,#0b0f14 70%);border:1px solid #2a3948;border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.12em;color:#9fb0c0;padding-bottom:12px;border-bottom:1px solid #1d2a36}
+.fr{color:#b6ff2e;font-weight:700}
+.body{display:flex;gap:14px;align-items:center;margin-top:16px}
+.ph{width:88px;height:88px;border-radius:14px;object-fit:cover;border:1px solid #2a3948;flex:none}
+.ph0{width:88px;height:88px;border-radius:14px;border:1px solid #2a3948;flex:none;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:#b6ff2e;background:#0e141b}
+.nm{font-size:19px;font-weight:700;line-height:1.25}
+.chip{display:inline-block;background:#16222e;border:1px solid #2a3948;color:#b6ff2e;font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.ti{font-size:12.5px;color:#9fb0c0;margin-top:3px}
+.bg{margin-top:8px;font-size:11px;color:#9fb0c0}
+.bg b{color:#e8eef4;font-family:ui-monospace,Menlo,monospace;font-size:14px;letter-spacing:.06em}
+.sec{margin-top:14px;padding-top:12px;border-top:1px solid #1d2a36}
+.sec h4{margin:0 0 4px;font-size:10px;letter-spacing:.12em;color:#9fb0c0;font-weight:700}
+.sec p{margin:0;font-size:13px;line-height:1.6;word-break:break-word}
+.foot{margin-top:14px;font-size:10px;color:#5c7186;text-align:center;letter-spacing:.06em}
+.msg{text-align:center;font-size:13px;color:#9fb0c0;padding:30px 8px}
+</style></head><body><div class="card" id="c"><div class="msg">Loading badge&#8230;</div></div>
+<script>
+var qs=new URLSearchParams(location.search);
+fetch('https://axx-express-pay.jacobuslucasbrandt.workers.dev/api/cad/badge?a='+encodeURIComponent(qs.get('a')||'')+'&i='+encodeURIComponent(qs.get('i')||'')).then(function(r){return r.json()}).then(function(j){
+  var c=document.getElementById('c');
+  if(!j||j.error){c.innerHTML='<div class="msg">'+((j&&j.error)?j.error:'Badge not found')+'</div>';return;}
+  var esc=function(s){return String(s||'').replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});};
+  var photo=j.phot?'<img class="ph" src="'+j.phot+'" alt="Badge photo">':'<div class="ph0">'+esc((j.n||'A').charAt(0).toUpperCase())+'</div>';
+  var dc=[j.dph,j.dem].filter(Boolean).join(' \u00b7 ');
+  var ec=[j.ph,j.e].filter(Boolean).join(' \u00b7 ');
+  c.innerHTML='<div class="top"><span>'+esc((j.agn||'').toUpperCase())+'</span><span class="fr">FIRST RESPONDER</span></div>'
+   +'<div class="body">'+photo+'<div><div class="nm">'+esc(j.n)+(j.rk?'<span class="chip">'+esc(j.rk)+'</span>':'')+'</div>'+(j.ti?'<div class="ti">'+esc(j.ti)+'</div>':'')+(j.bg?'<div class="bg">BADGE <b>'+esc(j.bg)+'</b></div>':'')+(j.cs?'<div class="bg">CALLSIGN '+esc(j.cs)+'</div>':'')+'</div></div>'
+   +(dc?'<div class="sec"><h4>DISPATCH</h4><p>'+esc(dc)+'</p></div>':'')
+   +(ec?'<div class="sec"><h4>CONTACT</h4><p>'+esc(ec)+'</p></div>':'')
+   +'<div class="foot">ISSUED DIGITALLY &middot; VERIFY AT CAD.AXXPOC.COM</div>';
+}).catch(function(){document.getElementById('c').innerHTML='<div class="msg">Could not load this badge.</div>';});
+</script></body></html>

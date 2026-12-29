@@ -819,6 +819,10 @@ body.sland #rview{top:46px}
   </div>
 </div>
 
+<div id="idpop" style="position:fixed;inset:0;display:none;z-index:90;background:rgba(3,6,10,.85);align-items:center;justify-content:center;padding:16px">
+  <div id="idpopbody" style="max-height:92vh;overflow:auto"></div>
+</div>
+
 <div id="pmodal">
   <div class="mcard">
     <div class="mtop"><h3 id="pmTitle">New person</h3></div>
@@ -828,6 +832,8 @@ body.sland #rview{top:46px}
       <div class="full pfld"><label>JOB TITLE (OPTIONAL)</label><input id="pnTitle" autocapitalize="words" maxlength="60"></div>
       <div class="full pfld"><label>PHONE (OPTIONAL)</label><input id="pnPh" type="tel" inputmode="tel"></div>
       <div class="full pfld"><label>CALLSIGN (OPTIONAL)</label><input id="pnCs" autocapitalize="characters" maxlength="24"></div>
+      <div class="full pfld"><label>BADGE NUMBER (OPTIONAL)</label><input id="pnBadge" maxlength="24"></div>
+      <div class="full pfld" id="pnPhotRow"><label>PHOTO</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="sbtn" id="pnPhotBtn" type="button">Upload photo</button><button class="sbtn rd" id="pnPhotRm" type="button" style="display:none">Remove photo</button><span class="usub" id="pnPhotNote" style="font-size:11px"></span></div><input id="pnPhotFile" type="file" accept="image/*" style="display:none"><div class="gerr" id="pnPhotErr"></div></div>
       <div class="full pfld"><label>EMAIL (OPTIONAL, NEEDED FOR A LOGIN)</label><input id="pnEmail" type="email"></div>
       <div class="full pfld"><label>ROLES (PICK ANY)</label><div class="pgrid" id="pnRoles"></div></div>
       <div class="full" id="pwRow" hidden><label>LOGIN PASSWORD (8+ CHARACTERS)</label><input id="pnPw" type="password" placeholder="They'll sign in with this"></div>
@@ -1327,10 +1333,12 @@ function renderPeople(){
     var us=(ST.units||[]).filter(function(x){return x.p&&x.p.indexOf(p.id)>=0;});
     var roles=(p.roles||[]).map(function(r){return '<span class="pchip">'+esc(r)+'</span>';}).join('');
     var sub=(p.ti?esc(p.ti)+' &middot; ':'')+(p.cs?'<span style="color:#b6ff2e">'+esc(p.cs)+'</span> &middot; ':'')+(p.ph?esc(p.ph)+' &middot; ':'')+(p.lu?'login: '+esc(p.e):'no login')+(us.length?' &middot; on '+esc(us.map(function(x){return x.name;}).join(', ')):'');
-    return '<div class="pcard" data-p="'+esc(p.id)+'"><div class="urow"><div class="uico">&#128100;</div><div><div class="unm">'+esc(p.n)+(p.rk?' <span class="pchip">'+esc(p.rk)+'</span>':'')+'</div><div class="usub">'+sub+'</div></div>'+(us.length?'<span class="ust st-available">ON UNIT</span>':'')+'</div>'+(roles?'<div class="uchips">'+roles+'</div>':'')+'</div>';
+    return '<div class="pcard" data-p="'+esc(p.id)+'"><div class="urow"><div class="uico">&#128100;</div><div><div class="unm">'+esc(p.n)+(p.rk?' <span class="pchip">'+esc(p.rk)+'</span>':'')+'</div><div class="usub">'+sub+'</div></div>'+(us.length?'<span class="ust st-available">ON UNIT</span>':'')+'</div>'+(roles?'<div class="uchips">'+roles+'</div>':'')+'<div style="margin-top:8px"><button class="sbtn" data-opid="'+esc(p.id)+'" style="padding:6px 12px;font-size:12px">Open ID</button></div></div>';
   }).join('')||'<div class="empty">No personnel yet. Add people here, then assign up to 2 to each unit from the unit menu.</div>';
 }
 $('plist').onclick=function(e){
+  var ob=e.target.closest('[data-opid]');
+  if(ob){var p2=(ST.personnel||[]).filter(function(x){return x.id===ob.getAttribute('data-opid');})[0];if(p2)openIdPop(p2.id);return;}
   var row=e.target.closest('.pcard');if(!row)return;
   var p=(ST.personnel||[]).filter(function(x){return x.id===row.getAttribute('data-p');})[0];
   if(p)openPmenu(p,row);
@@ -1349,15 +1357,9 @@ function renderMyId(){
   var ix=nm.indexOf(' | ');if(!rk&&ix>0&&ix<=40){rk=nm.slice(0,ix);nm=nm.slice(ix+3);}
   var chips=roles.map(function(r){return '<span class="pchip">'+esc(r)+'</span>';}).join('');
   var photo=ph?'<img class="idcph" src="'+ph+'" alt="ID photo">':'<div class="idcph idcph0">'+esc((nm||'A').charAt(0).toUpperCase())+'</div>';
-  box.innerHTML='<div class="idcard'+(fr?' idcfr':'')+'">'
-    +'<div class="idctop"><span>'+esc(agn.toUpperCase())+'</span>'+(fr?'<span class="idfr">FIRST RESPONDER</span>':'')+'</div>'
-    +'<div class="idcbody">'+photo+'<div class="idcinfo"><div class="idcname">'+esc(nm)+(rk?' <span class="pchip">'+esc(rk)+'</span>':'')+'</div>'
-    +((p&&p.ti)?'<div class="idcti">'+esc(p.ti)+'</div>':'')
-    +((p&&p.cs)?'<div class="idcbadge">OPERATOR ID <b>'+esc(p.cs)+'</b></div>':'')
-    +(chips?'<div class="uchips" style="margin-top:8px">'+chips+'</div>':'')
-    +'</div></div>'
-    +'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="sbtn" id="phbtn">'+(ph?'Change photo':'Add photo')+'</button>'+(ph?'<button class="sbtn rd" id="phrm">Remove</button>':'')+'</div>'
-    +'<div class="gerr" id="pherr"></div></div>';
+  box.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="sbtn" id="openidbtn" style="padding:10px 18px;font-size:14px">Open ID</button><button class="sbtn" id="phbtn">'+(ph?'Change photo':'Add photo')+'</button>'+(ph?'<button class="sbtn rd" id="phrm">Remove</button>':'')+'</div>'
+    +'<div class="gerr" id="pherr"></div>';
+  $('openidbtn').onclick=function(){openIdPop(p?p.id:'');};
   $('phbtn').onclick=function(){$('myidfile').click();};
   var rm=$('phrm');if(rm)rm.onclick=function(){api('/api/cad/photo',{photo:''}).then(function(j){if(j&&j.ok)applyPhoto('');else $('pherr').textContent=(j&&j.error)||'Could not remove the photo';});};
 }
@@ -1374,6 +1376,41 @@ $('myidfile').onchange=function(){
   img.onerror=function(){if(err)err.textContent='Could not read that image';};
   img.src=URL.createObjectURL(f);
 };
+function openIdPop(pid){
+  var pop=$('idpop');if(!pop)return;
+  pop.style.display='flex';pop.onclick=function(ev){if(ev.target===pop)closeIdPop();};
+  var b=$('idpopbody');
+  var errCard=function(msg){b.innerHTML='<div class="idcard" style="width:min(360px,94vw)"><div class="idcbody"><div class="idcinfo"><div class="idcname">'+esc(msg)+'</div></div></div></div><div style="text-align:center;margin-top:10px"><button class="sbtn" id="idclose">Close</button></div>';$('idclose').onclick=closeIdPop;};
+  if(!pid){errCard("You're not on the roster yet, so there's no badge to open.");return;}
+  b.innerHTML='<div class="idcard idcfr" style="width:min(360px,94vw)"><div class="idctop"><span>'+esc(((ME&&ME.agencyName)||'BADGE').toUpperCase())+'</span><span class="idfr">FIRST RESPONDER</span></div><div class="idcbody"><div class="idcph idcph0">&hellip;</div><div class="idcinfo"><div class="idcname">Loading badge&hellip;</div></div></div></div><div style="text-align:center;margin-top:10px"><button class="sbtn" id="idclose">Close</button></div>';
+  $('idclose').onclick=closeIdPop;
+  api('/api/cad/badge?a='+encodeURIComponent((ME&&ME.agency)||'')+'&i='+encodeURIComponent(pid)).then(function(j){
+    if(!j||j.error){errCard((j&&j.error)||'Badge not found');return;}
+    var bn=j.n||'',brk=j.rk||'';var bix=bn.indexOf(' | ');if(!brk&&bix>0&&bix<=40){brk=bn.slice(0,bix);bn=bn.slice(bix+3);}
+    var photo=j.phot?'<img class="idcph" src="'+j.phot+'" alt="Badge photo">':'<div class="idcph idcph0">'+esc((bn||'A').charAt(0).toUpperCase())+'</div>';
+    var url=location.origin+'/badge.html?a='+encodeURIComponent((ME&&ME.agency)||'')+'&i='+encodeURIComponent(pid);
+    var qrhtml='';
+    try{var q2=qrcode(0,'M');q2.addData(url);q2.make();qrhtml='<img src="'+q2.createDataURL(6,2)+'" alt="Badge QR code" style="width:128px;height:128px;image-rendering:pixelated;background:#fff;border-radius:10px;padding:8px">';}catch(e2){}
+    var dc=[j.dph,j.dem].filter(Boolean).join(' \u00b7 ');
+    var ec=[j.ph,j.e].filter(Boolean).join(' \u00b7 ');
+    b.innerHTML='<div class="idcard idcfr" style="width:min(360px,94vw)">'
+      +'<div class="idctop"><span>'+esc(((j.agn||'')||'BADGE').toUpperCase())+'</span><span class="idfr">FIRST RESPONDER</span></div>'
+      +'<div class="idcbody">'+photo+'<div class="idcinfo"><div class="idcname">'+esc(bn)+(brk?' <span class="pchip">'+esc(brk)+'</span>':'')+'</div>'
+      +(j.ti?'<div class="idcti">'+esc(j.ti)+'</div>':'')
+      +(j.bg?'<div class="idcbadge">BADGE <b>'+esc(j.bg)+'</b></div>':'')
+      +(j.cs?'<div style="font-size:11px;color:#9fb0c0;margin-top:4px">CALLSIGN '+esc(j.cs)+'</div>':'')
+      +'</div></div>'
+      +'<div style="margin-top:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center">'
+      +(qrhtml?'<div style="text-align:center">'+qrhtml+'<div class="sub" style="font-size:10px;margin-top:4px">SCAN TO VERIFY</div></div>':'')
+      +'<div style="flex:1;min-width:150px;text-align:left">'
+      +(dc?'<div class="sub" style="font-size:10px">DISPATCH</div><div style="font-size:12.5px;line-height:1.5">'+esc(dc)+'</div>':'')
+      +(ec?'<div class="sub" style="font-size:10px;margin-top:8px">CONTACT</div><div style="font-size:12.5px;line-height:1.5">'+esc(ec)+'</div>':'')
+      +'</div></div></div>'
+      +'<div style="text-align:center;margin-top:10px"><button class="sbtn" id="idclose">Close</button></div>';
+    $('idclose').onclick=closeIdPop;
+  }).catch(function(){closeIdPop();toast('Could not load the badge');});
+}
+function closeIdPop(){var pop=$('idpop');if(pop)pop.style.display='none';}
 $('pclose').onclick=function(){setView('calls');};
 $('pnPhotBtn').onclick=function(){if(PMODE!=='edit'||!PP)return;$('pnPhotFile').click();};
 $('pnPhotFile').onchange=function(){

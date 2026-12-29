@@ -1044,7 +1044,7 @@ $('gtabIn').onclick=function(){$('gtabIn').classList.add('on');$('gtabUp').class
 $('gtabUp').onclick=function(){$('gtabUp').classList.add('on');$('gtabIn').classList.remove('on');$('fUp').style.display='';$('fIn').style.display='none';};
 $('fIn').onsubmit=function(e){e.preventDefault();$('inErr').textContent='';api('/api/cad/login',{email:$('inEmail').value,password:$('inPw').value}).then(function(j){if(j.ok){after(j);}else{$('inErr').textContent=j.error||'Sign-in failed';}});};
 $('fUp').onsubmit=function(e){e.preventDefault();$('upErr').textContent='';api('/api/cad/signup',{agency:$('upAg').value,atype:$('upType').value,name:$('upName').value,email:$('upEmail').value,password:$('upPw').value}).then(function(j){if(j.ok){after(j);}else{$('upErr').textContent=j.error||'Could not create the agency';}});};
-function after(j){TOK=j.token;localStorage.setItem('cad_tok',TOK);localStorage.setItem('cad_me',JSON.stringify({name:j.name,email:j.email,roles:j.roles||[],agency:j.agency,agencyName:j.agencyName||'',ph:j.ph||''}));ME=JSON.parse(localStorage.getItem('cad_me'));enter();}
+function after(j){TOK=j.token;localStorage.setItem('cad_tok',TOK);localStorage.setItem('cad_me',JSON.stringify({name:j.name,email:j.email,roles:j.roles||[],agency:j.agency,agencyName:j.agencyName||'',phot:j.phot||''}));ME=JSON.parse(localStorage.getItem('cad_me'));enter();}
 function enter(){
   if(!ME)return;
   var r=ME.roles||[];
@@ -1136,7 +1136,7 @@ var ab3=$('agsetBtn');if(ab3)ab3.onclick=openAgset;
 function load(){msgPoll();api('/api/cad/state').then(function(j){
   if(!j.ok){if(j._s===401)signOut();return;}
   ME=Object.assign({},j.me||{},ME?{name:ME.name,email:ME.email}:{});
-  if(j.me&&j.me.name){ME.name=j.me.name;ME.roles=j.me.roles;ME.agency=j.me.agency;$('agn').textContent=$('agn').textContent||j.me.agency;}if(j.me){if(j.me.ph!==undefined)ME.ph=j.me.ph;try{localStorage.setItem('cad_me',JSON.stringify(ME));}catch(e){}}renderAv();
+  if(j.me&&j.me.name){ME.name=j.me.name;ME.roles=j.me.roles;ME.agency=j.me.agency;$('agn').textContent=$('agn').textContent||j.me.agency;}if(j.me){if(j.me.phot!==undefined)ME.phot=j.me.phot;try{localStorage.setItem('cad_me',JSON.stringify(ME));}catch(e){}}renderAv();
   var prev=LASTCALLS;LASTCALLS={};
   ST=j.state;
   AGSET=ST.agset||null;SHMODE=j.sh||'full';AGTYPE=j.agencyType||'';SHFEED=j.shfeed||[];SHREQS=j.shreqs;SHREQST=j.shmine||null;
@@ -1327,13 +1327,13 @@ $('plist').onclick=function(e){
 $('pnewbtn').onclick=function(){openPmodal(null);};
 /* my ID card: only your own card, opened from the account button */
 function myPerson(){try{return ((ST&&ST.personnel)||[]).filter(function(p){return p&&p.e===(ME&&ME.email);})[0]||null;}catch(e){return null;}}
-function renderAv(){var av=$('av');if(!av||!ME)return;var pp=myPerson();var ph=(ME&&ME.ph)||'';if(!ph&&pp)ph=pp.ph||'';if(ph){av.style.backgroundImage='url("'+ph+'")';av.style.backgroundSize='cover';av.style.backgroundPosition='center';av.textContent='';}else{av.style.backgroundImage='';av.textContent=(ME.name||'A').charAt(0).toUpperCase();}}
+function renderAv(){var av=$('av');if(!av||!ME)return;var pp=myPerson();var ph=(ME&&ME.phot)||'';if(!ph&&pp)ph=pp.ph||'';if(ph){av.style.backgroundImage='url("'+ph+'")';av.style.backgroundSize='cover';av.style.backgroundPosition='center';av.textContent='';}else{av.style.backgroundImage='';av.textContent=(ME.name||'A').charAt(0).toUpperCase();}}
 function renderMyId(){
   var box=$('myidbox');if(!box||!ME)return;
   var p=myPerson();
   var agn=(ME.agencyName||ME.agency||'Axx Public Operations Center');
   var roles=(ME.roles||[]);var fr=roles.indexOf('responder')>=0||roles.indexOf('dispatch')>=0;
-  var ph=(ME.ph||'')||((p&&p.ph)||'');
+  var ph=(ME.phot||'')||((p&&p.phot)||'');
   var nm=(p&&p.n)||ME.name||'';var rk=(p&&p.rk)||'';
   var ix=nm.indexOf(' | ');if(!rk&&ix>0&&ix<=40){rk=nm.slice(0,ix);nm=nm.slice(ix+3);}
   var chips=roles.map(function(r){return '<span class="pchip">'+esc(r)+'</span>';}).join('');

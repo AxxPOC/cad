@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060606">
+<title>ID verify · AxxPOC</title>
+<style>
+:root{--bg:#060606;--panel:#0c0c0c;--card:#121212;--line:#262626;--acc:#b6ff2e;--txt:#eaf2dc;--mut:#93a184}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 16px}
+.wrap{width:100%;max-width:420px}
+.brand{font-size:11px;letter-spacing:1.4px;font-weight:800;color:var(--mut);text-align:center;margin-bottom:14px}
+.idcard{background:linear-gradient(160deg,#10161d,#0b0f14 60%);border:1px solid #2a333c;border-radius:16px;padding:16px}
+.idcard.fr{border-color:rgba(182,255,46,.45)}
+.idctop{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.2px;font-weight:800;color:var(--mut);margin-bottom:12px;flex-wrap:wrap}
+.idfr{margin-left:auto;background:rgba(182,255,46,.14);color:var(--acc);border:1px solid rgba(182,255,46,.4);padding:3px 8px;border-radius:999px;letter-spacing:.8px;flex:none}
+.idcbody{display:flex;gap:14px;align-items:flex-start}
+.idcinfo{min-width:0;flex:1}
+.idcname{font-size:20px;font-weight:800;line-height:1.25}
+.chip{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3);vertical-align:2px}
+.idcti{font-size:13px;color:var(--mut);margin-top:4px}
+.idcbadge{font-size:12px;color:var(--mut);margin-top:8px;letter-spacing:.6px}
+.idcbadge b{color:var(--acc);font-family:ui-monospace,Menlo,monospace;font-size:15px}
+.idcroles{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.idcroles span{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
+.idcfoot{margin-top:12px;border-top:1px solid #232a31;padding-top:10px;font-size:11.5px;color:var(--mut)}
+.idcfoot b{color:var(--txt)}
+.foot{font-size:10.5px;color:var(--mut);text-align:center;margin-top:14px;letter-spacing:.4px}
+.err{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mut);font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand" id="brand">ID VERIFICATION</div>
+  <div id="msg" class="err">Loading ID card&#8230;</div>
+  <div id="card" class="idcard" hidden></div>
+  <div class="foot" id="foot" hidden>Scan the QR code on any AxxPOC operator ID to verify it here. This verification page is run by Axx Public Operations Center.</div>
+</div>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
+var q=new URLSearchParams(location.search);
+var ag=(q.get('a')||'').trim(),pid=(q.get('i')||'').trim();
+function fail(m){var e=document.getElementById('msg');e.hidden=false;e.textContent=m;}
+if(!ag||!pid){fail('This link is missing its card reference.');}
+else{
+fetch(API+'/api/cad/idpub?a='+encodeURIComponent(ag)+'&i='+encodeURIComponent(pid)).then(function(r){return r.json();}).then(function(j){
+  if(!j||!j.ok){fail((j&&j.error)||'No matching ID card.');return;}
+  var c=j.card||{};var nm=c.n||'',rk=c.rk||'';var ix=nm.indexOf(' | ');if(!rk&&ix>0&&ix<=40){rk=nm.slice(0,ix);nm=nm.slice(ix+3);}
+  var roles=c.roles||[];var chips=roles.map(function(r){return '<span>'+esc(r)+'</span>';}).join('');
+  var an=(c.agencyName||'').toUpperCase();
+  document.getElementById('brand').textContent=an||'ID VERIFICATION';
+  var h='<div class="idctop"><span>'+esc(an)+'</span>'+(c.fr?'<span class="idfr">FIRST RESPONDER</span>':'')+'</div>'
+    +'<div class="idcbody"><div class="idcinfo"><div class="idcname">'+esc(nm)+(rk?' <span class="chip">'+esc(rk)+'</span>':'')+'</div>'
+    +(c.ti?'<div class="idcti">'+esc(c.ti)+'</div>':'')
+    +(c.cs?'<div class="idcbadge">OPERATOR ID <b>'+esc(c.cs)+'</b></div>':'')
+    +(chips?'<div class="idcroles">'+chips+'</div>':'')
+    +'</div></div>'
+    +'<div class="idcfoot">Verified live from dispatch records on <b>'+esc(new Date().toLocaleString())+'</b>. This person is on the active roster of '+esc(c.agencyName||c.agency)+'.</div>';
+  var card=document.getElementById('card');card.innerHTML=h;card.className='idcard'+(c.fr?' fr':'');card.hidden=false;
+  document.getElementById('msg').hidden=true;
+  document.getElementById('foot').hidden=false;
+}).catch(function(){fail('Could not reach the verification service. Try again in a moment.');});
+}
+</script>
+</body>
+</html>

@@ -94,6 +94,7 @@ body[data-v="personnel"] #left,body[data-v="personnel"] #mid,body[data-v="person
 body[data-v="agencies"] #left,body[data-v="agencies"] #mid,body[data-v="agencies"] #right{display:none!important}
 body[data-v="integrations"] #left,body[data-v="integrations"] #mid,body[data-v="integrations"] #right{display:none!important}
 body[data-v="records"] #left,body[data-v="records"] #mid{display:none!important}
+body[data-v="ids"] #left,body[data-v="ids"] #mid,body[data-v="ids"] #right{display:none!important}
 body[data-v="archive"] #left,body[data-v="archive"] #mid{display:none!important}
 body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 #pview,#cview,#agview{width:100%}
@@ -174,7 +175,27 @@ $('sirenBtn').onclick=function(){sirenToggle();};
 document.addEventListener('visibilitychange',function(){if(document.hidden)sirenStop();});
 
 /* personnel */
-#pview,#agview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
+#pview,#agview,#idview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
+
+/* operator ID cards */
+.idcardw{max-width:560px;margin:0 auto 14px}
+.idcard{background:linear-gradient(160deg,#10161d,#0b0f14 60%);border:1px solid #2a333c;border-radius:16px;padding:14px 14px 12px;position:relative}
+.idcard.idcfr{border-color:rgba(182,255,46,.45)}
+.idctop{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.2px;font-weight:800;color:var(--mut);margin-bottom:10px}
+.idfr{margin-left:auto;background:rgba(182,255,46,.14);color:var(--acc);border:1px solid rgba(182,255,46,.4);padding:3px 8px;border-radius:999px;letter-spacing:.8px;flex:none}
+.idcbody{display:flex;gap:12px;align-items:flex-start}
+.idcinfo{min-width:0;flex:1}
+.idcname{font-size:18px;font-weight:800;line-height:1.25}
+.idcti{font-size:12.5px;color:var(--mut);margin-top:3px}
+.idcbadge{font-size:12px;color:var(--mut);margin-top:6px;letter-spacing:.6px}
+.idcbadge b{color:var(--acc);font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.idcqr{flex:none;width:96px;height:96px;background:#fff;border-radius:10px;padding:6px}
+.idcqr svg{display:block;width:84px;height:84px}
+.idcfoot{display:flex;align-items:center;gap:8px;margin-top:10px;border-top:1px solid #232a31;padding-top:10px;flex-wrap:wrap}
+.idclink{font-size:10.5px;color:var(--mut);font-family:ui-monospace,Menlo,monospace;flex:1;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idcfoot .sbtn{flex:none;padding:7px 12px}
+@media(max-width:460px){.idcbody{flex-direction:column-reverse}.idcqr{align-self:flex-end;width:84px;height:84px}.idcqr svg{width:72px;height:72px}}
+
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:9px;cursor:pointer}
 .pcard:active{background:var(--card2)}
 .pchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:#4aa3ff;border:1px solid rgba(74,163,255,.3)}
@@ -450,14 +471,14 @@ body.sland #sightright{grid-column:2;grid-row:1/3;overflow:auto}
 @media (orientation:landscape) and (max-height:520px){
 #hdr{height:46px}
 #main{top:46px}
-#cview,#pview,#agview{top:calc(46px + env(safe-area-inset-top))}
+#cview,#pview,#agview,#idview{top:calc(46px + env(safe-area-inset-top))}
 .mtabs{top:46px;height:42px}
 .mtabs button{font-size:12px}
 #rview{top:46px}
 }
 body.sland #hdr{height:46px}
 body.sland #main{top:46px}
-body.sland #cview,body.sland #pview,body.sland #agview{top:calc(46px + env(safe-area-inset-top))}
+body.sland #cview,body.sland #pview,body.sland #agview,body.sland #idview{top:calc(46px + env(safe-area-inset-top))}
 body.sland .mtabs{top:46px;height:42px}
 body.sland .mtabs button{font-size:12px}
 body.sland #rview{top:46px}
@@ -535,6 +556,7 @@ body.sland #rview{top:46px}
   <button data-v="map">Map</button>
   <button data-v="units">Units</button>
   <button data-v="personnel">Personnel</button>
+  <button data-v="ids">IDs</button>
   <button data-v="chat">Chat <span id="chatbadge" class="cbadge" hidden></span></button>
   <button data-v="archive">Archive</button>
   <button data-v="integrations">Integrations</button>
@@ -609,6 +631,12 @@ body.sland #rview{top:46px}
 <section id="pview" hidden>
     <div class="phead" style="padding:4px 2px 10px"><h3>PERSONNEL</h3><div class="cnt" id="pcnt"></div><button class="popbtn" data-pop="people" title="Pop out personnel">&#10697;</button><button class="addlink" id="pnewbtn">+ Add person</button><button class="icobtn" id="pclose" style="width:32px;height:32px">&#10005;</button></div>
     <div id="plist"></div>
+  </section>
+
+<section id="idview" hidden>
+  <div class="phead" style="padding:4px 2px 10px"><h3>OPERATOR IDS</h3><span id="idcnt" style="font-size:11px;color:var(--mut);font-weight:700"></span><button class="addlink" id="idnewbtn" title="Add a person in Personnel">+ Add person</button><button class="icobtn" id="idclose" style="width:32px;height:32px">&#10005;</button></div>
+  <div class="mut" style="font-size:11.5px;margin:0 2px 12px">Every person on the roster gets a digital ID with a QR code. Scan the QR or share the link to verify the card at cad.axxpoc.com/id.html.</div>
+  <div id="idlist"></div>
   </section>
 
 <section id="agview" hidden>
@@ -718,6 +746,7 @@ body.sland #rview{top:46px}
   <button class="ditem donly" data-go="map"><span>&#128506;</span>Map</button>
   <button class="ditem donly" data-go="units"><span>&#128663;</span>Units</button>
   <button class="ditem donly" data-go="personnel"><span>&#128101;</span>Personnel</button>
+  <button class="ditem donly" data-go="ids"><span>&#129706;</span>Operator IDs</button>
   <button class="ditem donly" data-go="agencies"><span>&#127970;</span>Agencies</button>
   <button class="ditem donly" data-go="integrations"><span>&#128268;</span>Integrations</button>
   <button class="ditem donly" data-go="archive"><span>&#128193;</span>Archive</button>
@@ -982,6 +1011,7 @@ body.sland #rview{top:46px}
   <audio id="sndU" src="sounds/updated.mp3" preload="auto"></audio>
   <audio id="sndM" src="sounds/msg.mp3" preload="auto"></audio>
   <audio id="sndR" src="sounds/ring.m4a" preload="auto"></audio>
+<script src="qr.js"></script>
 <script>
 var API='https://axx-express-pay.jacobuslucasbrandt.workers.dev';
 try{var H=location.hash||'';var qt=null;try{qt=new URLSearchParams(location.search).get('tok');}catch(e){}var tokraw=(H.indexOf('#tok=')===0)?decodeURIComponent(H.slice(5)):(qt?decodeURIComponent(qt):null);if(tokraw){var hp=tokraw.split('|');localStorage.setItem('cad_tok',hp[0]||'');var hag=(hp[4]||'').split('&')[0];localStorage.setItem('cad_me',JSON.stringify({name:hp[1]||'',email:hp[2]||'',roles:(hp[3]||'').split(',').filter(Boolean),agency:hag,agencyName:hag}));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
@@ -1126,7 +1156,7 @@ function load(){msgPoll();api('/api/cad/state').then(function(j){
   if(!RSYNC){RSYNC=true;initRole();}
   if(ROLE==='respond'&&document.body.getAttribute('data-v')==='respond')renderRespond();
 });}
-function render(){if(!ST)return;renderUnits();renderCalls();renderPeople();renderArch();if(CVID&&!$('cview').hidden){var cc=(ST.calls||[]).filter(function(x){return x.id===CVID;})[0];if(cc){var fp=callFp(cc),fa=(cc.assigned||[]).join(',');var changed=fp!==CVFP;if(CVFP&&changed){if(fa!==CVFA&&CVFA!==undefined){if(!(SNDSELF[CVID]&&Date.now()-SNDSELF[CVID]<8000))playSnd('sndA');}else playSnd('sndU');}CVFP=fp;CVFA=fa;if(changed)renderCallScreen();}else renderCallScreen();}}
+function render(){if(!ST)return;renderUnits();renderCalls();renderPeople();renderIds();renderArch();if(CVID&&!$('cview').hidden){var cc=(ST.calls||[]).filter(function(x){return x.id===CVID;})[0];if(cc){var fp=callFp(cc),fa=(cc.assigned||[]).join(',');var changed=fp!==CVFP;if(CVFP&&changed){if(fa!==CVFA&&CVFA!==undefined){if(!(SNDSELF[CVID]&&Date.now()-SNDSELF[CVID]<8000))playSnd('sndA');}else playSnd('sndU');}CVFP=fp;CVFA=fa;if(changed)renderCallScreen();}else renderCallScreen();}}
 
 /* public map reports */
 function renderBlips(){
@@ -1300,6 +1330,34 @@ $('plist').onclick=function(e){
   if(p)openPmenu(p,row);
 };
 $('pnewbtn').onclick=function(){openPmodal(null);};
+function renderIds(){
+  if(!ST)return;
+  var iv=$('idview');if(!iv||iv.hidden)return;
+  var ps=ST.personnel||[];
+  var agn=((ME&&ME.agencyName)||'Axx Public Operations Center');
+  $('idcnt').textContent=ps.length+' cards';
+  var out='';
+  ps.forEach(function(p){
+    var nm=p.n||'',rk=p.rk||'';var ix=nm.indexOf(' | ');if(!rk&&ix>0&&ix<=40){rk=nm.slice(0,ix);nm=nm.slice(ix+3);}
+    var roles=p.roles||[];var fr=roles.indexOf('responder')>=0||roles.indexOf('dispatch')>=0;
+    var link=location.origin+'/id.html?a='+encodeURIComponent(ME.agency||'')+'&i='+encodeURIComponent(p.id);
+    var chips=roles.map(function(r){return '<span class="pchip">'+esc(r)+'</span>';}).join('');
+    var qr='';try{var q=qrcode(0,'M');q.addData(link);q.make();qr=q.createSvgTag({cellSize:3,margin:0,scannable:true});}catch(e2){qr='';}
+    out+='<div class="idcardw"><div class="idcard'+(fr?' idcfr':'')+'">'
+      +'<div class="idctop"><span>'+esc(agn.toUpperCase())+'</span>'+(fr?'<span class="idfr">FIRST RESPONDER</span>':'')+'</div>'
+      +'<div class="idcbody"><div class="idcinfo"><div class="idcname">'+esc(nm)+(rk?' <span class="pchip">'+esc(rk)+'</span>':'')+'</div>'
+      +(p.ti?'<div class="idcti">'+esc(p.ti)+'</div>':'')
+      +(p.cs?'<div class="idcbadge">OPERATOR ID <b>'+esc(p.cs)+'</b></div>':'')
+      +(chips?'<div class="uchips" style="margin-top:8px">'+chips+'</div>':'')
+      +'</div><div class="idcqr">'+qr+'</div></div>'
+      +'<div class="idcfoot"><span class="idclink">'+esc(link)+'</span><button class="sbtn" data-copy="'+esc(link)+'">Copy link</button><a class="sbtn grn" href="'+esc(link)+'" target="_blank" rel="noopener">Open</a></div>'
+      +'</div></div>';
+  });
+  $('idlist').innerHTML=out||'<div class="empty">No people yet. Add people in Personnel and their ID cards show up here.</div>';
+}
+$('idlist').addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;var t=b.getAttribute('data-copy');var done=function(){toast('Link copied');};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){});}else{try{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}catch(e3){}}});
+$('idclose').onclick=function(){setView('calls');};
+$('idnewbtn').onclick=function(){setView('personnel');};
 $('pclose').onclick=function(){setView('calls');};
 function openPmenu(p,row){
   closeMenus();
@@ -1703,7 +1761,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='records')recStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');$('idview').hidden=(v!=='ids');if(v==='personnel')renderPeople();if(v==='ids')renderIds();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='records')recStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */

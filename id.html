@@ -50,6 +50,7 @@ fetch(API+'/api/cad/idpub?a='+encodeURIComponent(ag)+'&i='+encodeURIComponent(pi
   var c=j.card||{};var nm=c.n||'',rk=c.rk||'';var ix=nm.indexOf(' | ');if(!rk&&ix>0&&ix<=40){rk=nm.slice(0,ix);nm=nm.slice(ix+3);}
   var roles=c.roles||[];var chips=roles.map(function(r){return '<span>'+esc(r)+'</span>';}).join('');
   var an=(c.agencyName||'').toUpperCase();
+  if(!an)an=String(c.agency||'').replace(/-/g,' ').trim().toUpperCase()||'ID VERIFICATION';
   document.getElementById('brand').textContent=an||'ID VERIFICATION';
   var h='<div class="idctop"><span>'+esc(an)+'</span>'+(c.fr?'<span class="idfr">FIRST RESPONDER</span>':'')+'</div>'
     +'<div class="idcbody"><div class="idcinfo"><div class="idcname">'+esc(nm)+(rk?' <span class="chip">'+esc(rk)+'</span>':'')+'</div>'
@@ -57,7 +58,7 @@ fetch(API+'/api/cad/idpub?a='+encodeURIComponent(ag)+'&i='+encodeURIComponent(pi
     +(c.cs?'<div class="idcbadge">OPERATOR ID <b>'+esc(c.cs)+'</b></div>':'')
     +(chips?'<div class="idcroles">'+chips+'</div>':'')
     +'</div></div>'
-    +'<div class="idcfoot">Verified live from dispatch records on <b>'+esc(new Date().toLocaleString())+'</b>. This person is on the active roster of '+esc(c.agencyName||c.agency)+'.</div>';
+    +'<div class="idcfoot">Verified live from dispatch records on <b>'+esc(new Date().toLocaleString())+'</b>. This person is on the active roster of '+esc((c.agencyName||c.agency||'').replace(/-/g,' '))+'.</div>';
   var card=document.getElementById('card');card.innerHTML=h;card.className='idcard'+(c.fr?' fr':'');card.hidden=false;
   document.getElementById('msg').hidden=true;
   document.getElementById('foot').hidden=false;

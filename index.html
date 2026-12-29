@@ -553,7 +553,7 @@ body.sland #rview{top:46px}
     <div id="archwrap"><div class="phead"><h3>CALL ARCHIVE</h3><div class="cnt" id="acnt"></div></div><div style="padding:0 12px 8px"><input id="archq" placeholder="Search closed calls: id, address, name, notes, incident #" style="width:100%"></div><div id="archlist"></div></div>
   <div id="invwrap"><div class="phead"><h3>INVESTIGATE</h3><div class="cnt" id="invcnt"></div></div><div id="invdetail" style="display:none;padding:0 12px 8px"></div><div id="invlistwrap" style="padding:0 12px 8px"><input id="invq" placeholder="Search cases: id, number, address, notes" style="width:100%"><div id="invlist" style="margin-top:8px"></div></div></div>  <div id="anwrap"><div class="phead"><h3>ANALYTICS</h3><div class="cnt" id="ancnt"></div></div><div id="anbody" style="padding:0 12px 12px"></div></div>
   <div id="cmwrap"><div class="phead"><h3>COMMUNITY</h3><div class="cnt" id="cmcnt"></div></div><div id="cmbody" style="padding:0 12px 12px"></div></div>
-  <div id="recwrap"><div class="phead"><h3>RECORDS REQUESTS</h3><div class="cnt" id="reccnt"></div></div><div id="recbody" style="padding:0 12px 12px"></div></div>
+  <div id="recwrap"><div class="phead"><h3>RECORDS REQUESTS</h3><div class="cnt" id="reccnt"></div></div><div id="recmail" style="padding:0 12px"></div><div id="recbody" style="padding:0 12px 12px"></div></div>
     <div id="chatwrap">
       <div class="phead"><h3>VISITOR CHAT</h3><div class="cnt" id="chatcnt"></div><button id="chatclrall" class="chatback" type="button" style="font-size:12px;margin-left:8px">Clear all</button></div>
       <div id="chatbody">
@@ -3044,7 +3044,7 @@ function recRender(){
   var cnt=$('reccnt'),body=$('recbody');if(!cnt||!body)return;
   var pend=0;RECL.forEach(function(r){if(r.status==='pending')pend++;});
   cnt.textContent=RECL.length+' requests · '+pend+' pending';
-  var h='<div style="display:flex;gap:8px;margin:10px 0"><button class="abtn" onclick="recLoad()">Refresh</button></div><div id="recmail"></div>';
+  var h='<div style="display:flex;gap:8px;margin:10px 0"><button class="abtn" onclick="recLoad()">Refresh</button></div>';
   if(!RECL.length){h+='<div style="color:var(--mut);text-align:center;padding:30px 10px;font-size:13px">No records requests yet. The public form is at axxpoc.com/records.html.</div>';body.innerHTML=h;return;}
   RECL.forEach(function(r){
     var chip=r.status==='pending'?'background:var(--org);color:#060606':(r.status==='approved'?'background:rgba(182,255,46,.14);color:var(--acc)':'background:var(--gra);color:#060606');

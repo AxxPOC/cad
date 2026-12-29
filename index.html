@@ -3038,13 +3038,13 @@ function cmGo(id,act){
   }).catch(function(){toast('Failed');});
 }
 var RECL=[],RECBUSY=false;
-function recStart(){if(!RECBUSY)recLoad();}
+function recStart(){if(!RECBUSY)recLoad();recMailLoad();}
 function recLoad(){if(RECBUSY)return;RECBUSY=true;var cnt=$('reccnt');if(cnt)cnt.textContent='loading…';api('/api/cad/records').then(function(j){RECBUSY=false;if(j&&j.ok){RECL=j.requests||[];recRender();}else{if(cnt)cnt.textContent=(j&&j.error)||'unavailable';$('recbody').innerHTML='<div style="color:var(--mut);text-align:center;padding:30px 10px;font-size:13px">'+esc((j&&j.error)||'Records requests unavailable')+'</div>';}}).catch(function(){RECBUSY=false;if(cnt)cnt.textContent='unavailable';});}
 function recRender(){
   var cnt=$('reccnt'),body=$('recbody');if(!cnt||!body)return;
   var pend=0;RECL.forEach(function(r){if(r.status==='pending')pend++;});
   cnt.textContent=RECL.length+' requests · '+pend+' pending';
-  var h='<div style="display:flex;gap:8px;margin:10px 0"><button class="abtn" onclick="recLoad()">Refresh</button></div>';
+  var h='<div style="display:flex;gap:8px;margin:10px 0"><button class="abtn" onclick="recLoad()">Refresh</button></div><div id="recmail"></div>';
   if(!RECL.length){h+='<div style="color:var(--mut);text-align:center;padding:30px 10px;font-size:13px">No records requests yet. The public form is at axxpoc.com/records.html.</div>';body.innerHTML=h;return;}
   RECL.forEach(function(r){
     var chip=r.status==='pending'?'background:var(--org);color:#060606':(r.status==='approved'?'background:rgba(182,255,46,.14);color:var(--acc)':'background:var(--gra);color:#060606');
@@ -3065,8 +3065,12 @@ function recRender(){
     if(ct.length)h+='<div style="font-size:12px;color:var(--mut);margin-top:5px">'+ct.join(' · ')+'</div>';
     if(r.addr)h+='<div style="font-size:12px;color:var(--mut);margin-top:3px">'+esc(r.addr)+', '+esc(r.city||'')+' '+esc(r.state||'')+' '+esc(r.zip||'')+'</div>';
     if(r.delivery)h+='<div style="font-size:12px;color:var(--mut);margin-top:3px">Delivery preference: '+esc(r.delivery)+'</div>';
-    if(r.status==='pending')h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="recnote-'+r.id+'" placeholder="Note (optional)" maxlength="200" style="flex:1;min-width:140px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:7px 9px;font-size:12.5px"><button class="abtn grn" onclick="recGo(\''+r.id+'\',\'approved\')">Approve</button><button class="abtn" onclick="recGo(\''+r.id+'\',\'denied\')">Deny</button></div>';
-    else h+='<div style="font-size:12px;color:var(--mut);margin-top:6px">Decided by '+esc(r.by||'—')+(r.note?' · Note: '+esc(r.note):'')+'</div>';
+    if(r.status==='pending')h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="recnote-'+r.id+'" placeholder="Note (optional)" maxlength="200" style="flex:1;min-width:140px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:7px 9px;font-size:12.5px"><button class="abtn grn" onclick="recApprove(\''+r.id+'\')">Approve</button><button class="abtn" onclick="recGo(\''+r.id+'\',\'denied\')">Deny</button></div><div id="recpick-'+r.id+'"></div>';
+    else{h+='<div style="font-size:12px;color:var(--mut);margin-top:6px">Decided by '+esc(r.by||'—')+(r.note?' · Note: '+esc(r.note):'')+'</div>';var ex='';
+if(r.pdfCall)ex+='<a class="abtn" style="text-decoration:none;font-size:11.5px;padding:4px 9px" href="'+esc(API+'/api/cad/records/pdf?id='+r.id+'&callId='+r.pdfCall+'&token='+TOK)+'" target="_blank" rel="noopener">View PDF</a>';
+if(r.emailedAt)ex+='<span style="font-size:11.5px;color:var(--acc)">PDF emailed to '+esc(r.emailedTo||r.email||'')+'</span>';
+else if(r.emailError)ex+='<span style="font-size:11.5px;color:var(--org)">'+esc(r.emailError)+'</span>';
+if(ex)h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">'+ex+'</div>';}
     h+='</div>';
   });
   body.innerHTML=h;
@@ -3076,6 +3080,35 @@ function recGo(id,decision){
   api('/api/cad/records/decide',{id:id,decision:decision,note:note}).then(function(j){
     if(j&&j.ok){toast('Request '+id+' '+decision);RECL=j.requests||[];recRender();}else toast((j&&j.error)||'Failed');
   }).catch(function(){toast('Failed');});
+}
+var RECCALLS=null;
+function recApprove(id){
+  var note='';try{var el=$('recnote-'+id);if(el)note=el.value.trim();}catch(e){}
+  var row=$('recpick-'+id);if(!row)return;
+  row.innerHTML='<div style="color:var(--mut);font-size:12px;padding:4px 0">Loading archived calls…</div>';
+  api('/api/cad/records/calls').then(function(j){
+    if(!j||!j.ok){row.innerHTML='<div style="color:var(--mut);font-size:12px;padding:4px 0">'+esc((j&&j.error)||'Could not load archived calls')+'</div>';return;}
+    RECCALLS=j.calls||[];
+    if(!RECCALLS.length){row.innerHTML='<div style="color:var(--mut);font-size:12px;padding:4px 0">No archived calls yet. Close a call first, then approve.</div>';return;}
+    var opts='<option value="">Select the archived call…</option>'+RECCALLS.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.id)+' · '+esc(c.type||'call')+' · '+esc(c.addr||'')+' · closed '+new Date(c.closedAt||c.openedAt||0).toLocaleDateString()+'</option>';}).join('');
+    row.innerHTML='<div style="margin-top:6px"><select id="reccall-'+id+'" style="width:100%;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:7px 9px;font-size:12.5px">'+opts+'</select><div style="display:flex;gap:8px;margin-top:7px;flex-wrap:wrap"><button class="abtn grn" id="recgo-'+id+'">Approve &amp; email PDF</button><button class="abtn" id="recx-'+id+'">Cancel</button></div></div>';
+    $('recx-'+id).onclick=function(){recLoad();};
+    $('recgo-'+id).onclick=function(){
+      var cid=$('reccall-'+id).value;
+      if(!cid){toast('Pick the archived call first');return;}
+      api('/api/cad/records/decide',{id:id,decision:'approved',note:note,callId:cid}).then(function(j2){
+        if(j2&&j2.ok){toast('Request '+id+' approved'+(j2.mail&&j2.mail.ok?' · PDF emailed':''));RECL=j2.requests||[];recRender();}else toast((j2&&j2.error)||'Failed');
+      }).catch(function(){toast('Failed');});
+    };
+  }).catch(function(){row.innerHTML='<div style="color:var(--mut);font-size:12px;padding:4px 0">Could not load archived calls</div>';});
+}
+function recMailLoad(){
+  api('/api/cad/mailcfg',{status:true}).then(function(j){
+    var box=$('recmail');if(!box||!j||!j.ok)return;
+    box.innerHTML='<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px"><div style="font-size:11px;letter-spacing:.6px;color:var(--mut);font-weight:800">EMAIL DELIVERY'+(j.key?' · KEY SAVED':' · NO KEY YET')+'</div><div style="font-size:12px;color:var(--mut);margin:3px 0 6px">Approvals email the PDF from '+esc(j.from||'the records sender')+'. Paste a Resend API key (resend.com → API keys) to turn sending on.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="recmailkey" type="password" placeholder="Resend API key" style="flex:1;min-width:180px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:7px 9px;font-size:12.5px"><button class="abtn grn" id="recmailsave">Save key</button>'+(j.key?'<button class="abtn" id="recmailclear">Remove</button>':'')+'</div></div>';
+    $('recmailsave').onclick=function(){var k=$('recmailkey').value.trim();if(!k){toast('Paste the key first');return;}api('/api/cad/mailcfg',{key:k}).then(function(j2){if(j2&&j2.ok){toast('Mail key saved');recMailLoad();}else toast((j2&&j2.error)||'Failed');});};
+    var cl=$('recmailclear');if(cl)cl.onclick=function(){api('/api/cad/mailcfg',{clear:true}).then(function(j2){if(j2&&j2.ok){toast('Mail key removed');recMailLoad();}else toast((j2&&j2.error)||'Failed');});};
+  }).catch(function(){});
 }
 function stmtOpen(cid){var ov=$('stmov');var done=function(){ov.style.display='none';};ov.style.display='flex';$('stmtBody').innerHTML='<input id="stmN" placeholder="Witness name" maxlength="80" style="width:100%;margin-bottom:6px"><input id="stmC" placeholder="Phone or email (optional)" maxlength="120" style="width:100%;margin-bottom:6px"><textarea id="stmT" rows="5" placeholder="What they said, in their words" maxlength="4000" style="width:100%"></textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="abtn grn" id="stmGo">Save statement</button><button class="abtn" id="stmX2">Cancel</button></div>';$('stmtX').onclick=done;$('stmX2').onclick=done;$('stmGo').onclick=function(){var nm=$('stmN').value.trim();if(!nm){toast('Witness name required');return;}api('/api/cad/action',{kind:'stmt',callId:cid,name:nm,contact:$('stmC').value.trim(),text:$('stmT').value.trim()}).then(function(j){if(j.ok){toast('Statement saved to '+cid);done();try{renderRespond();}catch(e){}if(CVID===cid)renderCallScreen();}else toast(j.error||'Could not save');});};}
 var VNREC=null,VNTMR=null;

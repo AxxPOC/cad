@@ -64,6 +64,9 @@ body[data-v="analytics"] #anwrap{display:flex}
 #cmwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
 body[data-v="community"] #right>*:not(#cmwrap){display:none!important}
 body[data-v="community"] #cmwrap{display:flex}
+#recwrap{display:none;flex-direction:column;flex:1;overflow:auto;min-height:0}
+body[data-v="records"] #right>*:not(#recwrap){display:none!important}
+body[data-v="records"] #recwrap{display:flex}
 #chatwrap{display:none;flex:1;min-height:0}
 body[data-v="chat"] #chatwrap{display:flex;flex-direction:column}
 body[data-v="chat"] #right>*:not(#chatwrap){display:none!important}
@@ -90,6 +93,7 @@ body[data-v="units"] #mid,body[data-v="units"] #right{display:none!important}
 body[data-v="personnel"] #left,body[data-v="personnel"] #mid,body[data-v="personnel"] #right{display:none!important}
 body[data-v="agencies"] #left,body[data-v="agencies"] #mid,body[data-v="agencies"] #right{display:none!important}
 body[data-v="integrations"] #left,body[data-v="integrations"] #mid,body[data-v="integrations"] #right{display:none!important}
+body[data-v="records"] #left,body[data-v="records"] #mid{display:none!important}
 body[data-v="archive"] #left,body[data-v="archive"] #mid{display:none!important}
 body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 #pview,#cview,#agview{width:100%}
@@ -337,6 +341,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)siren
  body[data-v="investigate"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
  body[data-v="analytics"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
  body[data-v="community"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
+body[data-v="records"] #right{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto}
  body[data-v="map"] #mid{display:block;position:fixed;top:calc(108px + env(safe-area-inset-top));left:0;right:0;bottom:env(safe-area-inset-bottom)}
  body[data-v="units"] #left{display:block;height:100%;min-height:0;overflow:auto}
  .mtabs{display:flex;position:fixed;top:56px;left:0;right:0;height:52px;background:var(--panel);border-bottom:1px solid var(--line);z-index:25;padding-top:0}
@@ -533,6 +538,7 @@ body.sland #rview{top:46px}
   <button data-v="chat">Chat <span id="chatbadge" class="cbadge" hidden></span></button>
   <button data-v="archive">Archive</button>
   <button data-v="integrations">Integrations</button>
+  <button data-v="records">Records</button>
 </nav>
 
 <main id="main">
@@ -547,6 +553,7 @@ body.sland #rview{top:46px}
     <div id="archwrap"><div class="phead"><h3>CALL ARCHIVE</h3><div class="cnt" id="acnt"></div></div><div style="padding:0 12px 8px"><input id="archq" placeholder="Search closed calls: id, address, name, notes, incident #" style="width:100%"></div><div id="archlist"></div></div>
   <div id="invwrap"><div class="phead"><h3>INVESTIGATE</h3><div class="cnt" id="invcnt"></div></div><div id="invdetail" style="display:none;padding:0 12px 8px"></div><div id="invlistwrap" style="padding:0 12px 8px"><input id="invq" placeholder="Search cases: id, number, address, notes" style="width:100%"><div id="invlist" style="margin-top:8px"></div></div></div>  <div id="anwrap"><div class="phead"><h3>ANALYTICS</h3><div class="cnt" id="ancnt"></div></div><div id="anbody" style="padding:0 12px 12px"></div></div>
   <div id="cmwrap"><div class="phead"><h3>COMMUNITY</h3><div class="cnt" id="cmcnt"></div></div><div id="cmbody" style="padding:0 12px 12px"></div></div>
+  <div id="recwrap"><div class="phead"><h3>RECORDS REQUESTS</h3><div class="cnt" id="reccnt"></div></div><div id="recbody" style="padding:0 12px 12px"></div></div>
     <div id="chatwrap">
       <div class="phead"><h3>VISITOR CHAT</h3><div class="cnt" id="chatcnt"></div><button id="chatclrall" class="chatback" type="button" style="font-size:12px;margin-left:8px">Clear all</button></div>
       <div id="chatbody">
@@ -1696,7 +1703,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='records')recStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -3028,6 +3035,46 @@ function cmGo(id,act){
   api('/api/cad/action',{kind:act==='accept'?'commaccept':'commdismiss',id:id}).then(function(j){
     if(j&&j.ok){if(act==='accept'&&j.call)toast('Call '+j.call.id+' created from '+id);else toast('Report '+id+' dismissed');cmLoad();}
     else toast((j&&j.error)||'Failed');
+  }).catch(function(){toast('Failed');});
+}
+var RECL=[],RECBUSY=false;
+function recStart(){if(!RECBUSY)recLoad();}
+function recLoad(){if(RECBUSY)return;RECBUSY=true;var cnt=$('reccnt');if(cnt)cnt.textContent='loading…';api('/api/cad/records').then(function(j){RECBUSY=false;if(j&&j.ok){RECL=j.requests||[];recRender();}else{if(cnt)cnt.textContent=(j&&j.error)||'unavailable';$('recbody').innerHTML='<div style="color:var(--mut);text-align:center;padding:30px 10px;font-size:13px">'+esc((j&&j.error)||'Records requests unavailable')+'</div>';}}).catch(function(){RECBUSY=false;if(cnt)cnt.textContent='unavailable';});}
+function recRender(){
+  var cnt=$('reccnt'),body=$('recbody');if(!cnt||!body)return;
+  var pend=0;RECL.forEach(function(r){if(r.status==='pending')pend++;});
+  cnt.textContent=RECL.length+' requests · '+pend+' pending';
+  var h='<div style="display:flex;gap:8px;margin:10px 0"><button class="abtn" onclick="recLoad()">Refresh</button></div>';
+  if(!RECL.length){h+='<div style="color:var(--mut);text-align:center;padding:30px 10px;font-size:13px">No records requests yet. The public form is at axxpoc.com/records.html.</div>';body.innerHTML=h;return;}
+  RECL.forEach(function(r){
+    var chip=r.status==='pending'?'background:var(--org);color:#060606':(r.status==='approved'?'background:rgba(182,255,46,.14);color:var(--acc)':'background:var(--gra);color:#060606');
+    h+='<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px">';
+    h+='<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><span style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--mut)">'+esc(r.id)+'</span><span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(74,163,255,.12);color:var(--blu);text-transform:uppercase">'+esc(r.type==='invest'?'investigation':'call records')+'</span><span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;'+chip+'">'+esc(r.status)+'</span><span style="margin-left:auto;font-size:11.5px;color:var(--mut)">'+new Date(r.at).toLocaleString()+'</span></div>';
+    h+='<div style="font-weight:700;font-size:13px;margin-top:6px">'+esc(r.name||'')+'</div>';
+    var lines=[];
+    if(r.dob)lines.push('DOB '+esc(r.dob));
+    if(r.cfs)lines.push('CFS/incident # '+esc(r.cfs));
+    if(r.incdt)lines.push('Incident date '+esc(r.incdt));
+    if(r.iloc)lines.push('Incident location '+esc(r.iloc));
+    if(r.others)lines.push('Others involved: '+esc(r.others));
+    if(lines.length)h+='<div style="font-size:12px;color:var(--mut);margin-top:4px">'+lines.join(' · ')+'</div>';
+    h+='<div style="font-size:12.5px;margin-top:5px;white-space:pre-wrap">'+esc(r.desc||'')+'</div>';
+    var ct=[];
+    if(r.phone)ct.push(esc(r.phone));
+    if(r.email)ct.push(esc(r.email));
+    if(ct.length)h+='<div style="font-size:12px;color:var(--mut);margin-top:5px">'+ct.join(' · ')+'</div>';
+    if(r.addr)h+='<div style="font-size:12px;color:var(--mut);margin-top:3px">'+esc(r.addr)+', '+esc(r.city||'')+' '+esc(r.state||'')+' '+esc(r.zip||'')+'</div>';
+    if(r.delivery)h+='<div style="font-size:12px;color:var(--mut);margin-top:3px">Delivery preference: '+esc(r.delivery)+'</div>';
+    if(r.status==='pending')h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="recnote-'+r.id+'" placeholder="Note (optional)" maxlength="200" style="flex:1;min-width:140px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--txt);padding:7px 9px;font-size:12.5px"><button class="abtn grn" onclick="recGo(\''+r.id+'\',\'approved\')">Approve</button><button class="abtn" onclick="recGo(\''+r.id+'\',\'denied\')">Deny</button></div>';
+    else h+='<div style="font-size:12px;color:var(--mut);margin-top:6px">Decided by '+esc(r.by||'—')+(r.note?' · Note: '+esc(r.note):'')+'</div>';
+    h+='</div>';
+  });
+  body.innerHTML=h;
+}
+function recGo(id,decision){
+  var note='';try{var el=$('recnote-'+id);if(el)note=el.value.trim();}catch(e){}
+  api('/api/cad/records/decide',{id:id,decision:decision,note:note}).then(function(j){
+    if(j&&j.ok){toast('Request '+id+' '+decision);RECL=j.requests||[];recRender();}else toast((j&&j.error)||'Failed');
   }).catch(function(){toast('Failed');});
 }
 function stmtOpen(cid){var ov=$('stmov');var done=function(){ov.style.display='none';};ov.style.display='flex';$('stmtBody').innerHTML='<input id="stmN" placeholder="Witness name" maxlength="80" style="width:100%;margin-bottom:6px"><input id="stmC" placeholder="Phone or email (optional)" maxlength="120" style="width:100%;margin-bottom:6px"><textarea id="stmT" rows="5" placeholder="What they said, in their words" maxlength="4000" style="width:100%"></textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="abtn grn" id="stmGo">Save statement</button><button class="abtn" id="stmX2">Cancel</button></div>';$('stmtX').onclick=done;$('stmX2').onclick=done;$('stmGo').onclick=function(){var nm=$('stmN').value.trim();if(!nm){toast('Witness name required');return;}api('/api/cad/action',{kind:'stmt',callId:cid,name:nm,contact:$('stmC').value.trim(),text:$('stmT').value.trim()}).then(function(j){if(j.ok){toast('Statement saved to '+cid);done();try{renderRespond();}catch(e){}if(CVID===cid)renderCallScreen();}else toast(j.error||'Could not save');});};}

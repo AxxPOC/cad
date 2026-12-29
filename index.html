@@ -1094,7 +1094,7 @@ function enter(){
   if(r.indexOf('admin')>=0)loadUsers();
   chatAgencyGate();
   startStream();
-  phoneInit();
+  if(window.PH)phoneInit();
   postToken();
   if(window.innerWidth>900)ensureMap();
   if(!POLLT){load();POLLT=setInterval(load,5000);REVT=setInterval(revTick,2500);}
@@ -3650,6 +3650,7 @@ var cf=$('phcfgbtn');if(cf)cf.onclick=function(){PH.setOpen=!PH.setOpen;phRender
 var sv=$('phcfgsave');if(sv)sv.onclick=phSaveCfg;
 var cc=$('phcfgcancel');if(cc)cc.onclick=function(){PH.setOpen=false;phRender();};
 }
+if(typeof ME!=='undefined'&&ME)phoneInit();
 (function(){var ok=$('phincok'),no=$('phincno');if(ok)ok.onclick=phAccept;if(no)no.onclick=phDecline;var cx=$('phclose');if(cx)cx.onclick=function(){setView('calls');};})();
 
 </script>

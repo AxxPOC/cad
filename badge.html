@@ -29,7 +29,7 @@ fetch('https://axx-express-pay.jacobuslucasbrandt.workers.dev/api/cad/badge?a='+
   var dc=[j.dph,j.dem].filter(Boolean).join(' \u00b7 ');
   var ec=[j.ph,j.e].filter(Boolean).join(' \u00b7 ');
   c.innerHTML='<div class="top"><span>'+esc((j.agn||'').toUpperCase())+'</span><span class="fr">FIRST RESPONDER</span></div>'
-   +'<div class="body">'+photo+'<div><div class="nm">'+esc(bn)+(brk?'<span class="chip">'+esc(brk)+'</span>':'')+'</div>'+(j.ti?'<div class="ti">'+esc(j.ti)+'</div>':'')+(j.bg?'<div class="bg">BADGE <b>'+esc(j.bg)+'</b></div>':'')+(j.cs?'<div class="bg">CALLSIGN '+esc(j.cs)+'</div>':'')+'</div></div>'
+   +'<div class="body">'+photo+'<div><div class="nm">'+esc(bn)+(brk?'<span class="chip">'+esc(brk)+'</span>':'')+'</div>'+(j.ti?'<div class="ti">'+esc(j.ti)+'</div>':'')+('<div class="bg">BADGE <b>'+esc(j.bg||'\u2014')+'</b></div>')+'</div></div>'
    +(dc?'<div class="sec"><h4>DISPATCH</h4><p>'+esc(dc)+'</p></div>':'')
    +(ec?'<div class="sec"><h4>CONTACT</h4><p>'+esc(ec)+'</p></div>':'')
    +'<div class="foot">ISSUED DIGITALLY &middot; VERIFY AT CAD.AXXPOC.COM</div>';

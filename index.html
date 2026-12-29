@@ -178,10 +178,10 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)siren
 
 /* operator ID cards */
 .idcardw{max-width:560px;margin:0 auto 14px}
-.idcard{background:linear-gradient(160deg,#10161d,#0b0f14 60%);border:1px solid #2a333c;border-radius:16px;padding:14px 14px 12px;position:relative}
+.idcard{background:#000;border:1px solid #24303a;border-radius:16px;padding:14px 14px 12px;position:relative}
 .idcard.idcfr{border-color:rgba(182,255,46,.45)}
-.idcph{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:#1a2128;border:1px solid #2a333c}
-.idcph0{display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--acc)}
+.idcph{width:120px;height:120px;border-radius:14px;object-fit:cover;flex:none;background:#111820;border:1px solid #2a333c}
+.idcph0{display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:var(--acc)}
 .idctop{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.2px;font-weight:800;color:var(--mut);margin-bottom:10px}
 .idfr{margin-left:auto;background:rgba(182,255,46,.14);color:var(--acc);border:1px solid rgba(182,255,46,.4);padding:3px 8px;border-radius:999px;letter-spacing:.8px;flex:none}
 .idcbody{display:flex;gap:12px;align-items:flex-start}
@@ -1380,9 +1380,9 @@ function openIdPop(pid){
   var pop=$('idpop');if(!pop)return;
   pop.style.display='flex';pop.onclick=function(ev){if(ev.target===pop)closeIdPop();};
   var b=$('idpopbody');
-  var errCard=function(msg){b.innerHTML='<div class="idcard" style="width:min(360px,94vw)"><div class="idcbody"><div class="idcinfo"><div class="idcname">'+esc(msg)+'</div></div></div></div><div style="text-align:center;margin-top:10px"><button class="sbtn" id="idclose">Close</button></div>';$('idclose').onclick=closeIdPop;};
+  var errCard=function(msg){b.innerHTML='<div class="idcard" style="width:min(400px,94vw)"><div class="idcbody"><div class="idcinfo"><div class="idcname">'+esc(msg)+'</div></div></div></div><div style="text-align:center;margin-top:10px"><button class="sbtn" id="idclose">Close</button></div>';$('idclose').onclick=closeIdPop;};
   if(!pid){errCard("You're not on the roster yet, so there's no badge to open.");return;}
-  b.innerHTML='<div class="idcard idcfr" style="width:min(360px,94vw)"><div class="idctop"><span>'+esc(((ME&&ME.agencyName)||'BADGE').toUpperCase())+'</span><span class="idfr">FIRST RESPONDER</span></div><div class="idcbody"><div class="idcph idcph0">&hellip;</div><div class="idcinfo"><div class="idcname">Loading badge&hellip;</div></div></div></div><div style="text-align:center;margin-top:10px"><button class="sbtn" id="idclose">Close</button></div>';
+  b.innerHTML='<div class="idcard idcfr" style="width:min(400px,94vw)"><div class="idctop"><span>'+esc(((ME&&ME.agencyName)||'BADGE').toUpperCase())+'</span><span class="idfr">FIRST RESPONDER</span></div><div class="idcbody"><div class="idcph idcph0">&hellip;</div><div class="idcinfo"><div class="idcname">Loading badge&hellip;</div></div></div></div><div style="text-align:center;margin-top:10px"><button class="sbtn" id="idclose">Close</button></div>';
   $('idclose').onclick=closeIdPop;
   api('/api/cad/badge?a='+encodeURIComponent((ME&&ME.agency)||'')+'&i='+encodeURIComponent(pid)).then(function(j){
     if(!j||j.error){errCard((j&&j.error)||'Badge not found');return;}
@@ -1393,12 +1393,11 @@ function openIdPop(pid){
     try{var q2=qrcode(0,'M');q2.addData(url);q2.make();qrhtml='<img src="'+q2.createDataURL(6,2)+'" alt="Badge QR code" style="width:128px;height:128px;image-rendering:pixelated;background:#fff;border-radius:10px;padding:8px">';}catch(e2){}
     var dc=[j.dph,j.dem].filter(Boolean).join(' \u00b7 ');
     var ec=[j.ph,j.e].filter(Boolean).join(' \u00b7 ');
-    b.innerHTML='<div class="idcard idcfr" style="width:min(360px,94vw)">'
+    b.innerHTML='<div class="idcard idcfr" style="width:min(400px,94vw)">'
       +'<div class="idctop"><span>'+esc(((j.agn||'')||'BADGE').toUpperCase())+'</span><span class="idfr">FIRST RESPONDER</span></div>'
       +'<div class="idcbody">'+photo+'<div class="idcinfo"><div class="idcname">'+esc(bn)+(brk?' <span class="pchip">'+esc(brk)+'</span>':'')+'</div>'
       +(j.ti?'<div class="idcti">'+esc(j.ti)+'</div>':'')
-      +(j.bg?'<div class="idcbadge">BADGE <b>'+esc(j.bg)+'</b></div>':'')
-      +(j.cs?'<div style="font-size:11px;color:#9fb0c0;margin-top:4px">CALLSIGN '+esc(j.cs)+'</div>':'')
+      +('<div class="idcbadge">BADGE <b>'+esc(j.bg||'\u2014')+'</b></div>')
       +'</div></div>'
       +'<div style="margin-top:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center">'
       +(qrhtml?'<div style="text-align:center">'+qrhtml+'<div class="sub" style="font-size:10px;margin-top:4px">SCAN TO VERIFY</div></div>':'')

@@ -386,6 +386,8 @@ body[data-v="respond"] #rview{display:flex}
 #rnavline{display:none;font-size:12.5px;font-weight:700;color:var(--acc);padding:0 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rbcast{margin:0 0 12px}
 #rbcast:empty{display:none}
+#saskbox{margin:0 0 12px}
+#saskbox:empty{display:none}
 #rpanel.collapsed #rbcast{display:none}
 .rbrow{border:1px solid #ffb020;border-radius:14px;background:var(--card);padding:12px;margin-bottom:10px}
 .rbrow .rbh{font-size:11px;font-weight:800;letter-spacing:.08em;color:#ffb020;margin-bottom:6px}
@@ -603,6 +605,7 @@ body.sland #rview{top:46px}
     <button class="rbtn" id="rallbtn" style="width:100%;margin:2px 0 12px">All agency calls</button>
     <button class="rbtn" id="sightbtn" style="width:100%;margin:2px 0 12px">SIGHT scanner</button>
     <div id="rbcast"></div>
+    <div id="saskbox"></div>
     <div id="rcalls"></div>
   </div>
   <input type="file" id="rphoto" accept="image/*" capture="environment" hidden>
@@ -1181,6 +1184,7 @@ function load(){msgPoll();api('/api/cad/state').then(function(j){
   var prev=LASTCALLS;LASTCALLS={};
   ST=j.state;
   AGSET=ST.agset||null;SHMODE=j.sh||'full';AGTYPE=j.agencyType||'';SHFEED=j.shfeed||[];SHREQS=j.shreqs;SHREQST=j.shmine||null;
+  saskRender(j.sasks||[]);
   if(j.pset&&j.pset.map){MAPCH=j.pset.map;try{localStorage.setItem('cad_map',MAPCH);}catch(e){}}
   applyAgsetUI();renderSharedBoxes();renderPset();
   if(ST.boloLast){if(BOLOSEEN===null)BOLOSEEN=ST.boloLast.at;else if(ST.boloLast.at>BOLOSEEN){BOLOSEEN=ST.boloLast.at;try{playSnd('sndA');}catch(e){}toast('BOLO HIT: '+ST.boloLast.plate+' spotted'+(ST.boloLast.by?' by '+ST.boloLast.by:''));boloBannerShow(ST.boloLast);}}
@@ -2644,7 +2648,7 @@ function hasRole(r){return ((ME&&ME.roles)||[]).indexOf(r)>=0;}
 function isDispatcher(){return hasRole('dispatch')||hasRole('admin');}
 
 /* ===== SIGHT live feeds (dispatcher viewing + phone push) ===== */
-var CAMOV=0,CAMSEL='',CAMLVT=null,CAMPVT=null,CAMLIST=[];
+var CAMOV=0,CAMSEL='',CAMLVT=null,CAMPVT=null,CAMLIST=[],CAMASKS=[];
 function camsBtnShow(){var b=$('camsbtn');if(b)b.style.display=isDispatcher()?'':'none';}
 $('camsbtn').onclick=camsOpen;
 function camsOpen(){closeMenus();$('camov').classList.add('on');CAMOV=1;camList();if(CAMLVT)clearInterval(CAMLVT);CAMLVT=setInterval(function(){if(CAMOV&&!CAMSEL)camList();},3000);}
@@ -2652,13 +2656,15 @@ function camsClose(){$('camov').classList.remove('on');CAMOV=0;CAMSEL='';if(CAML
 $('camCloseBtn').onclick=camsClose;$('camov').onclick=function(e){if(e.target===this)camsClose();};
 $('camBack').onclick=function(){CAMSEL='';$('camBack').style.display='none';$('camView').style.display='none';$('camList').style.display='block';$('camTitle').textContent='';if(CAMPVT){clearInterval(CAMPVT);CAMPVT=null;}camList();};
 function camModeLabel(m){return m==='body'?'body cam':(m==='dash'?'dash cam':(m||'plate scanner'));}
-function camList(){api('/api/cad/action',{kind:'sightcams'}).then(function(j){if(!j||!j.ok)return;CAMLIST=j.list||[];if(!CAMSEL)camRenderList();}).catch(function(){});}
+function camList(){api('/api/cad/action',{kind:'sightcams'}).then(function(j){if(!j||!j.ok)return;CAMLIST=j.list||[];if(!CAMSEL)camRenderList();}).catch(function(){});api('/api/cad/action',{kind:'sightasks'}).then(function(j2){if(j2&&j2.ok){CAMASKS=j2.asks||[];if(!CAMSEL)camRenderList();}}).catch(function(){});}
 function camRenderList(){
   var h='';
   if(!CAMLIST.length)h='<div class="mut" style="text-align:center;padding:26px 8px;font-size:12.5px">No live SIGHT feeds right now. A feed appears here when someone turns on body cam or dash cam with Live to Dispatch on.</div>';
   else CAMLIST.forEach(function(f){var age=Math.max(0,Math.round((Date.now()-f.ts)/1000));h+='<button class="camrow" data-cam="'+esc(f.unit)+'"><img src="data:image/jpeg;base64,'+f.b+'"><div><b>'+esc(f.by||f.unit)+'</b><div class="mut">'+esc(camModeLabel(f.mode))+' &middot; updated '+age+'s ago'+(f.call?' &middot; call '+esc(f.call):'')+'</div></div></button>';});
+  h=camAskHtml()+h;
   $('camList').innerHTML=h;
   document.querySelectorAll('#camList [data-cam]').forEach(function(b){b.onclick=function(){camView(b.getAttribute('data-cam'));};});
+  document.querySelectorAll('#camList [data-sa-u]').forEach(function(bx){bx.onclick=function(){api('/api/cad/action',{kind:'sightask',unit:bx.getAttribute('data-sa-u'),mode:bx.getAttribute('data-sa-m')}).then(function(j3){if(j3&&j3.ok){CAMASKS=j3.asks||[];camRenderList();toast('Ask sent');}else toast((j3&&j3.error)||'Could not send ask');});};});
 }
 function camView(u){CAMSEL=u;$('camBack').style.display='';$('camView').style.display='block';$('camList').style.display='none';$('camTitle').textContent=u;if(CAMLVT){clearInterval(CAMLVT);CAMLVT=null;}camPull();if(CAMPVT)clearInterval(CAMPVT);CAMPVT=setInterval(camPull,1000);}
 function camPull(){if(!CAMOV||!CAMSEL)return;api('/api/cad/action',{kind:'sightpull',unit:CAMSEL}).then(function(j){if(!j||!j.ok)return;if(!j.f){$('camMeta').textContent='feed ended';return;}$('camImg').src='data:image/jpeg;base64,'+j.f.b;var age=Math.max(0,Math.round((Date.now()-j.f.ts)/1000));$('camMeta').textContent=camModeLabel(j.f.mode)+' · updated '+age+'s ago';}).catch(function(){});}
@@ -2691,6 +2697,38 @@ function sightLivePush(){
       api('/api/cad/action',{kind:'sightpush',b:b64,unit:(u&&u.id)||'',mode:BCAMON?'body':(SIGHTDRIVE?'dash':'plate'),call:SIGHTCALL||''});
     }
   }catch(e){}
+}
+
+/* ===== remote start: dispatch asks a unit to go live ===== */
+function camAskHtml(){
+  if(!isDispatcher())return '';
+  var live={},asks={};
+  CAMLIST.forEach(function(f){live[f.unit]=1;});
+  (CAMASKS||[]).forEach(function(a){if(a&&(!asks[a.unit]||(a.at||0)>(asks[a.unit].at||0)))asks[a.unit]=a;});
+  var us=(ST&&ST.units||[]).filter(function(u){return u.st==='available'||u.st==='enroute'||u.st==='onscene';});
+  if(!us.length)return '';
+  var h='<div class="mut" style="font-size:12px;font-weight:800;letter-spacing:.5px;margin:2px 0 6px">ASK A UNIT TO GO LIVE</div>';
+  us.forEach(function(u){
+    var stt=live[u.id]?'now live':(asks[u.id]?(asks[u.id].st==='asked'?'asked · waiting':asks[u.id].st):'');
+    h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b style="font-size:13px">'+esc(ulab(u))+'</b>'+(stt?'<div class="mut" style="font-size:11px">'+esc(stt)+'</div>':'')+'</div>'+(stt?'':'<button class="pchip" data-sa-u="'+esc(u.id)+'" data-sa-m="body">BODY</button><button class="pchip" data-sa-u="'+esc(u.id)+'" data-sa-m="dash">DASH</button>')+'</div>';
+  });
+  return h+'<div style="height:10px"></div>';
+}
+var SASKSHOWN={};
+function saskRender(asks){
+  var el=$('saskbox');if(!el)return;
+  var u=null;try{u=myUnit();}catch(e){}
+  if(!u){el.innerHTML='';return;}
+  var mine=(asks||[]).filter(function(x){return x&&x.unit===u.id&&x.st==='asked';});
+  var h='';
+  mine.forEach(function(a){
+    var k=u.id+'|'+a.at;
+    if(!SASKSHOWN[k]){SASKSHOWN[k]=1;try{playSnd('sndA');}catch(e2){}toast('Dispatch wants your '+(a.mode==='dash'?'dash cam':'body cam')+' live');}
+    h+='<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px"><div style="font-size:12.5px;font-weight:800;margin-bottom:6px">Dispatch requests your '+(a.mode==='dash'?'dash cam':'body cam')+' live feed</div><div style="display:flex;gap:6px"><button class="pchip on" data-sa-go="'+esc(a.mode)+'">Go live</button><button class="pchip" data-sa-no="1">Not now</button></div></div>';
+  });
+  el.innerHTML=h;
+  document.querySelectorAll('#saskbox [data-sa-go]').forEach(function(b2){b2.onclick=function(){var mode=b2.getAttribute('data-sa-go');api('/api/cad/action',{kind:'sightaskack',st:'accepted'}).then(function(j2){if(j2&&j2.ok){el.innerHTML='';sightOpen('');var go2=mode==='dash'?$('sightdash').onclick:$('sightbcam').onclick;if(go2)go2();}else toast((j2&&j2.error)||'Could not respond');});};});
+  document.querySelectorAll('#saskbox [data-sa-no]').forEach(function(b3){b3.onclick=function(){api('/api/cad/action',{kind:'sightaskack',st:'declined'}).catch(function(){});el.innerHTML='';};});
 }
 
 /* ===== radar (+ speed) ===== */

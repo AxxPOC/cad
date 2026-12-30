@@ -650,6 +650,12 @@ body.sland #rview{top:46px}
     <button id="phincno" style="background:#7f1d1d;color:#fff;border:0;border-radius:999px;padding:14px 26px;font-weight:800;font-size:15px">Decline</button>
   </div>
 </div>
+<div id="twbar" style="display:none;position:fixed;right:16px;bottom:16px;z-index:520;align-items:center;gap:12px;background:#0e1114;border:1px solid #1e3a5f;border-radius:14px;padding:10px 14px">
+<span style="width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none"></span>
+<div style="min-width:0"><div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800">ON A CALL</div><div id="twbarname" style="font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px"></div></div>
+<button class="sbtn" id="twbarph">Phone</button>
+<button class="sbtn" id="twbarmk">Create call screen</button>
+</div>
 <section id="cview" hidden>
   <div class="cvh">
     <button class="icobtn" id="cvx" style="width:36px;height:36px">&#10005;</button>
@@ -1847,7 +1853,7 @@ $('dacct').onclick=function(){openD(false);openS(true);};
 $('dsignout').onclick=signOut;
 $('acctbtn').onclick=function(){openS(true);};
 $('signout').onclick=signOut;
-function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');$('phview').hidden=(v!=='phone');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='phone')phoneEnter();if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='records')recStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
+function setView(v){document.body.setAttribute('data-v',v);document.querySelectorAll('.mtabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});document.querySelectorAll('.ditem[data-go]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-go')===v);});$('pview').hidden=(v!=='personnel');$('agview').hidden=(v!=='agencies');$('intview').hidden=(v!=='integrations');$('phview').hidden=(v!=='phone');if(v==='personnel')renderPeople();if(v==='agencies'){loadAg();loadSt();renderShdb();}if(v==='integrations')intTabLoad();if(v==='map'){var f=$('pmap');if(f&&!ensureMap()){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}setTimeout(function(){try{f.contentWindow.postMessage({axxcad:'resize'},'*');}catch(e){}},600);}}if(v==='phone')phoneEnter();twIncUI();if(v==='archive')renderArch();if(v==='investigate')invStart();if(v==='analytics')anStart();if(v==='community')cmStart();if(v==='records')recStart();if(v==='respond')respStart();if(v==='chat')chatTick();}
 $('mtabs').onclick=function(e){var b=e.target.closest('button');if(b)setView(b.getAttribute('data-v'));};
 
 /* pop-out windows (multi-screen dispatch) */
@@ -3576,13 +3582,14 @@ else if(d.t==='end'){if(PH.inc&&PH.inc.id===c.id){phStopRing();PH.inc=null;}if(P
 else if(d.t==='offer'){phOnOffer(d);}
 else if(d.t==='sdp'){phOnSdp(d);}
 else if(d.t==='ice'){phOnIce(d);}
+twIncUI();
 }}
 function phSync(calls){if(!PH.call||PH.call.tw)return;var found=null;for(var i=0;i<calls.length;i++)if(calls[i].id===PH.call.id)found=calls[i];if(!found||found.st==='ended'){var wasRing=(PH.call.role==='caller'&&PH.call.st==='ring');phStop();toast(wasRing?'No answer':'Call ended');phLoad();return;}if(found.st==='active'&&PH.call.st==='ring'&&PH.call.role==='caller'){PH.peer=found.ansE||'';PH.call.st='active';PH.t0=Date.now();phStartTimer();phRtc('caller',null);phRender();}}
 function phCall(to){if(PH.call){toast('You are already on a call');return;}api('/api/cad/phone/call',{to:to}).then(function(j){if(!j||!j.ok){toast((j&&j.error)||'Could not start the call');return;}PH.call={id:j.call.id,role:'caller',name:j.call.toN,st:'ring'};phRender();}).catch(function(){});}
-function phAccept(){if(PH.inc&&PH.inc.tw){var tca=PH.twcall;PH.twcall=null;var incT=PH.inc;PH.inc=null;phStopRing();try{if(PH.twTMO){clearTimeout(PH.twTMO);PH.twTMO=null;}}catch(eT){}if(tca){PH.call={tw:1,name:'Dispatch line'+(incT.fromE?' · '+incT.fromE:''),st:'active',twc:tca};try{tca.accept();}catch(eA){}}phRender();return;}if(!PH.inc)return;var inc=PH.inc;api('/api/cad/phone/answer',{id:inc.id}).then(function(j){if(!j||!j.ok){toast((j&&j.error)||'Could not answer');return;}PH.call={id:inc.id,role:'answerer',name:inc.fromN,fromE:inc.fromE,st:'wait'};PH.peer=inc.fromE||'';PH.inc=null;phStopRing();phRender();}).catch(function(){});}
-function phDecline(){if(PH.inc&&PH.inc.tw){var tcd=PH.twcall;PH.twcall=null;PH.inc=null;phStopRing();try{if(PH.twTMO){clearTimeout(PH.twTMO);PH.twTMO=null;}}catch(eT2){}try{if(tcd)tcd.reject();}catch(eD){}phRender();return;}if(!PH.inc)return;var id=PH.inc.id;PH.inc=null;phStopRing();api('/api/cad/phone/end',{id:id}).then(function(){phLoad();}).catch(function(){});phRender();}
+function phAccept(){if(PH.inc&&PH.inc.tw){var tca=PH.twcall;PH.twcall=null;var incT=PH.inc;PH.inc=null;phStopRing();try{if(PH.twTMO){clearTimeout(PH.twTMO);PH.twTMO=null;}}catch(eT){}if(tca){PH.call={tw:1,name:'Dispatch line'+(incT.fromE?' · '+incT.fromE:''),st:'active',twc:tca};try{tca.accept();}catch(eA){}}twIncUI();phRender();return;}if(!PH.inc)return;var inc=PH.inc;api('/api/cad/phone/answer',{id:inc.id}).then(function(j){if(!j||!j.ok){toast((j&&j.error)||'Could not answer');return;}PH.call={id:inc.id,role:'answerer',name:inc.fromN,fromE:inc.fromE,st:'wait'};PH.peer=inc.fromE||'';PH.inc=null;phStopRing();phRender();twIncUI();}).catch(function(){});}
+function phDecline(){if(PH.inc&&PH.inc.tw){var tcd=PH.twcall;PH.twcall=null;PH.inc=null;phStopRing();try{if(PH.twTMO){clearTimeout(PH.twTMO);PH.twTMO=null;}}catch(eT2){}try{if(tcd)tcd.reject();}catch(eD){}twIncUI();phRender();return;}if(!PH.inc)return;var id=PH.inc.id;PH.inc=null;phStopRing();api('/api/cad/phone/end',{id:id}).then(function(){phLoad();}).catch(function(){});phRender();twIncUI();}
 function phHangup(){if(PH.call&&PH.call.tw){var tch=PH.call.twc;phStop();try{if(tch)tch.disconnect();}catch(eH){}return;}if(!PH.call)return;var id=PH.call.id;phStop();api('/api/cad/phone/end',{id:id}).then(function(){phLoad();}).catch(function(){});}
-function phStop(){PH.peer='';try{if(PH.pc)PH.pc.close();}catch(e){}PH.pc=null;try{if(PH.stream)PH.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}PH.stream=null;PH.call=null;PH.muted=false;phStopRing();phStopTimer();try{$('phinc').style.display='none';}catch(e){}phRender();}
+function phStop(){PH.peer='';try{if(PH.pc)PH.pc.close();}catch(e){}PH.pc=null;try{if(PH.stream)PH.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}PH.stream=null;PH.call=null;PH.muted=false;phStopRing();phStopTimer();twIncUI();phRender();}
 function phStartTimer(){phStopTimer();PH.timer=setInterval(function(){var el=$('phtime');if(!el||!PH.call||PH.call.st!=='active')return;var s=Math.floor((Date.now()-PH.t0)/1000);el.textContent=Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);},1000);}
 function phStopTimer(){try{if(PH.timer){clearInterval(PH.timer);PH.timer=null;}}catch(e){}}
 function phNewPc(){try{PH.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});}catch(e){toast('Calls are not supported in this browser');return null;}PH.icebuf=[];PH.pc.onicecandidate=function(e){if(e.candidate&&PH.call)api('/api/cad/phone/signal',{id:PH.call.id,to:PH.peer,d:{t:'ice',c:e.candidate}}).catch(function(){});};PH.pc.ontrack=function(e){try{var a=document.createElement('audio');a.srcObject=e.streams[0];a.autoplay=true;var pp=a.play();if(pp&&pp.catch)pp.catch(function(){});document.body.appendChild(a);a.style.display='none';PH.remote=a;}catch(e2){}};return PH.pc;}
@@ -3612,7 +3619,7 @@ h+='<div style="font-size:22px;font-weight:800;color:#fff;margin:6px 0 2px">'+es
 h+='<div style="font-size:13px;color:#9fb3c8">'+stat+' <span id="phtime"></span></div>';
 h+='<div style="display:flex;gap:10px;justify-content:center;margin-top:14px">';
 if(c.st==='active')h+='<button class="abtn" id="phmute">'+(PH.muted?'Unmute':'Mute')+'</button>';
-h+='<button class="abtn" id="phend" style="background:#7f1d1d;border-color:#7f1d1d">End call</button>';
+h+='<button class="abtn" id="phmkcall">Create call screen</button><button class="abtn" id="phend" style="background:#7f1d1d;border-color:#7f1d1d">End call</button>';
 h+='</div></div>';return h;}
 function phDirHtml(){var h='<button class="abtn" id="phcalldisp" style="width:100%;margin-bottom:12px;font-weight:800">&#128222; Call Dispatch (rings every dispatcher)</button>';
 h+='<div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800;margin:4px 0 8px">OFFICER DIRECTORY</div>';
@@ -3638,6 +3645,7 @@ h+='<div style="background:#0e1114;border:1px solid #262626;border-radius:14px;p
 h+='<div style="font-size:10px;letter-spacing:1.5px;color:#8ba1b7;font-weight:800">AGENCY MAIN LINE</div>';
 h+='<div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px">'+esc(cfg.main||'Not set yet')+'</div>';
 if(cfg.menu&&cfg.menu.length)h+='<div style="font-size:12px;color:#9fb3c8;margin-top:6px">Call menu: '+cfg.menu.map(function(m){return m.k+' = '+esc(m.label);}).join(' &middot; ')+'</div>';
+var twmap={on:'connected',connecting:'connecting',off:'not connected',error:'error'};var tws=twmap[PH.twSt]||'connecting';var twc=(PH.twSt==='on')?'#22c55e':((PH.twSt==='error')?'#f87171':'#9fb3c8');h+='<div style="font-size:11.5px;color:'+twc+';margin-top:6px">Voice line: '+tws+(PH.twErr?' - '+esc(PH.twErr):'')+'</div>';
 if(ISADM)h+='<button class="abtn" id="phcfgbtn" style="margin-top:10px">Line settings</button>';
 h+='</div>';
 if(PH.call){h+=phCallCard();}
@@ -3659,12 +3667,13 @@ var dgo=$('phdialgo');if(dgo)dgo.onclick=phDial;
 var din=$('phdial');if(din)din.onkeydown=function(e){if(e.key==='Enter')phDial();};
 var mu=$('phmute');if(mu)mu.onclick=phMute;
 var en=$('phend');if(en)en.onclick=phHangup;
+var mk=$('phmkcall');if(mk)mk.onclick=phFromCall;
 var cf=$('phcfgbtn');if(cf)cf.onclick=function(){PH.setOpen=!PH.setOpen;phRender();};
 var sv=$('phcfgsave');if(sv)sv.onclick=phSaveCfg;
 var cc=$('phcfgcancel');if(cc)cc.onclick=function(){PH.setOpen=false;phRender();};
 }
 if(typeof ME!=='undefined'&&ME)phoneInit();
-(function(){var ok=$('phincok'),no=$('phincno');if(ok)ok.onclick=phAccept;if(no)no.onclick=phDecline;var cx=$('phclose');if(cx)cx.onclick=function(){setView('calls');};})();
+(function(){var ok=$('phincok'),no=$('phincno');if(ok)ok.onclick=phAccept;if(no)no.onclick=phDecline;var cx=$('phclose');if(cx)cx.onclick=function(){setView('calls');};var pc2=$('phinccall');if(pc2)pc2.onclick=phFromCall;var bp=$('twbarph');if(bp)bp.onclick=function(){setView('phone');};var bm=$('twbarmk');if(bm)bm.onclick=phFromCall;})();
 
 </script>
 <div id="dossierov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:420;flex-direction:column">

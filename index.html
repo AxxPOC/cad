@@ -154,25 +154,6 @@ body[data-v="chat"] #left,body[data-v="chat"] #mid{display:none!important}
 .addlink{font-size:12.5px;color:var(--acc);font-weight:600;padding:6px 2px}
 
 
-/* siren */
-var SIRctx=null,SIRosc=null,SIRgain=null,SIRt=null;
-function sirenStop(){if(SIRt)clearInterval(SIRt);SIRt=null;if(SIRosc){try{SIRosc.stop();}catch(e){}}SIRosc=null;var b=$('sirenBtn');if(b){b.textContent='🚨 Siren';b.style.color='';b.style.borderColor='';}}
-function sirenToggle(){
-  if(SIRosc){sirenStop();return;}
-  try{
-    SIRctx=SIRctx||new (window.AudioContext||window.webkitAudioContext)();
-    if(SIRctx.state==='suspended')SIRctx.resume();
-    SIRosc=SIRctx.createOscillator();SIRgain=SIRctx.createGain();
-    SIRosc.type='sawtooth';SIRgain.gain.value=0.09;SIRosc.connect(SIRgain);SIRgain.connect(SIRctx.destination);
-    SIRosc.frequency.setValueAtTime(650,SIRctx.currentTime);
-    var ph=0;
-    SIRt=setInterval(function(){if(!SIRosc||!SIRctx)return;ph=1-ph;SIRosc.frequency.linearRampToValueAtTime(ph?1250:650,SIRctx.currentTime+0.4);},400);
-    SIRosc.start();
-    var b=$('sirenBtn');b.textContent='🚨 SIREN ON';b.style.color='#ff5c5c';b.style.borderColor='rgba(255,92,92,.6)';
-  }catch(e){toast('Audio not available on this device');}
-}
-$('sirenBtn').onclick=function(){sirenToggle();};
-document.addEventListener('visibilitychange',function(){if(document.hidden)sirenStop();});
 
 /* personnel */
 #pview,#agview{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:25;background:var(--bg);overflow:auto;padding:12px 12px 28px}
@@ -1058,6 +1039,25 @@ var UICON={responder:'🚨',patrol:'🚓',medic:'🚑',engine:'🚒',delivery:'�
 var TYPES=[['crash','#ff5a5a','Traffic crash'],['fire','#ffb020','Fire'],['medical','#4aa3ff','Medical'],['police','#b48aff','Police'],['roadside','#2fd6c3','Roadside'],['towing','#ff9d5c','Towing'],['security','#ff6ac1','Security'],['pi','#7fd8ff','Private inv.'],['chat','#8fce16','Web chat'],['service','#6ee7b7','Service'],['other','#8a93a6','Other']];
 var SUGG=['911 Hang-Up','911 Open Line','Abandoned Vehicle','Abduction/Kidnapping','Active Threat','Aircraft Emergency','Alarm – Audible','Alarm – Burglar','Alarm – Fire','Alarm – Medical','Alarm – Panic/Duress','Alarm – Silent','Animal Attack','Animal Complaint','Animal Rescue','Armed Person','Arson','Assault/Harassment','Assist Other Agency','Attempt to Locate (ATL)','Barricaded Person','Battery Replacement','Bicycle Accident','Bomb Threat','Building Collapse','Burglary','Business Check','Carbon Monoxide Alarm','Cardiac Arrest','Child Abuse/Neglect','Citizen Assist','Citizen Complaint','Civil Dispute','Civil Standby','Commercial Vehicle Inspection','Community Assistance','Controlled Burn','Court Order Violation','Criminal Mischief','Crowd Control','Death Investigation','Debris/Object in Roadway','Disabled Vehicle','Disaster Response','Disorderly Conduct','Domestic Disturbance','Drowning/Near Drowning','Drug Activity','DUI/DWI','Elder Abuse/Neglect','Electrical Hazard','Elevator Entrapment','Emergency Escort','Emergency Utility Assistance','Employee Escort','Equipment Failure','Evacuation','Explosion','Extra Patrol','Fight in Progress','Fire – Commercial Structure','Fire – Electrical','Fire – Residential Structure','Fire – Vegetation','Fire – Vehicle','Fire – Wildland','Fireworks Complaint','Flat Tire/Tire Change','Flooding','Follow-Up Investigation','Foot Patrol','Found Person','Found Property','Fraud/Identity Theft','Fuel Delivery','Gas Leak','Gunshot Wound','Hazardous Materials (HAZMAT)','Hit and Run','Homicide','Hostage Situation','Illegal Dumping','Illegal Parking','Impaired Person','Incident Investigation','Injury – Accidental','Injury – Workplace','Jump Start','Juvenile Complaint','Keep the Peace','Lane Closure','Lift Assist','Lockout – Commercial','Lockout – Residential','Lockout – Vehicle','Loitering','Lost Person','Lost Property','Medical Emergency','Medical Transport – Emergency','Medical Transport – Non-Emergency','Mental Health/Suicide Attempt','Missing Person','Motorist Assist','Mutual Aid Request','Natural Disaster','Noise Complaint','Officer Needs Assistance','Officer-Initiated Activity','Open Door/Window','Ordinance Violation','Overdose/Poisoning','Parking Enforcement','Pedestrian Accident','Person Down','Person Trapped','Power Outage','Prisoner Transport','Property Damage','Property Escort','Property Recovery','Property Repossession','Property Watch','Protective Custody','Public Assistance','Public Event Detail','Pursuit','Reckless Driving','Recovered Stolen Vehicle','Refueling Assistance','Repossession Standby','Rescue – High Angle','Rescue – Water','Responder Needs Assistance','Road Closure','Road Hazard','Road Rage','Robbery','Safety Escort','Search and Rescue','Security Alarm','Security Breach','Security Check','Seizure','Sexual Assault','Shoplifting','Shots Fired','Smoke Investigation','Stabbing','Stalking','Stolen Property','Stolen Vehicle','Street Racing','Structure Check','Suspicious Activity','Suspicious Package','Suspicious Person','Suspicious Vehicle','Theft','Threats','Tire Repair','Tow – Accident Recovery','Tow – Commercial Vehicle','Tow – Emergency','Tow – Impound','Tow – Non-Emergency','Tow – Private Property','Tow – Scheduled','Tow – Vehicle Relocation','Traffic Accident','Traffic Control','Traffic Signal Malfunction','Traffic Stop/Violation','Training Exercise','Transport Assistance','Trespassing','Unattended Death','Unclassified Incident','Unknown Medical Emergency','Unknown Problem','Unwanted Person','Vandalism','Vehicle Inspection','Vehicle Recovery','Vehicle Stuck','VIN Verification','Warrant Service','Water Leak','Weapons Complaint','Weather Emergency','Welfare Check','Winch-Out'];
 var $=function(i){return document.getElementById(i);};
+/* siren */
+var SIRctx=null,SIRosc=null,SIRgain=null,SIRt=null;
+function sirenStop(){if(SIRt)clearInterval(SIRt);SIRt=null;if(SIRosc){try{SIRosc.stop();}catch(e){}}SIRosc=null;var b=$('sirenBtn');if(b){b.textContent='🚨 Siren';b.style.color='';b.style.borderColor='';}}
+function sirenToggle(){
+  if(SIRosc){sirenStop();return;}
+  try{
+    SIRctx=SIRctx||new (window.AudioContext||window.webkitAudioContext)();
+    if(SIRctx.state==='suspended')SIRctx.resume();
+    SIRosc=SIRctx.createOscillator();SIRgain=SIRctx.createGain();
+    SIRosc.type='sawtooth';SIRgain.gain.value=0.09;SIRosc.connect(SIRgain);SIRgain.connect(SIRctx.destination);
+    SIRosc.frequency.setValueAtTime(650,SIRctx.currentTime);
+    var ph=0;
+    SIRt=setInterval(function(){if(!SIRosc||!SIRctx)return;ph=1-ph;SIRosc.frequency.linearRampToValueAtTime(ph?1250:650,SIRctx.currentTime+0.4);},400);
+    SIRosc.start();
+    var b=$('sirenBtn');b.textContent='🚨 SIREN ON';b.style.color='#ff5c5c';b.style.borderColor='rgba(255,92,92,.6)';
+  }catch(e){toast('Audio not available on this device');}
+}
+$('sirenBtn').onclick=function(){sirenToggle();};
+document.addEventListener('visibilitychange',function(){if(document.hidden)sirenStop();});
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on');},2600);}
 function beep(hi){try{var c=new (window.AudioContext||window.webkitAudioContext)();var o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=hi?880:620;o.type='sine';g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.18,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.35);o.start();o.stop(c.currentTime+.4);}catch(e){}}

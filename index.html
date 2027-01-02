@@ -1111,7 +1111,7 @@ function enter(){
   if(window.PH)phoneInit();
   postToken();
   if(window.innerWidth>900)ensureMap();
-  if(!POLLT){load();POLLT=setInterval(load,5000);REVT=setInterval(revTick,2500);}
+  if(!POLLT){load();POLLT=setInterval(load,2500);REVT=setInterval(revTick,2500);}
 }
 var MAPURL='https://map.axxpoc.com/?embed=dispatcher&v=50';
 function duname(){try{return (ME&&ME.name)||'';}catch(e){return '';}}
@@ -1179,7 +1179,7 @@ function buildAgmodal(){
 var ab3=$('agsetBtn');if(ab3)ab3.onclick=openAgset;
 
 /* state */
-function load(){msgPoll();api('/api/cad/state').then(function(j){
+function load(){msgPoll();try{hornWarm();}catch(e){}api('/api/cad/state').then(function(j){
   if(!j.ok){if(j._s===401)signOut();return;}
   ME=Object.assign({},j.me||{},ME?{name:ME.name,email:ME.email}:{});
   if(j.me&&j.me.name){ME.name=j.me.name;ME.roles=j.me.roles;ME.agency=j.me.agency;$('agn').textContent=$('agn').textContent||j.me.agency;}if(j.me){if(j.me.phot!==undefined)ME.phot=j.me.phot;try{localStorage.setItem('cad_me',JSON.stringify(ME));}catch(e){}}renderAv();
@@ -1625,6 +1625,7 @@ $('mGo').onclick=function(){
   var lower=addr.toLowerCase();
   if(!addr||(NCLAT==null&&((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0)))){$('mErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}
   $('mErr').textContent='';
+  try{hornCtx();hornWarm();}catch(e){}
   api('/api/cad/action',{kind:'newcall',type:TVAL,prio:PSEL,station:($('nstn')?$('nstn').value:''),addr:addr,lat:NCLAT,lng:NCLNG,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
     if(j.ok){ST=j.state;SEL=j.call;LASTCALLS[j.call.id]=1;closeModal();render();hornPlay();toast(j.call.id+' created');}
     else $('mErr').textContent=j.error||'Could not create the call';

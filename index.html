@@ -1029,7 +1029,7 @@ body.sland #rview{top:46px}
   <audio id="sndU" src="sounds/updated.mp3" preload="auto"></audio>
   <audio id="sndM" src="sounds/msg.mp3" preload="auto"></audio>
   <audio id="sndR" src="sounds/ring.m4a" preload="auto"></audio>
-  <audio id="sndN" src="sounds/newcall.mp3" preload="auto"></audio>
+  <audio id="sndN" src="sounds/newcall.mp3?v=2" preload="auto"></audio>
 <script src="qr.js"></script>
 <script src="assets/twilio-voice.min.js"></script>
 <script>
@@ -1073,6 +1073,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)siren
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on');},2600);}
 function beep(hi){try{var c=new (window.AudioContext||window.webkitAudioContext)();var o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=hi?880:620;o.type='sine';g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.18,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.35);o.start();o.stop(c.currentTime+.4);}catch(e){}}
+var HORNC=null,HORNB=null;function hornPlay(){try{if(!HORNC){var AC=window.AudioContext||window.webkitAudioContext;if(!AC){playSnd('sndN');return;}HORNC=new AC();}if(HORNC.state==='suspended'&&HORNC.resume){var rr=HORNC.resume();if(rr&&rr.catch)rr.catch(function(){});}var go=function(){try{var src=HORNC.createBufferSource();src.buffer=HORNB;src.connect(HORNC.destination);src.start(0);}catch(e2){playSnd('sndN');}};if(HORNB){go();return;}fetch('sounds/newcall.mp3?v=2').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(ab){return new Promise(function(res,rej){try{HORNC.decodeAudioData(ab,res,rej);}catch(e3){rej(e3);}});}).then(function(b){HORNB=b;go();}).catch(function(){playSnd('sndN');});}catch(e){playSnd('sndN');}}
 function hhmm(ms){var d=new Date(ms);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
 function pr(c){var s=String(c&&c.prio!=null?c.prio:'3');var r={1:'1',2:'2',3:'3',4:'4',high:'2',med:'3',low:'4'}[s];return r||'3';}
 function tcol(t){for(var i=0;i<TYPES.length;i++)if(TYPES[i][0]===t)return TYPES[i][1];return '#8a93a6';}
@@ -1192,7 +1193,7 @@ function load(){msgPoll();api('/api/cad/state').then(function(j){
   PUB=j.blips||[];
   var pbp=LASTBLIPS;LASTBLIPS={};PUB.forEach(function(x){LASTBLIPS[x.id]=1;if(BSEEN&&!pbp[x.id])toast('New public map report');});
   BSEEN=true;
-  (ST.calls||[]).forEach(function(c){LASTCALLS[c.id]=1;if(!prev[c.id]&&c.status==='open'){if(CALLBOOT)playSnd('sndN');toast('New '+(pr(c)==='1'?'P1 ':'call ')+c.id);} });
+  (ST.calls||[]).forEach(function(c){LASTCALLS[c.id]=1;if(!prev[c.id]&&c.status==='open'){if(CALLBOOT)hornPlay();toast('New '+(pr(c)==='1'?'P1 ':'call ')+c.id);} });
   CALLBOOT=true;
   render();
   if(!RSYNC){RSYNC=true;initRole();}
@@ -1625,7 +1626,7 @@ $('mGo').onclick=function(){
   if(!addr||(NCLAT==null&&((lower.indexOf('&')<0)&&(lower.indexOf(' and ')<0)&&(lower.indexOf(' x ')<0)))){$('mErr').textContent='Address needs at least 2 major cross streets (e.g. Academy & Platte).';return;}
   $('mErr').textContent='';
   api('/api/cad/action',{kind:'newcall',type:TVAL,prio:PSEL,station:($('nstn')?$('nstn').value:''),addr:addr,lat:NCLAT,lng:NCLNG,notes:$('det').value.trim(),cf:$('cf').value.trim(),cl:$('cl').value.trim(),cp:$('cp').value.trim(),ce:$('ce').value.trim()}).then(function(j){
-    if(j.ok){ST=j.state;SEL=j.call;closeModal();render();beep(true);toast(j.call.id+' created');}
+    if(j.ok){ST=j.state;SEL=j.call;LASTCALLS[j.call.id]=1;closeModal();render();hornPlay();toast(j.call.id+' created');}
     else $('mErr').textContent=j.error||'Could not create the call';
   });
 };
@@ -1900,7 +1901,7 @@ $('nuAdd').onclick=function(){
 var CVID=null,CVTAB='subject',SVTAB='subject',CVRECS=[],GEOSENT={};
 var CVFP='',CVFA='',CVRECN=-1,SNDSELF={};
 var SNDPEND=null;function playSnd(id){try{var a=document.getElementById(id);if(!a)return;a.currentTime=0;a.volume=1;var p=a.play();if(p&&p.then)p.then(function(){SNDPEND=null;}).catch(function(){SNDPEND=id;});}catch(e){}}
-var SNDUN=false;function sndUn(){if(!SNDUN){SNDUN=true;['sndA','sndU','sndR','sndM','sndN'].forEach(function(i){var a=document.getElementById(i);if(!a)return;try{a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;}).catch(function(){a.muted=false;});}catch(e){a.muted=false;}});}if(SNDPEND){var id2=SNDPEND;SNDPEND=null;setTimeout(function(){playSnd(id2);},60);}}
+var SNDUN=false;function sndUn(){try{if(HORNC&&HORNC.state==='suspended'&&HORNC.resume)HORNC.resume();}catch(e){}if(!SNDUN){SNDUN=true;['sndA','sndU','sndR','sndM','sndN'].forEach(function(i){var a=document.getElementById(i);if(!a)return;try{a.muted=true;var p=a.play();if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.muted=false;}).catch(function(){a.muted=false;});}catch(e){a.muted=false;}});}if(SNDPEND){var id2=SNDPEND;SNDPEND=null;setTimeout(function(){playSnd(id2);},60);}}
 document.addEventListener('click',sndUn,true);document.addEventListener('touchstart',sndUn,true);document.addEventListener('pointerdown',sndUn,true);document.addEventListener('keydown',sndUn,true);
 function callFp(c){try{return JSON.stringify(c);}catch(e){return ''+Date.now();}}
 var RECF={subject:[['n','NAME (FIRST + LAST)'],['inv','INVOLVEMENT'],['dob','DATE OF BIRTH'],['dl','DRIVER LICENSE #'],['st','STATE'],['desc','DESCRIPTION / NOTES']],vehicle:[['plate','LICENSE PLATE'],['vin','VIN'],['mk','MAKE'],['md','MODEL'],['cl','COLOR'],['st','STATE'],['note','NOTES']],address:[['addr','ADDRESS / CROSS STREETS'],['st','STATE'],['note','NOTES']],business:[['n','BUSINESS NAME'],['t','TYPE (BAR, SHOP, RESTAURANT…)'],['tel','PHONE'],['em','EMAIL'],['web','WEBSITE'],['addr','ADDRESS'],['ownn','OWNER NAME'],['st','STATE'],['note','NOTES']]};
